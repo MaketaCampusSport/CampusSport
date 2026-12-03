@@ -13,6 +13,11 @@ desktop.ini
 node_modules/
 dist/
 coverage/
+
+# Test reports (npm run test:report) and Playwright output
+reports/
+test-results/
+playwright-report/
 *.log
 
 # Secrets

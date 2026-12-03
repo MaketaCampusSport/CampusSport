@@ -3,6 +3,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import { Counter } from 'k6/metrics';
+import { summary } from './summary.js';
 
 const target = JSON.parse(open('./tokens.json'));
 const created = new Counter('bookings_created');
@@ -37,3 +38,5 @@ export default function () {
   else unexpected.add(1);
   check(res, { 'status is 201 or 409': (r) => r.status === 201 || r.status === 409 });
 }
+
+export const handleSummary = summary('performance: 100 simultaneous bookings of one slot');

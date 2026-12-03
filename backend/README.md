@@ -43,6 +43,7 @@ The seed adds the sports, resources and users from the spec's examples. Ion Pope
 | `npm run migration:run` / `migration:revert` / `seed` | Database |
 | `npm run k6:prepare -- 100` then `k6 run k6/booking-concurrency.js` | NFR-04: 100 simultaneous bookings of one slot, exactly one succeeds |
 | `k6 run k6/availability-load.js` | NFR-01/02: grid p95 < 2 s under load |
+| `k6 run k6/page-load.js` | 100 simultaneous users on the web app's main page (needs only the web app running) |
 | `npm run k6:cleanup` | Removes the load-test users |
 
 **E2E database.** The suite uses `TEST_DATABASE_URL`, otherwise `<DB_NAME>_test` next to the database in `.env`, otherwise a Testcontainers PostgreSQL. It drops and recreates the schema, so it refuses any database whose name doesn't end in `_test`.

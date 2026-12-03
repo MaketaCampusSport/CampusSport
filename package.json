@@ -15,7 +15,10 @@
     "dev:mock": "npm --prefix frontend run dev:mock",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "test": "npm --prefix backend test && npm --prefix frontend test"
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:report": "node scripts/testiny.mjs report",
+    "testiny:upload": "node scripts/testiny.mjs upload",
+    "test:testiny": "node scripts/testiny.mjs all"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

@@ -125,12 +125,15 @@ Deschide **<http://localhost:5173>**. Utilizatorii ajung în aplicația mobilă 
 ```bash
 npm run typecheck     # tipurile TypeScript
 npm test              # Vitest + MSW
+npm run test:browsers # Playwright: Chromium, Firefox, WebKit și două profiluri de telefon, pe serverul simulat
 npm run build         # build de producție (fără mock-uri)
 npm run build:demo    # build static cu serverul simulat inclus
 npm run api:generate  # regenerează src/api/generated din assets/livrabil05/openapi.yaml
 ```
 
 Testele acoperă validările, maparea tipurilor din contract, exportul CSV, paritatea traducerilor RO/EN (inclusiv `member.*.json`), tema, contractul API pe serverul simulat (rutele adminului, autentificarea, blocarea de urgență, check-in), fluxul de rezervare al studentului (rezervă → listă → 409 → anulare → cotă restituită), orele în fusul bazei peste schimbarea de oră și accesibilitatea structurală (axe).
+
+Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încărcarea rezultatelor automate sunt descrise în `testing/testiny/README.md`.
 
 ## 8. Configurare
 

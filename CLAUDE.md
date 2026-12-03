@@ -15,6 +15,7 @@ CampusSport is the booking system for a university sports facility. The docs are
 - `frontend/` is the React PWA: the student/teacher/external app under `/user` and the admin panel under `/admin`. `frontend/GHID-TESTARE.md` is its testing guide.
 - The root `package.json` only runs both packages (`concurrently`). `INSTALL.md` is the setup guide.
 - Root `docker-compose.yml` + `.env.docker.example` + `docker/` (Caddyfile, Postgres init; the Keycloak realm templates are unused while SSO is disabled) run the whole app in containers; one `.env` switches demo/production. `backend/docker-compose.yml` is only dev infrastructure.
+- `testing/testiny/` holds the Testiny test cases (`test-cases.csv`, nine lab categories) and the guide. `scripts/testiny.mjs` (`npm run test:report`, `testiny:upload`, `test:testiny`) runs the suites with JUnit output into the git-ignored `reports/junit/` and uploads them; it needs `TESTINY_API_KEY` and `TESTINY_PROJECT`. Browser tests are Playwright in `frontend/e2e/` (`npm run test:browsers`, against `dev:mock`); security tests are `backend/test/security.e2e-spec.ts`.
 - `ansible/` installs that stack on a VPS (`site.yml` full install, `deploy.yml` update); see `ansible/README.md`. Secrets are generated into the git-ignored `ansible/secrets/<host>/`.
 
 When the API or the schema changes, change `assets/livrabil05/` deliberately; the backend follows it. Two tests enforce this:

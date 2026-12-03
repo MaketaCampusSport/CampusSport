@@ -2,6 +2,7 @@
 // Prepare: npm run k6:prepare -- 50   Run: k6 run k6/availability-load.js
 import http from 'k6/http';
 import { check, sleep } from 'k6';
+import { summary } from './summary.js';
 
 const target = JSON.parse(open('./tokens.json'));
 const BASKETBALL = '5b1a8e02-6c7d-4f31-b2a9-0e4d7c9f1a26';
@@ -28,3 +29,5 @@ export default function () {
   check(bySport, { 'sport grid 200': (r) => r.status === 200 });
   sleep(1);
 }
+
+export const handleSummary = summary('performance: availability grid under load');

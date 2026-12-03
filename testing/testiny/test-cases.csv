@@ -1,0 +1,439 @@
+"folder","title","precondition","steps","expected_result"
+"Functional > Positive","Sign in as a student","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open /login.
+2. Enter ion.popescu@student.example.edu and parola123, then press the sign-in button.
+3. Reload the page (F5).","1. The sign-in form shows Email and Password fields.
+2. The home page /user opens and greets the user by name.
+3. The user stays signed in."
+"Functional > Positive","Sign in as an administrator","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open /admin/login.
+2. Enter andrei.rusu@example.edu and parola123, then sign in.
+3. Open the Users page from the menu.","1. The admin sign-in form is shown.
+2. The dashboard /admin opens, with no second verification step.
+3. The list of users is shown."
+"Functional > Positive","Register a new student account (FR-01)","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open /login and switch to the new-account tab.
+2. Enter a name, a new email, a password of 8 characters and the role Student, then submit.
+3. Sign out and sign in again with the same email and password.","1. The form asks for full name, email, password and role.
+2. The account is created and /user opens, already signed in.
+3. Sign-in succeeds."
+"Functional > Positive","Book a free slot and get the QR code","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Open Search, choose Basketball and a working day within the next 7 days.
+2. Choose a free slot on Teren baschet 2.
+3. Set the number of participants and confirm.
+4. Download the calendar file (.ics).
+5. Open Bookings.","1. The slot grid of the day is shown with free slots.
+2. The confirmation page shows the court, date, time and remaining monthly entries.
+3. The booking is created and a QR access code is shown.
+4. A calendar file with the booking's date and time is downloaded.
+5. The new booking is listed under upcoming bookings."
+"Functional > Positive","Cancel a booking more than 2 hours before start","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. The student has an upcoming booking that starts in more than 2 hours.","1. Open Bookings and note the remaining monthly entries on the home page.
+2. Cancel the booking and confirm.
+3. Check the monthly entries again.
+4. Open Search for the same day.","1. The booking is listed as active.
+2. The booking moves to history with the status cancelled.
+3. The entry was given back (one more entry remaining than before).
+4. The slot is free again."
+"Functional > Positive","Join the waiting list for a taken slot","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. Another user (maria.ionescu@example.edu) already booked a slot.","1. Open Search for the day and court of the taken slot.
+2. Choose the taken slot and join the waiting list.
+3. Open Bookings.
+4. Sign in as maria.ionescu@example.edu in another browser and cancel the booking.","1. The slot is shown as taken, with the waiting list available.
+2. A confirmation is shown and the slot is marked as waiting list.
+3. The waiting-list entry is listed.
+4. The student receives an offer for the slot, valid 10 minutes."
+"Functional > Positive","Admin creates an emergency block (FR-40)","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login. A student has a booking today on Teren baschet 2.","1. On the dashboard, start an emergency block for Teren baschet 2.
+2. Choose an interval that covers the student's booking, enter a reason and confirm.
+3. Confirm the conflicts.
+4. Open the slot grid as a student.","1. The form asks for the interval and the reason.
+2. The app warns about the affected booking and asks for confirmation.
+3. The block is created and the affected booking is cancelled.
+4. The slots in the interval are shown as blocked."
+"Functional > Positive","Admin adds, edits and deletes a user (FR-05)","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Open Users and add a user with name, email, role External, phone and password.
+2. Edit the user: change the name and upload a JPEG photo.
+3. Suspend the user for 7 days with a reason.
+4. Delete the user and confirm.","1. The user appears in the list with the role External.
+2. The new name and the photo are shown at once.
+3. The status becomes suspended.
+4. The user disappears from the list."
+"Functional > Positive","Check-in with the booking QR code (FR-15)","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. A student has a booking that starts within the next 10 minutes. An admin is signed in.","1. As the student, open the booking's QR code and copy its content.
+2. As the admin, open Check-in and paste the code.
+3. Paste the same code again.","1. The code has the form id.nonce.signature.
+2. The booking is found and the check-in is confirmed.
+3. The app says the check-in was already made (ALREADY_CHECKED_IN)."
+"Functional > Positive","Switch language and theme","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Open Profile and switch the language to English.
+2. Switch the theme to dark.
+3. Reload the page.","1. All labels change to English at once.
+2. The app is shown in dark colours with readable text.
+3. The language and theme are kept."
+"Functional > Negative","Sign in with a wrong password","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open /login, enter ion.popescu@student.example.edu and the password gresita123, then sign in.
+2. Check the address bar.","1. An error says the email or password is not correct (401 INVALID_CREDENTIALS).
+2. The user is still on /login and is not signed in."
+"Functional > Negative","Register with an email that already exists","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open /login, new-account tab, and register with the email ion.popescu@student.example.edu.","1. The account is not created; an error says the email is already used (409 EMAIL_ALREADY_USED)."
+"Functional > Negative","Book a slot that is already taken","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. maria.ionescu@example.edu already booked the slot.","1. Send POST /api/v1/bookings for the taken slot (or open the confirmation page from an old tab and confirm).
+2. Check Bookings.","1. The answer is 409 SLOT_TAKEN with a waiting-list offer.
+2. No new booking was created."
+"Functional > Negative","Student opens the admin panel","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Type /admin/users in the address bar.
+2. Call GET /api/v1/admin/users with the student's token.","1. The users page is not shown; the app says the account has no administrator rights.
+2. The answer is 403 FORBIDDEN."
+"Functional > Negative","Upload a file that is not an image as profile photo","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Open Profile and choose a .txt or .svg file renamed to photo.png as profile photo.
+2. Check the profile.","1. The upload is refused (422 IMAGE_INVALID).
+2. The previous photo is unchanged."
+"Functional > Negative","Admin tries to delete their own account","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Open Users and find your own account.
+2. Edit your own account.","1. There is no delete button on your own row.
+2. Your own role cannot be changed."
+"Functional > Negative","Check-in with an invalid QR code","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Open Check-in and paste the text abc.def.ghi.
+2. Take a valid code and change its last character, then paste it.","1. The app says the code is invalid (422 QR_INVALID).
+2. The code is refused as invalid."
+"Functional > Negative","External user books outside the allowed window","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the external user ana.rusu@example.com.","1. Open Search and choose a slot more than 24 hours ahead.
+2. Open Search for Teren tenis 2.","1. The slot is not bookable for this account.
+2. The court is not offered to external users."
+"Functional > Boundary values","Password length at registration: 7, 8, 128, 129 characters","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. In the new-account form enter a password of 7 characters.
+2. Enter a password of exactly 8 characters and submit.
+3. With a REST client, POST /api/v1/auth/register with a password of 128 characters.
+4. Repeat with a password of 129 characters and a new email.","1. The submit button stays disabled; the hint asks for at least 8 characters.
+2. The account is created.
+3. 201, the account is created.
+4. 422 VALIDATION_FAILED, with the password field listed in details."
+"Functional > Boundary values","Active bookings limit: 2nd and 3rd booking","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. The student has no active bookings. The rule max_active_bookings is 2.","1. Book a first slot.
+2. Book a second slot on another day.
+3. Try to book a third slot.
+4. Cancel one booking and try again.","1. Booking created.
+2. Booking created (2 of 2 active).
+3. Refused with ACTIVE_LIMIT_REACHED; the grid shows the slots as not bookable.
+4. The booking is created."
+"Functional > Boundary values","Monthly quota: 4th and 5th entry","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. The rule monthly_quota is 4. The student has used 3 entries this month.","1. Book a slot in the current month.
+2. After that booking ends (or is checked in), try to book another slot in the same month.
+3. Choose a slot in the next month, inside the booking window.","1. Booking created; the home page shows 0 entries remaining.
+2. Refused with QUOTA_EXHAUSTED.
+3. The booking is allowed (new month, new quota)."
+"Functional > Boundary values","Booking window for students: day 7 and day 8","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. The rule booking_window_days_student is 7.","1. Open Search and choose the day 7 days from today.
+2. Try the day 8 days from today (in the date selector or with GET /api/v1/availability and POST /api/v1/bookings).","1. Free slots can be booked.
+2. The slots are not bookable; the API answers WINDOW_EXCEEDED."
+"Functional > Boundary values","Booking window for teachers: day 14 and day 15","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the teacher maria.ionescu@example.edu. The rule booking_window_days_teacher is 14.","1. Book a slot 14 days from today.
+2. Try to book a slot 15 days from today.","1. Booking created.
+2. Refused with WINDOW_EXCEEDED."
+"Functional > Boundary values","Free cancellation limit: just over and just under 2 hours","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu. The rule cancel_free_hours is 2. Two bookings exist: one starts in 2 h 05 min, one in 1 h 55 min.","1. Cancel the booking that starts in 2 h 05 min.
+2. Cancel the booking that starts in 1 h 55 min.","1. Cancelled, and the monthly entry is given back (quota_refunded true).
+2. Cancelled, but the monthly entry stays used (quota_refunded false)."
+"Functional > Boundary values","Check-in window: -10 and +15 minutes","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login. A booking starts at a known time T. Rules: checkin_minutes_before 10, checkin_minutes_after 15.","1. Check in with the booking's QR code at T - 11 minutes.
+2. Check in at T - 10 minutes.
+3. For another booking, check in at T + 15 minutes.
+4. For another booking, check in at T + 16 minutes.","1. Refused with CHECKIN_WINDOW_CLOSED.
+2. Accepted.
+3. Accepted.
+4. Refused with CHECKIN_WINDOW_CLOSED."
+"Functional > Boundary values","Profile photo size: 2 MB and just over","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. POST /api/v1/me/avatar with a PNG of exactly 2 MB (field name file).
+2. Repeat with a PNG slightly larger than 2 MB.","1. Accepted; the user's avatar_url changes.
+2. Refused (IMAGE_INVALID or 413), the photo is unchanged."
+"Functional > Boundary values","Rule values at their limits in the admin panel","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Open Rules and set the monthly quota to its lowest allowed value, then save.
+2. Enter a value below the lowest allowed (for example -1) and save.
+3. Enter a value above the highest allowed and save.
+4. Set the original value (4) back.","1. Saved; the value is shown after reload.
+2. The field shows a validation error and nothing is saved.
+3. The field shows a validation error and nothing is saved.
+4. Saved."
+"Functional > Requirements-based","NFR-04 / no double booking: one slot, one booking","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Two browsers: the student and the teacher, both on the confirmation page of the same free slot.","1. Press confirm in both browsers at the same moment.
+2. As admin, open Bookings and filter by that court and day.","1. Exactly one booking is created; the other user sees that the slot was taken and is offered the waiting list.
+2. Only one active booking exists for the slot."
+"Functional > Requirements-based","FR-09 / FR-10: the slot grid updates live","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. The student and the teacher have the same court and day open in Search.","1. As the teacher, book a free slot.
+2. As the teacher, cancel the booking.","1. Within a few seconds the slot turns to taken in the student's browser, without a reload.
+2. The slot becomes free again in the student's browser."
+"Functional > Requirements-based","FR-07: a court without the needed equipment is not offered","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open Search and choose Tennis.
+2. As admin, open Resources and view Teren tenis 2.","1. Teren tenis 1 is listed; Teren tenis 2 (no net) is not.
+2. Its equipment list does not contain the net required by tennis."
+"Functional > Requirements-based","BR: three no-shows suspend the account","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. A test student has 2 no-shows. Rules: no_show_threshold 3, no_show_suspension_days 14. The worker is running (npm run dev:all).","1. Create a booking for the test student and do not check in.
+2. As admin, open Users and find the student.
+3. Sign in as the student and try to book.","1. After the check-in window closes, the booking is marked no-show.
+2. The account is suspended for 14 days.
+3. Booking is refused with ACCOUNT_SUSPENDED."
+"Functional > Requirements-based","Audit log records admin actions","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Open Rules, change a value and save.
+2. Open the Audit log.
+3. Export the log as CSV.","1. Saved.
+2. A new entry shows the admin, the action, the entity and the time.
+3. The file contains the same entry."
+"Functional > Requirements-based","Deleting the account anonymises personal data","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in with a test account that has a past booking.","1. Open Profile and delete the account, then confirm.
+2. Try to sign in with the same email and password.
+3. As admin, open Bookings and find the past booking.","1. The user is signed out.
+2. Sign-in fails.
+3. The booking is kept, but shows no personal data of the deleted user."
+"Functional > Exploratory","Charter: fast repeated clicks in the booking flow","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. For 20 minutes, explore the booking flow with double clicks, the browser Back button after confirming, and reloads in the middle of a step.
+2. Write down every unexpected behaviour with the steps that led to it.","1. No duplicate bookings, no blank pages, no entries taken twice from the quota.
+2. Each finding has steps to reproduce and a screenshot."
+"Functional > Exploratory","Charter: one account in two tabs","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Open the app in two tabs. Book in one tab, then cancel in the other, sign out in one and continue in the other.
+2. Write down every inconsistency between the tabs.","1. Both tabs show a consistent state after the next action; a signed-out tab returns to the login page.
+2. Each finding has steps to reproduce."
+"Functional > Exploratory","Charter: times around the daylight-saving change","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login. Bookings exist in the week of the clock change (last Sunday of March or October).","1. Compare slot times in Search, in the confirmation page, in the .ics file and in the admin Bookings page for days before and after the change.
+2. Set the computer to another time zone and repeat.","1. Every place shows the same local time (Europe/Chisinau); no slot is shifted by one hour.
+2. The app still shows facility time."
+"Performance","Main page load with 100 simultaneous users","k6 is installed. The web app is running (npm run dev, or a deployed address).","1. Open the main page in a browser to confirm it loads.
+2. From backend/, run: k6 run k6/page-load.js (100 virtual users for 30 seconds).
+3. Read the http_req_duration line of the report.
+4. Read http_req_failed and checks.
+5. Run npm run test:report -- performance-k6 and npm run testiny:upload to store the report.","1. The login page is shown.
+2. The run finishes without errors.
+3. p(95) is under 2000 ms (NFR-01).
+4. Under 1% failed requests; over 99% of checks pass.
+5. The run appears in Testiny under the source performance-k6."
+"Performance","Slot grid under sustained load (NFR-01, NFR-02)","k6 is installed. The app is running. For the API tests, test users were created with: npm --prefix backend run k6:prepare -- 100","1. From backend/, run: k6 run k6/availability-load.js (ramps up to 200 users over 2 minutes).
+2. Read http_req_duration.
+3. Read http_req_failed.
+4. While it runs, open Search in a browser.","1. The run finishes.
+2. p(95) is under 2000 ms.
+3. Under 1% of requests failed.
+4. The grid still opens in about 2 seconds."
+"Performance","100 simultaneous bookings of one slot (NFR-04)","k6 is installed. The app is running. For the API tests, test users were created with: npm --prefix backend run k6:prepare -- 100","1. From backend/, run: k6 run k6/booking-concurrency.js.
+2. Read the counters bookings_created, bookings_conflict and bookings_unexpected.
+3. Read http_req_duration.
+4. Run npm --prefix backend run k6:cleanup.","1. 100 requests are sent at the same moment for the same slot.
+2. Exactly 1 created, 99 conflicts (409), 0 unexpected.
+3. p(95) is under 2000 ms.
+4. The load-test users are removed."
+"Performance","Stress: find the breaking point of the grid endpoint","k6 is installed. The app is running. For the API tests, test users were created with: npm --prefix backend run k6:prepare -- 100","1. Copy k6/availability-load.js and raise the last stage step by step: 400, 800, 1600 users.
+2. For each run, note p(95), the error rate and the CPU and memory of the API and PostgreSQL.
+3. Find the first level where p(95) passes 2 s or errors pass 1%.
+4. Stop the load and call GET /health.","1. Each run finishes and prints a report.
+2. A table with one row per load level.
+3. The breaking point is recorded, together with what failed first (CPU, DB connections, rate limiting).
+4. The API recovers and answers 200 with status ok."
+"Security","SQL injection in the sign-in form and in API parameters","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. The API is running on http://localhost:3000. A REST client (Postman, curl) is available.","1. Open /login and enter ' OR 1=1-- as email with any password.
+2. Enter ion.popescu@student.example.edu as email and ' OR '1'='1 as password.
+3. Call GET /api/v1/resources?sport=' OR 1=1--
+4. Call GET /api/v1/resources/1'; DROP TABLE users; --
+5. Sign in normally afterwards.","1. Sign-in is not possible; the form does not accept the value as an email.
+2. Sign-in fails with the usual wrong-password message.
+3. 422 VALIDATION_FAILED; no list of resources is returned.
+4. 404 NOT_FOUND; the answer contains no SQL text or stack trace.
+5. The data is intact and sign-in works."
+"Security","Stored cross-site scripting (XSS) in user names","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Register a new account with the full name <script>alert(1)</script><img src=x onerror=alert(1)>.
+2. Sign in with it and open the home page and the profile.
+3. As admin, open Users, Bookings and the Audit log where the name appears.
+4. Export the users or the audit log as CSV and open it.","1. The account is created.
+2. The name is shown as plain text; no alert appears.
+3. The name is shown as plain text everywhere; no alert appears.
+4. The name is in the file as text."
+"Security","Cross-site request forgery (CSRF) and the session cookie","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Browser developer tools are open.","1. Sign in and open the cookie list in the developer tools.
+2. In the console, run document.cookie.
+3. From a page on another origin, submit a form to POST /api/v1/auth/refresh.
+4. Check local storage and session storage.","1. The refresh_token cookie is HttpOnly, SameSite=Strict, with the path /api/v1/auth (and Secure on HTTPS).
+2. The refresh token is not readable from JavaScript.
+3. The browser does not send the cookie; the answer is 401.
+4. No access token or password is stored there."
+"Security","Access control: roles and other users' data","The API is running on http://localhost:3000. A REST client (Postman, curl) is available. Tokens for a student and a teacher (npm --prefix backend run dev:token).","1. Call GET /api/v1/me without a token.
+2. Call GET /api/v1/admin/users with the student's token.
+3. As the teacher create a booking; as the student call GET and DELETE /api/v1/bookings/{id} for it.
+4. Call POST /api/v1/auth/register with role admin.","1. 401 UNAUTHENTICATED.
+2. 403 FORBIDDEN.
+3. 404 NOT_FOUND for both; the booking is still active.
+4. 422 VALIDATION_FAILED; no admin account is created."
+"Security","Forged and tampered access tokens","The API is running on http://localhost:3000. A REST client (Postman, curl) is available. A valid student token.","1. Change one character in the token's signature and call GET /api/v1/me.
+2. Decode the payload, change role to admin, encode it again with the old signature and call GET /api/v1/admin/users.
+3. Build a token with the header alg none and no signature.
+4. Wait until the token expires (15 minutes) and call GET /api/v1/me.","1. 401.
+2. 401.
+3. 401.
+4. 401; the web app gets a new token through the refresh cookie."
+"Security","Rate limiting of sign-in attempts","The API is running on http://localhost:3000. A REST client (Postman, curl) is available.","1. Send POST /api/v1/auth/login for andrei.rusu@example.edu with a wrong password 5 times within one minute.
+2. Send a 6th attempt in the same minute.
+3. Send the correct password in the same minute.
+4. Wait one minute and sign in with the correct password.","1. Each answer is 401 INVALID_CREDENTIALS.
+2. 429 RATE_LIMITED.
+3. Still 429.
+4. 200, sign-in works."
+"Security","Security headers and CORS","The API is running through main.ts (npm run dev or the deployed stack).","1. Run curl -I http://localhost:3000/health.
+2. Send a request with the header Origin: https://evil.example to /api/v1/sports.
+3. Send the same request with the web app's own origin.","1. The answer has X-Content-Type-Options: nosniff and the other helmet headers, and no X-Powered-By.
+2. No Access-Control-Allow-Origin header allows that origin.
+3. Access-Control-Allow-Origin is the web app's address, with credentials allowed."
+"Security","Passwords are stored hashed and never returned","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login. Access to the database.","1. Run SELECT password_hash FROM users LIMIT 3.
+2. Call GET /api/v1/me and GET /api/v1/admin/users and read the answers.
+3. Measure the response time of a login for an existing email and for an unknown email.","1. Every value starts with scrypt$ and none contains the plain password.
+2. No password or hash field is present.
+3. The two times are similar (no hint about which emails exist)."
+"Penetration","Automated scan of the web app and API","Written permission to test. A test installation (never production data). A proxy tool such as OWASP ZAP or Burp Suite.","1. Start OWASP ZAP and import the API definition from http://localhost:3000/api/docs-json.
+2. Run the spider and the active scan against the web app and the API, signed in as a student.
+3. Review the alerts by risk.
+4. Save the report.","1. All 64 operations are listed.
+2. The scan finishes.
+3. No high-risk alert; each medium alert is recorded with a decision (fix or accept).
+4. The report is attached to this test run."
+"Penetration","Reach another user's data by changing identifiers (IDOR)","Written permission to test. A test installation (never production data). A proxy tool such as OWASP ZAP or Burp Suite. Two member accounts, A and B.","1. As A, record the requests for a booking: read, cancel, calendar file, invitations.
+2. Replay each request with B's token.
+3. As B, call GET /api/v1/users/{id}/avatar for A.
+4. Try the ids of A's waiting-list entries and notifications the same way.","1. The requests contain the booking id.
+2. Every request answers 404; nothing about A's booking is returned or changed.
+3. Only the public photo is returned, no other data.
+4. 404 for all."
+"Penetration","Brute force and credential stuffing on sign-in","Written permission to test. A test installation (never production data). A proxy tool such as OWASP ZAP or Burp Suite.","1. With the proxy tool, send 100 password guesses for one account.
+2. Send guesses for 20 different emails from the same address.
+3. Compare the answers for existing and unknown emails.
+4. Check the server log.","1. After 5 attempts in a minute every answer is 429.
+2. The same limit applies.
+3. Same status, same message, similar time.
+4. The failed attempts are visible in the log."
+"Penetration","Abuse of file upload","Written permission to test. A test installation (never production data). A proxy tool such as OWASP ZAP or Burp Suite. Signed in as a member.","1. Upload as profile photo: an HTML file, an SVG with a script, a PHP file named photo.png.jpg, a 50 MB file.
+2. Upload a valid JPEG that has a script in its metadata, then open the avatar address directly.
+3. Try a file name with ../ in the multipart request.","1. All are refused; the type is decided from the file's bytes, not from its name.
+2. The file is served as an image, with nosniff; nothing runs.
+3. No effect: the photo is stored in the database, not on disk."
+"Penetration","Development and documentation endpoints on a production install","A production-mode installation (docker compose, NODE_ENV=production).","1. Call GET /api/v1/auth/dev/users and POST /api/v1/auth/dev/login.
+2. Open /api/docs and /metrics from the internet.
+3. Scan the server's open ports (nmap).
+4. Try SSH sign-in with a password.","1. 404 for both.
+2. Not reachable from outside, or protected, as decided for the deployment.
+3. Only 80, 443 and SSH are open; PostgreSQL and Redis are not reachable.
+4. Refused: key-only sign-in; repeated attempts are banned by fail2ban."
+"Usability","Find and book a tennis court","5 participants who have not used the app (students and one teacher), each on their own phone. The app is reachable from the phone. An observer takes notes.","1. Ask the participant: 'Book a tennis court for tomorrow evening.' Give no other help.
+2. Watch how they choose the sport, the day and the slot. Note hesitations, wrong taps and questions.
+3. Ask where they would find the access code for the booking.
+4. Ask for a score from 1 to 5 for ease of use, and what was unclear.","1. The participant starts from the home page.
+2. Time to finish and number of errors are recorded.
+3. The participant finds the QR code without help.
+4. Target: 4 of 5 participants finish in under 2 minutes without help."
+"Usability","Understand why a slot cannot be booked","5 participants who have not used the app (students and one teacher), each on their own phone. The app is reachable from the phone. An observer takes notes.","1. Ask the participant to book a slot that is taken, then one outside the booking window.
+2. Ask them to explain in their own words why they cannot book.
+3. Ask what they would do next.
+4. Collect comments on the wording of the messages.","1. The participant reaches the slot or sees it as unavailable.
+2. The explanation matches the real reason (taken, limit reached, too far ahead).
+3. For a taken slot, they find the waiting list on their own.
+4. Unclear messages are listed for rewording."
+"Usability","Cancel a booking and check the remaining entries","5 participants who have not used the app (students and one teacher), each on their own phone. The app is reachable from the phone. An observer takes notes.","1. Ask the participant to cancel the booking made earlier.
+2. Watch whether the confirmation dialog is read and understood.
+3. Ask how many entries they have left this month.
+4. Collect feedback.","1. The participant finds Bookings and the cancel action.
+2. The participant can say whether the entry is given back.
+3. The participant finds the number on the home page.
+4. Problems and suggestions are recorded."
+"Usability","Admin blocks a court for maintenance","2 participants from the sports office, on a laptop (1366x768 or larger), signed in as admin.","1. Ask: 'The basketball court is closed tomorrow from 10 to 14 for repairs. Make sure nobody can book it.'
+2. Watch the path through the menu and the block form.
+3. Ask what happens to the bookings already made in that interval.
+4. Collect feedback on the admin panel.","1. The participant looks for the right page.
+2. Time and wrong turns are recorded.
+3. The participant understood the conflict warning.
+4. Problems and suggestions are recorded."
+"Usability","Keyboard and screen-reader access","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the student ion.popescu@student.example.edu.","1. Go through sign-in and one booking using only the keyboard (Tab, Shift+Tab, Enter, Space, Esc).
+2. Repeat with a screen reader (VoiceOver or NVDA).
+3. Set the browser zoom to 200%.
+4. Check the colour contrast in light and dark theme.","1. Every control can be reached and used; the focus is always visible.
+2. Fields, buttons and slot states are announced with meaningful names.
+3. No content is cut off and no horizontal scrolling is needed.
+4. Text is readable in both."
+"Compatibility","Desktop browsers: Chrome, Firefox, Safari, Edge","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Open the app in the current version of Chrome, Firefox, Safari and Edge.
+2. In each, sign in as a student, open Search, make and cancel a booking.
+3. In each, sign in as admin and open Dashboard, Users and Reports.
+4. Run npm --prefix frontend run test:browsers.","1. The login page looks the same in all.
+2. Every step works with no errors in the browser console.
+3. Tables and charts are shown correctly.
+4. All automated tests pass on chromium, firefox and webkit."
+"Compatibility","Phones: Android Chrome and iOS Safari","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. An Android phone and an iPhone (iOS 16 or newer), or the browser's device mode.","1. Open the app on each phone and sign in as a student.
+2. Make a booking and open the QR code.
+3. Rotate the phone.
+4. Download the .ics file.","1. The layout fits the screen with no horizontal scrolling.
+2. The QR code is large enough to be scanned from the screen.
+3. The layout adapts and nothing is cut off.
+4. The phone offers to add the event to the calendar."
+"Compatibility","Admin panel at 1366x768","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. Signed in as the admin andrei.rusu@example.edu at /admin/login.","1. Set the window to 1366x768 and open each admin page.
+2. Open the block form and the user form.
+3. Repeat at 1920x1080.","1. Menus, tables and forms fit; nothing overlaps.
+2. The dialogs fit in the window and their buttons are reachable.
+3. The layout uses the space with no stretched elements."
+"Compatibility","Install as an app (PWA) and use the camera for check-in","The app is served over HTTPS (or localhost). A phone with Chrome or Safari.","1. Open the app and choose 'Add to Home screen' / 'Install'.
+2. Start it from the home screen.
+3. As admin, open Check-in and allow the camera.","1. The app is installed with its icon and name.
+2. It opens without the browser's address bar and the session is kept.
+3. The camera preview is shown and a booking QR code is read."
+"Compatibility","Operating systems: Windows, macOS, Linux","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Follow INSTALL.md on Windows, macOS and Linux and start the app with npm run dev.
+2. Run npm test on each.
+3. Sign in and make a booking on each.","1. The API and the web app start on each system.
+2. All tests pass on each system.
+3. The behaviour is the same."
+"Regression","Regression after an update of the user interface","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123. A change to the interface is ready on a branch.","1. On main, run npm run test:report and upload the results (npm run testiny:upload).
+2. Switch to the branch with the new interface.
+3. Run npm run test:report and upload again.
+4. Compare the two runs in Testiny.
+5. Repeat by hand the smoke cases: sign in, book, cancel, admin users.","1. A baseline run exists in Testiny with all tests passing.
+2. The app starts.
+3. A second run exists in Testiny.
+4. No test that passed before fails now.
+5. They behave as before the update."
+"Regression","Smoke set after every deployment","A new version was deployed (ansible deploy.yml or docker compose).","1. Call GET /health.
+2. Sign in as a student and as an admin.
+3. Make and cancel one booking.
+4. Open the admin dashboard and one report.","1. 200 with status ok, database and redis up.
+2. Both work.
+3. Works; the slot grid updates.
+4. Data is shown."
+"Regression","API contract did not change by accident","The app is running (npm run dev) with the example data (npm run setup). Example accounts use the password parola123.","1. Run npm --prefix backend run spec:check.
+2. Run npm --prefix backend test -- src/database/schema-sync.spec.ts.
+3. Run npm --prefix frontend test.","1. The controllers match assets/livrabil05/openapi.json (operation, method, path, minimum role).
+2. The database schema matches the livrabil05 SQL.
+3. The contract tests of the web app pass."
+"Regression","Re-test of a fixed defect","A defect was fixed and has an automated test.","1. Repeat the steps from the defect report.
+2. Run the full automated suite (npm run test:report).
+3. Test the features next to the fix by hand.","1. The defect no longer appears.
+2. All tests pass, including the new one for the defect.
+3. No side effects."
+"User acceptance (UAT)","Student: a week of sport","A test installation with real courts and opening hours. The participant is a real future user and signs the result. A student.","1. Create an account and sign in.
+2. Book two different sports this week and add one booking to the phone calendar.
+3. Join the waiting list for a taken slot and accept the offer when it arrives.
+4. Cancel one booking and check the remaining entries.
+5. Ask: does the app do what you need to book sport on campus?","1. The student does it without help.
+2. Both bookings exist and the calendar shows the event.
+3. The offered slot becomes the student's booking.
+4. The entry is given back as the rules say.
+5. Accepted / not accepted, with comments."
+"User acceptance (UAT)","Teacher: booking further ahead","A test installation with real courts and opening hours. The participant is a real future user and signs the result. A teacher.","1. Sign in and book a hall two weeks ahead for a group of 20.
+2. Check the booking details and the access code.
+3. Change plans: cancel and book another day.
+4. Ask for acceptance.","1. The booking is created.
+2. The details are correct.
+3. Works as expected.
+4. Accepted / not accepted, with comments."
+"User acceptance (UAT)","External user: limited access","A test installation with real courts and opening hours. The participant is a real future user and signs the result. A person from outside the university with an external account made by the admin.","1. Sign in with the account received.
+2. Look for a slot today or tomorrow and book it.
+3. Try to book a court further ahead.
+4. Ask for acceptance.","1. Sign-in works.
+2. Only the courts and hours open to external users are offered.
+3. The app explains that it is not possible.
+4. Accepted / not accepted, with comments."
+"User acceptance (UAT)","Sports office: a working day as administrator","A test installation with real courts and opening hours. The participant is a real future user and signs the result. A member of the sports office.","1. Check today's bookings on the dashboard and check in two people with their QR codes.
+2. Block a court for maintenance and publish an announcement.
+3. Add an external user and suspend a user who broke the rules.
+4. Open the monthly report and export it.
+5. Ask for acceptance.","1. The check-ins are recorded.
+2. Users see the block and the announcement.
+3. Both changes are visible in Users and in the audit log.
+4. The numbers match the day's activity.
+5. Accepted / not accepted, with comments."
+"Disaster recovery (DR)","Restore the database from the nightly backup","A test server installed with ansible/site.yml (never the production server). SSH access.","1. Run /usr/local/bin/campussport-backup and list /var/backups/campussport.
+2. Note the number of users and bookings, then make one more booking.
+3. Stop the api and worker containers and restore: gunzip -c FILE.sql.gz | docker compose exec -T postgres psql -U campussport -d campussport.
+4. Start the containers and sign in.
+5. Record the time from 'database lost' to 'app usable again'.","1. A new .sql.gz file exists.
+2. Counts are written down.
+3. The restore finishes without errors.
+4. The counts equal those at backup time; the booking made after the backup is gone.
+5. The recovery time and the data-loss window (up to 24 h with nightly backups) are recorded."
+"Disaster recovery (DR)","Database outage and recovery","A test server installed with ansible/site.yml (never the production server). SSH access.","1. Stop the postgres container.
+2. Open the web app.
+3. Start postgres again.
+4. Make a booking.","1. GET /health answers 503 and reports the database as down.
+2. It shows an error message, not a blank page.
+3. Without restarting the API, /health returns to 200 within a minute.
+4. It works; no data was damaged."
+"Disaster recovery (DR)","Redis outage","A test server installed with ansible/site.yml (never the production server). SSH access.","1. Stop the redis container.
+2. Try to sign in and to open the slot grid.
+3. Start redis again.
+4. Check that queued jobs (emails, no-show checks) run.","1. /health reports redis as down (status degraded).
+2. The behaviour is recorded: what still works and what does not.
+3. Sign-in, live grid updates and notifications work again without manual steps.
+4. The worker processes them after it reconnects."
+"Disaster recovery (DR)","Rebuild the whole server from scratch","A test server installed with ansible/site.yml (never the production server). SSH access. A second, empty VPS and a copy of the latest backup and of ansible/secrets/<host>/.","1. Run ansible-playbook site.yml against the empty server.
+2. Restore the latest backup into its database.
+3. Point the domain to the new server and open the app.
+4. Record the total time.","1. The full stack is installed and healthy.
+2. Data is present.
+3. HTTPS works (Caddy gets a certificate) and users can sign in.
+4. The time to rebuild is recorded and compared with the accepted downtime."
+"Disaster recovery (DR)","Backups are complete, recent and cleaned up","A test server installed with ansible/site.yml (never the production server). SSH access.","1. List the backup directory with dates and sizes.
+2. Check the cron entry (03:15) and the directory permissions.
+3. Unpack the newest file and look at its end.
+4. Check where a second copy is kept.","1. One file per night for the last 14 days; no file older than that.
+2. The job is scheduled; the directory is readable only by root (0700).
+3. It ends with the normal pg_dump footer (not cut off).
+4. A copy exists off the server, or the lack of one is recorded as a risk."

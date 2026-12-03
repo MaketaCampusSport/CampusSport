@@ -38,6 +38,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       css: false,
       setupFiles: ['./src/test/setup.ts'],
+      // e2e/ holds the Playwright browser tests (npm run test:browsers).
+      exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
       env: {
         VITE_API_BASE_URL: 'http://localhost/api/v1',
         VITE_USE_MOCKS: 'false',
