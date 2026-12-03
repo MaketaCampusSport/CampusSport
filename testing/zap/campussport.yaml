@@ -1,0 +1,107 @@
+--- # ZAP Automation Framework plan for CampusSport (Testiny: Penetration > "Automated scan of the web app and API").
+# Run it with `npm run test:zap` (scripts/zap-scan.mjs): the script signs in, sets the variables below and starts ZAP headless.
+# Only against a test installation: the active scan writes data (bookings, waiting list, profile). Reset with `npm run db:setup`.
+#
+# Placeholders, filled in by the script (ZAP itself resolves ${VAR} only in some fields):
+#   CS_API_URL      API origin, e.g. http://localhost:3000
+#   CS_WEB_URL      web app origin, e.g. http://localhost:5173
+#   CS_AUTH_TOKEN   access token of the scanning user (student), sent as a Bearer header to the API only
+#   CS_SCAN_MINUTES active scan time limit; must end before the access token expires
+#   CS_REPORT_DIR   absolute directory for the reports
+env:
+  contexts:
+    - name: api
+      urls:
+        - ${CS_API_URL}/api/v1
+      excludePaths:
+        # 5 requests/minute and session changes: a scan would only collect 429s or sign itself out.
+        - ${CS_API_URL}/api/v1/auth/.*
+        # DELETE /me anonymises the scanning account (GET /me is excluded with it).
+        - ${CS_API_URL}/api/v1/me
+        # Server-sent events: the connection stays open and blocks a scan thread.
+        - ${CS_API_URL}/api/v1/stream/.*
+        # The scanning user is a student: every admin route answers 403 (checked by backend-security).
+        - ${CS_API_URL}/api/v1/admin/.*
+    - name: web
+      urls:
+        - ${CS_WEB_URL}
+      excludePaths:
+        - ${CS_WEB_URL}/api/.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    continueOnFailure: false
+    progressToStdout: true
+
+jobs:
+  # Bearer token on every API request; the web app keeps its token in memory, so ZAP cannot pick it up.
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: CampusSport bearer token
+        url: ${CS_API_URL}/api/v1/.*
+        matchType: req_header
+        matchString: Authorization
+        matchRegex: false
+        replacementString: Bearer ${CS_AUTH_TOKEN}
+
+  # Expected result 1: all operations of the spec are listed (64 in livrabil05; SSO/OTP ones are commented out).
+  - type: openapi
+    parameters:
+      apiUrl: ${CS_API_URL}/api/docs-json
+      context: api
+      targetUrl: ${CS_API_URL}/api/v1
+
+  - type: spider
+    parameters:
+      context: web
+      url: ${CS_WEB_URL}
+      maxDuration: 2
+      maxDepth: 4
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  # The API allows 300 requests/minute per user: one thread with a 220 ms delay stays under it,
+  # so the alerts describe the application and not the rate limiter.
+  - type: activeScan
+    parameters:
+      context: api
+      maxScanDurationInMins: ${CS_SCAN_MINUTES}
+      threadPerHost: 1
+      delayInMs: 220
+      maxAlertsPerRule: 10
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: outputSummary
+    parameters:
+      format: Short
+      summaryFile: ${CS_REPORT_DIR}/summary.json
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${CS_REPORT_DIR}
+      reportFile: "{{yyyy-MM-dd-HHmm}}-campussport-zap"
+      reportTitle: CampusSport - ZAP scan
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${CS_REPORT_DIR}
+      reportFile: "{{yyyy-MM-dd-HHmm}}-campussport-zap"
+      reportTitle: CampusSport - ZAP scan
+
+  # Pass criteria of the test case: no High alert (exit 1); Medium alerts need a recorded decision (exit 2).
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Medium

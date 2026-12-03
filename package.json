@@ -18,7 +18,8 @@
     "test": "npm --prefix backend test && npm --prefix frontend test",
     "test:report": "node scripts/testiny.mjs report",
     "testiny:upload": "node scripts/testiny.mjs upload",
-    "test:testiny": "node scripts/testiny.mjs all"
+    "test:testiny": "node scripts/testiny.mjs all",
+    "test:zap": "node scripts/zap-scan.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

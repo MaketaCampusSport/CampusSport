@@ -12,7 +12,7 @@ This folder connects CampusSport to [Testiny](https://www.testiny.io) in two way
 | Functional | `Functional` > Positive, Negative, Boundary values, Requirements-based, Exploratory | 36 | `backend-unit`, `backend-e2e`, `frontend-unit` | `backend/src/**/*.spec.ts`, `backend/test/app.e2e-spec.ts`, `frontend/src/**/*.test.ts(x)` |
 | Performance | `Performance` | 4 | `performance-k6` | `backend/k6/*.js` |
 | Security | `Security` | 8 | `backend-security` | `backend/test/security.e2e-spec.ts` |
-| Penetration | `Penetration` | 5 | manual (OWASP ZAP, Burp) | — |
+| Penetration | `Penetration` | 5 | manual (OWASP ZAP, Burp); the automated scan case runs with `npm run test:zap` | `testing/zap/` |
 | Usability | `Usability` | 5 | manual (with participants) | `frontend/src/test/a11y.test.tsx` covers part of accessibility |
 | Platform compatibility | `Compatibility` | 5 | `browser-compat` | `frontend/e2e/smoke.spec.ts` on Chromium, Firefox, WebKit, Pixel 7, iPhone 14 |
 | Regression | `Regression` | 4 | all sources: rerun and compare two runs | — |
