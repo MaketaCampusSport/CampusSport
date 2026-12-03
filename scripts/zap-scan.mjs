@@ -2,6 +2,7 @@
 // Runs the ZAP automation plan testing/zap/campussport.yaml headless against a running CampusSport.
 //
 //   npm run test:zap            (start the app first: npm run dev)
+//   npm run test:zap -- --gui   same plan in a ZAP window that stays open: Sites tree, History, Alerts
 //
 // It signs in as the scanning user, passes the access token to ZAP and writes the reports to reports/zap/.
 // Exit code: 0 no Medium/High alert, 1 High alert or error, 2 Medium alerts only (record a decision for each).
@@ -33,6 +34,7 @@ const webUrl = (env.ZAP_WEB_URL || 'http://localhost:5173').replace(/\/+$/, '');
 const email = env.ZAP_EMAIL || 'ion.popescu@student.example.edu';
 const password = env.ZAP_PASSWORD || 'parola123';
 const port = env.ZAP_PORT || '8099';
+const gui = process.argv.includes('--gui');
 
 function fail(message) {
   console.error(`zap-scan: ${message}`);
@@ -104,8 +106,12 @@ writeFileSync(
   { mode: 0o600 },
 );
 
-const child = spawn(zap, ['-cmd', '-dir', home, '-port', port, '-autorun', filledPlan], {
-  stdio: 'inherit',
+if (gui) {
+  console.log('zap-scan: opening a ZAP window; the plan runs in it and the window stays open. ' +
+    'The temporary ZAP home is deleted when you close it: File > Persist Session... first to keep the session.');
+}
+const child = spawn(zap, [...(gui ? [] : ['-cmd']), '-dir', home, '-port', port, '-autorun', filledPlan], {
+  stdio: gui ? 'ignore' : 'inherit',
   shell: process.platform === 'win32',
 });
 child.on('error', (err) => {
@@ -114,6 +120,10 @@ child.on('error', (err) => {
 });
 child.on('exit', (code) => {
   rmSync(home, { recursive: true, force: true });
+  if (gui) {
+    console.log(`zap-scan: ZAP closed. Reports: ${reportDir}`);
+    process.exit(0);
+  }
   const meaning = { 0: 'no Medium or High alert', 1: 'High alert or plan error', 2: 'Medium alerts: record a fix/accept decision for each' };
   console.log(`zap-scan: exit ${code} (${meaning[code] ?? 'see the output above'}). Reports: ${reportDir}`);
   process.exit(code ?? 1);

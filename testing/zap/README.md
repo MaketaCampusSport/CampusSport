@@ -54,7 +54,24 @@ The token is not refreshed during the scan. For a complete active scan (it can t
 
 The Vite dev server does not send the production security headers (Caddy and `backend/src/main.ts` do). To judge headers, scan the container stack: `ZAP_API_URL=http://localhost ZAP_WEB_URL=http://localhost npm run test:zap` with the URL your `.env` serves.
 
-## Open the plan in the ZAP window
+## See the scan in the ZAP window
+
+```bash
+npm run test:zap -- --gui
+```
+
+Same plan, but ZAP opens its window (with its own temporary home, port 8099) and stays open after the plan has run:
+
+- **Sites** (left): `localhost:3000` with every imported operation, `localhost:5173` with what the spider found.
+- **History** (bottom): every request and response; select one to see it in the Request/Response tabs. Right-click → Open/Resend with Request Editor for the manual cases (IDOR: change the id or the token).
+- **Alerts** (bottom): grouped by risk; each one shows the URL, the evidence and a fix.
+- **Active Scan** tab: progress and the requests the scanner sent.
+
+**Limit of the automated run:** the spec has no example values, so ZAP fills path parameters with the literal `id` and sends no query parameters. Routes like `/bookings/{id}` and `/availability` then answer 404 or 422 and the scan barely reaches their code. For real coverage, record real traffic in the window: Quick Start → Manual Explore, URL `http://localhost:5173`, Launch Browser. Sign in as the student, book a slot, cancel it and open the calendar. Then right-click `localhost:3000` in Sites → Attack → Active Scan. With "Proxy through ZAP", requests keep the browser's own token, so no Replacer change is needed for them. The API allows 300 requests per minute: before scanning, set Tools → Options → Active Scan → concurrent scanning threads per host 1 and delay when scanning 220 ms.
+
+The access token expires 15 minutes after the script signs in. To resend requests later, put a fresh token in Tools → Options → Replacer → "CampusSport bearer token". Closing the window deletes the temporary home; use File → Persist Session... first to keep the session.
+
+### Use the plan in a ZAP you opened yourself
 
 The plan has placeholders (`${CS_API_URL}`, `${CS_WEB_URL}`, `${CS_AUTH_TOKEN}`, `${CS_SCAN_MINUTES}`, `${CS_REPORT_DIR}`) that the script fills in, because ZAP resolves variables only in some fields. To use it in the window, save a copy outside the repository with the placeholders replaced (a fresh token from `POST /api/v1/auth/login`), then File → Automation → load that copy. Don't commit a copy: it holds a token.
 
