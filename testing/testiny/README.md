@@ -2,7 +2,7 @@
 
 This folder connects CampusSport to [Testiny](https://www.testiny.io) in two ways:
 
-1. **Test cases** — `test-cases.csv` holds 76 cases for the nine test categories of the lab. You import it once.
+1. **Test cases** — `test-cases.csv` holds 76 cases for the nine test categories of the lab. You import it once, and again after it changes.
 2. **Automated results** — `npm run test:testiny` runs the automated suites and uploads their results as automation runs.
 
 ## The nine categories
@@ -26,13 +26,30 @@ This folder connects CampusSport to [Testiny](https://www.testiny.io) in two way
 3. Select `testing/testiny/test-cases.csv`.
 4. In the import dialog check the settings:
    - columns `folder`, `title`, `precondition`, `steps`, `expected_result` are mapped to the fields with the same names;
+   - `priority` is mapped to the **Priority** field and `type` to the **Type** field (both predefined custom fields). If Testiny says a value is not allowed, click **Fix automatically**, or first add the values under **Settings** > **Custom fields**: Priority `High`, `Medium`, `Low`; Type `Functional`, `Negative`, `Boundary`, `Requirements`, `Exploratory`, `Performance`, `Security`, `Penetration`, `Usability`, `Compatibility`, `Regression`, `Acceptance`, `Disaster recovery`;
    - **Steps Delimiter**: `numbered` (each case has steps `1.`, `2.`, … and one expected result per step);
-   - **Folder Separator**: `>`.
-5. Look at the preview: a case should show its steps one by one. Then click **Import**.
+   - **Folder Separator**: `>`;
+   - **Convert Markdown**: on (the default).
+5. Look at the preview: a case should show its steps one by one, each with its own expected result. Then click **Import**.
 
-If the preview shows the steps as one block of text, the delimiter was not detected: set it to `numbered` by hand. Importing the same file again does not create duplicates (Testiny matches on folder and title).
+If the preview shows the steps as one block of text, the delimiter was not detected: set it to `numbered` by hand.
 
-To change the cases, edit the CSV in a spreadsheet and save it as CSV (UTF-8), or edit them directly in Testiny.
+**Importing again does not update cases.** With **Detect Existing By** `folder & title`, Testiny skips every case that already exists with the same folder and title ("No new test cases found"). To replace the cases with a new version of the CSV:
+
+1. In **Test cases**, create a folder such as `Archive <date>` and drag the nine top-level folders into it. Existing test runs keep their results, because they stay linked to the archived cases.
+2. Import the CSV as above. The preview should now show 76 new test cases.
+3. After checking the new cases, delete the archive folder, or keep it for the old run history.
+
+Deleting the old folders instead of archiving them also works, but may remove those cases from earlier test runs. Do not set **Detect Existing By** to `off` while the old cases are still there: every case would be imported a second time.
+
+### How a case is written
+
+- **Precondition** starts with a **Description**: what the case tests, which requirement or rule it covers (FR-xx, NFR-xx, BR, rule values) and why it matters. Then come the **Preconditions** (how to start the app, which accounts are signed in, which data to prepare, because the seed creates no bookings) and the **Test data**.
+- **Steps** follow one order: record the starting state, perform the action, check the effect in a second place (another user's screen, the admin panel, the quota, the audit log), then clean up so the next case starts from a known state.
+- **Expected result** has exactly one numbered result per step, naming what the screen shows (the app's English labels in quotes) or the HTTP status and error `code` for API steps.
+- Cases that need the worker (waiting-list offers, no-shows) say so: they need Redis and `npm run dev:all`. Times in the cases are facility time (Europe/Chisinau).
+
+To change the cases, edit the CSV in a spreadsheet and save it as CSV (UTF-8), then replace them as described above, or edit them directly in Testiny.
 
 ## 2. Run the manual categories
 
