@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type { AppSettings, RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
 import { HistoryView } from './components/HistoryView';
 import { LogsView } from './components/LogsView';
 import { ResultsView } from './components/ResultsView';
+import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { LogStore } from './logStore';
 
-type Tab = 'results' | 'logs' | 'history';
+type Tab = 'results' | 'logs' | 'history' | 'settings';
+
+const DEFAULTS: AppSettings = { theme: 'light', showLogsOnStart: true, showResultsOnFinish: true };
 const api = window.testRunner;
 
 export function App() {
@@ -20,6 +23,10 @@ export function App() {
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('results');
+  const [settings, setSettings] = useState<AppSettings>(DEFAULTS);
+  // The run-finished listener is registered once; it reads the current settings through this ref.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const logs = useRef(new LogStore());
   const [logVersion, setLogVersion] = useState(0);
 
@@ -29,6 +36,7 @@ export function App() {
       setSelected(new Set(list.filter((s) => s.defaultSelected).map((s) => s.id)));
     });
     void api.history().then(setHistory);
+    void api.getSettings().then(setSettings);
     const off = [
       api.onLog((lines) => {
         logs.current.append(lines);
@@ -40,7 +48,7 @@ export function App() {
         setRunning(false);
         setFinishedAt(Date.now());
         setHistory((h) => [...h, summary]);
-        setTab((t) => (t === 'logs' ? 'results' : t));
+        if (settingsRef.current.showResultsOnFinish) setTab((t) => (t === 'logs' ? 'results' : t));
       }),
     ];
     return () => off.forEach((fn) => fn());
@@ -61,8 +69,8 @@ export function App() {
     setRunning(true);
     setStartedAt(Date.now());
     setFinishedAt(null);
-    setTab('logs');
-  }, [suites, selected]);
+    if (settings.showLogsOnStart) setTab('logs');
+  }, [suites, selected, settings.showLogsOnStart]);
 
   const toggle = useCallback((id: SuiteId) => {
     setSelected((s) => {
@@ -71,6 +79,11 @@ export function App() {
       else next.add(id);
       return next;
     });
+  }, []);
+
+  const changeSettings = useCallback(async (patch: Partial<AppSettings>) => {
+    setSettings((s) => ({ ...s, ...patch }));
+    setSettings(await api.setSettings(patch));
   }, []);
 
   const clearHistory = useCallback(async () => {
@@ -91,6 +104,8 @@ export function App() {
         startedAt={startedAt}
         finishedAt={finishedAt}
         error={startError}
+        theme={settings.theme}
+        onToggleTheme={() => void changeSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
         onToggle={toggle}
         onStart={start}
         onCancel={() => void api.cancel()}
@@ -106,11 +121,15 @@ export function App() {
           <TabButton id="history" tab={tab} onSelect={setTab}>
             History<span className="count">{history.length}</span>
           </TabButton>
+          <TabButton id="settings" tab={tab} onSelect={setTab}>
+            Settings
+          </TabButton>
         </nav>
         <section className="panel" role="tabpanel">
           {tab === 'results' && <ResultsView suites={suites} results={results} running={running} />}
           {tab === 'logs' && <LogsView store={logs.current} version={logVersion} suites={suites} running={running} />}
           {tab === 'history' && <HistoryView suites={suites} history={history} onClear={clearHistory} />}
+          {tab === 'settings' && <SettingsView settings={settings} onChange={(patch) => void changeSettings(patch)} />}
         </section>
       </main>
     </div>

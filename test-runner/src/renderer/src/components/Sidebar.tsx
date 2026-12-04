@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type { AppSettings, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
 import { clock, duration, number } from '../format';
 import { useChartTheme } from '../theme';
 import { StatusBadge } from './StatusBadge';
@@ -13,6 +13,8 @@ interface Props {
   startedAt: number | null;
   finishedAt: number | null;
   error: string | null;
+  theme: AppSettings['theme'];
+  onToggleTheme(): void;
   onToggle(id: SuiteId): void;
   onStart(): void;
   onCancel(): void;
@@ -26,8 +28,19 @@ export function Sidebar(p: Props) {
   return (
     <aside className="sidebar">
       <header className="brand">
-        <span className="brand__name">CampusSport</span>
-        <span className="brand__sub">Test runner</span>
+        <span className="brand__text">
+          <span className="brand__name">CampusSport</span>
+          <span className="brand__sub">Test runner</span>
+        </span>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={p.onToggleTheme}
+          aria-label={p.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={p.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          <span aria-hidden>{p.theme === 'dark' ? '☀' : '☾'}</span>
+        </button>
       </header>
 
       <h2 className="sidebar__title">Suites</h2>

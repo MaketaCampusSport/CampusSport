@@ -499,11 +499,67 @@ function gitInfo(cwd) {
 		commit: git("rev-parse", "--short", "HEAD")
 	};
 }
+// src/main/settings.ts
+var DEFAULT_SETTINGS = {
+	theme: "light",
+	showLogsOnStart: true,
+	showResultsOnFinish: true
+};
+/** Keeps only known keys with values of the right type; anything else is dropped. */
+function sanitizeSettings(value) {
+	if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+	const v = value;
+	const out = {};
+	if (v.theme === "light" || v.theme === "dark") out.theme = v.theme;
+	if (typeof v.showLogsOnStart === "boolean") out.showLogsOnStart = v.showLogsOnStart;
+	if (typeof v.showResultsOnFinish === "boolean") out.showResultsOnFinish = v.showResultsOnFinish;
+	return out;
+}
+/** The app's preferences in one JSON file next to the history. */
+var SettingsStore = class {
+	file;
+	constructor(file) {
+		this.file = file;
+	}
+	get() {
+		if (!(0, node_fs.existsSync)(this.file)) return { ...DEFAULT_SETTINGS };
+		try {
+			return {
+				...DEFAULT_SETTINGS,
+				...sanitizeSettings(JSON.parse((0, node_fs.readFileSync)(this.file, "utf8")))
+			};
+		} catch {
+			return { ...DEFAULT_SETTINGS };
+		}
+	}
+	/** Applies the valid part of `patch` and returns the full settings. */
+	update(patch) {
+		const next = {
+			...this.get(),
+			...sanitizeSettings(patch)
+		};
+		(0, node_fs.mkdirSync)((0, node_path.dirname)(this.file), { recursive: true });
+		const tmp = `${this.file}.tmp`;
+		(0, node_fs.writeFileSync)(tmp, JSON.stringify(next, null, 2));
+		(0, node_fs.renameSync)(tmp, this.file);
+		return next;
+	}
+};
 // src/main/index.ts
 if (process.env.TEST_RUNNER_USER_DATA) electron.app.setPath("userData", process.env.TEST_RUNNER_USER_DATA);
 /** The repository root: test-runner/ sits next to backend/ and frontend/. */
 var repoRoot = (0, node_path.resolve)(electron.app.getAppPath(), "..");
 var history = new HistoryStore((0, node_path.join)(electron.app.getPath("userData"), "history.json"));
+var settings = new SettingsStore((0, node_path.join)(electron.app.getPath("userData"), "settings.json"));
+var BACKGROUND = {
+	light: "#f9f9f9",
+	dark: "#0b0b0b"
+};
+/** The theme drives prefers-color-scheme in the window, so the CSS and charts follow it. */
+function applyTheme(theme) {
+	electron.nativeTheme.themeSource = theme;
+	if (window && !window.isDestroyed()) window.setBackgroundColor(BACKGROUND[theme]);
+}
 var window = null;
 var send = (channel, payload) => {
 	if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
@@ -523,13 +579,15 @@ var runner = new Runner({
 	}
 });
 function createWindow() {
+	const { theme } = settings.get();
+	applyTheme(theme);
 	window = new electron.BrowserWindow({
 		width: 1320,
 		height: 860,
 		minWidth: 980,
 		minHeight: 620,
 		title: "CampusSport – Tests",
-		backgroundColor: "#0f172a",
+		backgroundColor: BACKGROUND[theme],
 		show: false,
 		webPreferences: {
 			preload: (0, node_path.join)(__dirname, "../preload/index.js"),
@@ -558,6 +616,12 @@ electron.ipcMain.handle("run:start", (_event, ids) => {
 electron.ipcMain.handle("run:cancel", () => runner.cancel());
 electron.ipcMain.handle("history:list", () => history.list());
 electron.ipcMain.handle("history:clear", () => history.clear());
+electron.ipcMain.handle("settings:get", () => settings.get());
+electron.ipcMain.handle("settings:set", (_event, patch) => {
+	const next = settings.update(patch);
+	applyTheme(next.theme);
+	return next;
+});
 electron.app.whenReady().then(() => {
 	createWindow();
 	electron.app.on("activate", () => {

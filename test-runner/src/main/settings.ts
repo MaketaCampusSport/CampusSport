@@ -1,0 +1,44 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import type { AppSettings } from '@shared/types';
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'light',
+  showLogsOnStart: true,
+  showResultsOnFinish: true,
+};
+
+/** Keeps only known keys with values of the right type; anything else is dropped. */
+export function sanitizeSettings(value: unknown): Partial<AppSettings> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const v = value as Record<string, unknown>;
+  const out: Partial<AppSettings> = {};
+  if (v.theme === 'light' || v.theme === 'dark') out.theme = v.theme;
+  if (typeof v.showLogsOnStart === 'boolean') out.showLogsOnStart = v.showLogsOnStart;
+  if (typeof v.showResultsOnFinish === 'boolean') out.showResultsOnFinish = v.showResultsOnFinish;
+  return out;
+}
+
+/** The app's preferences in one JSON file next to the history. */
+export class SettingsStore {
+  constructor(private readonly file: string) {}
+
+  get(): AppSettings {
+    if (!existsSync(this.file)) return { ...DEFAULT_SETTINGS };
+    try {
+      return { ...DEFAULT_SETTINGS, ...sanitizeSettings(JSON.parse(readFileSync(this.file, 'utf8'))) };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  /** Applies the valid part of `patch` and returns the full settings. */
+  update(patch: unknown): AppSettings {
+    const next = { ...this.get(), ...sanitizeSettings(patch) };
+    mkdirSync(dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(next, null, 2));
+    renameSync(tmp, this.file);
+    return next;
+  }
+}

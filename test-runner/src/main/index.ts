@@ -1,9 +1,10 @@
 import { join, resolve } from 'node:path';
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import type { RunSummary } from '@shared/types';
+import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import type { AppSettings, RunSummary } from '@shared/types';
 import { HistoryStore } from './history';
 import { findNode } from './node-path';
 import { Runner } from './runner';
+import { SettingsStore } from './settings';
 import { isSuiteId, SUITES } from './suites';
 
 // A separate data folder (history) for scripted checks of the app itself.
@@ -12,6 +13,14 @@ if (process.env.TEST_RUNNER_USER_DATA) app.setPath('userData', process.env.TEST_
 /** The repository root: test-runner/ sits next to backend/ and frontend/. */
 const repoRoot = resolve(app.getAppPath(), '..');
 const history = new HistoryStore(join(app.getPath('userData'), 'history.json'));
+const settings = new SettingsStore(join(app.getPath('userData'), 'settings.json'));
+const BACKGROUND = { light: '#f9f9f9', dark: '#0b0b0b' } as const;
+
+/** The theme drives prefers-color-scheme in the window, so the CSS and charts follow it. */
+function applyTheme(theme: AppSettings['theme']): void {
+  nativeTheme.themeSource = theme;
+  if (window && !window.isDestroyed()) window.setBackgroundColor(BACKGROUND[theme]);
+}
 let window: BrowserWindow | null = null;
 
 const send = (channel: string, payload: unknown) => {
@@ -34,13 +43,15 @@ const runner = new Runner({
 });
 
 function createWindow(): void {
+  const { theme } = settings.get();
+  applyTheme(theme);
   window = new BrowserWindow({
     width: 1320,
     height: 860,
     minWidth: 980,
     minHeight: 620,
     title: 'CampusSport – Tests',
-    backgroundColor: '#0f172a',
+    backgroundColor: BACKGROUND[theme],
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -69,6 +80,12 @@ ipcMain.handle('run:start', (_event, ids: unknown) => {
 ipcMain.handle('run:cancel', () => runner.cancel());
 ipcMain.handle('history:list', () => history.list());
 ipcMain.handle('history:clear', () => history.clear());
+ipcMain.handle('settings:get', () => settings.get());
+ipcMain.handle('settings:set', (_event, patch: unknown) => {
+  const next = settings.update(patch);
+  applyTheme(next.theme);
+  return next;
+});
 
 void app.whenReady().then(() => {
   createWindow();

@@ -75,6 +75,15 @@ export interface StartResult {
   error?: string;
 }
 
+export interface AppSettings {
+  /** Light by default; the window, native controls and charts follow it. */
+  theme: 'light' | 'dark';
+  /** Open the Logs tab when a run starts. */
+  showLogsOnStart: boolean;
+  /** Go back to the Results tab when a run finishes (if Logs is open). */
+  showResultsOnFinish: boolean;
+}
+
 /** The API the preload script exposes as `window.testRunner`. */
 export interface TestRunnerApi {
   listSuites(): Promise<SuiteInfo[]>;
@@ -82,6 +91,9 @@ export interface TestRunnerApi {
   cancel(): Promise<void>;
   history(): Promise<RunSummary[]>;
   clearHistory(): Promise<void>;
+  getSettings(): Promise<AppSettings>;
+  /** Saves the valid part of `patch`; returns the full settings. */
+  setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
   onLog(fn: (lines: LogLine[]) => void): () => void;
   onStatus(fn: (event: StatusEvent) => void): () => void;
   onSuiteResult(fn: (result: SuiteResult) => void): () => void;

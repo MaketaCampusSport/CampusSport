@@ -11,6 +11,8 @@ electron.contextBridge.exposeInMainWorld("testRunner", {
 	cancel: () => electron.ipcRenderer.invoke("run:cancel"),
 	history: () => electron.ipcRenderer.invoke("history:list"),
 	clearHistory: () => electron.ipcRenderer.invoke("history:clear"),
+	getSettings: () => electron.ipcRenderer.invoke("settings:get"),
+	setSettings: (patch) => electron.ipcRenderer.invoke("settings:set", patch),
 	onLog: (fn) => subscribe("run:log", fn),
 	onStatus: (fn) => subscribe("run:status", fn),
 	onSuiteResult: (fn) => subscribe("run:suite-result", fn),
