@@ -1,4 +1,3 @@
-import { File as NodeFile } from 'node:buffer';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,16 +11,11 @@ import ProfilePage from '@/features/user/profile/ProfilePage';
 import { db, resetDb } from '@/mocks/db';
 import { server } from '@/mocks/node';
 import { signInAs } from './session';
+import { photo, stubUploadGlobals } from './upload';
 
 beforeAll(async () => {
   server.listen({ onUnhandledRequest: 'error' });
-  // Uploads: jsdom brings its own FormData/File, but fetch and Request (which MSW parses) are Node's.
-  // A browser has one implementation of each; here we use Node's for both, only in this file.
-  const form = await new Response('a=1', { headers: { 'content-type': 'application/x-www-form-urlencoded' } }).formData();
-  vi.stubGlobal('FormData', form.constructor);
-  vi.stubGlobal('File', NodeFile);
-  // jsdom has no object URLs; the dialog only needs one for the preview of a photo not uploaded yet.
-  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:preview', revokeObjectURL: () => undefined }));
+  await stubUploadGlobals();
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => {
@@ -39,14 +33,6 @@ function wrap(ui: React.ReactNode) {
   );
 }
 
-/**
- * jsdom cannot draw images, so prepareAvatar() sends the original (small) file. It is built with Node's File:
- * under jsdom the global File is jsdom's, which Node's FormData (used by fetch/MSW) rejects. Browsers have one File.
- */
-const photo = (): File =>
-  new NodeFile([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])], 'poza.png', {
-    type: 'image/png',
-  }) as File;
 
 describe('Utilizatori – creare, editare, fotografie, ștergere (FR-05)', () => {
   beforeEach(async () => {

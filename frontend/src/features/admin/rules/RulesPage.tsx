@@ -24,14 +24,14 @@ const GROUPS: { id: string; code: string; keys: NumericRuleKey[] }[] = [
 ];
 
 /** Starea formularului: numerele ca text, ca validarea să poată semnala valorile goale sau zecimale. */
-interface RulesForm {
+export interface RulesForm {
   values: Record<NumericRuleKey, string>;
   perSport: boolean;
   sportQuotas: Record<string, string>;
   memberReplacesExternal: boolean;
 }
 
-function toRulesForm(s: Settings): RulesForm {
+export function toRulesForm(s: Settings): RulesForm {
   const perSport = s.monthly_quota_per_sport ?? {};
   return {
     values: Object.fromEntries(NUMERIC_RULE_KEYS.map((k) => [k, String(s[k])])) as Record<NumericRuleKey, string>,
@@ -41,7 +41,7 @@ function toRulesForm(s: Settings): RulesForm {
   };
 }
 
-function toSettings(f: RulesForm): SettingsWritable {
+export function toSettings(f: RulesForm): SettingsWritable {
   const nums = Object.fromEntries(NUMERIC_RULE_KEYS.map((k) => [k, Number(f.values[k])])) as Record<NumericRuleKey, number>;
   return {
     ...nums,

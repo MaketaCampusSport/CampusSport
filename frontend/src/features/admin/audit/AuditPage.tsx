@@ -25,7 +25,7 @@ const PERIOD_HOURS: Record<Period, number> = { '24h': 24, '7d': 24 * 7, '30d': 2
 const ENTITIES = ['occupancy', 'resource', 'sport', 'settings', 'user', 'announcement'] as const;
 
 /** Tonul insignei după verbul acțiunii (`block.create` → `create`). */
-function toneOf(action: string): BadgeTone {
+export function toneOf(action: string): BadgeTone {
   const verb = action.split('.').pop() ?? '';
   if (action === 'block.create' || verb === 'suspend' || verb === 'delete') return 'danger';
   if (verb === 'cancel' || verb === 'reschedule') return 'warn';
@@ -34,7 +34,7 @@ function toneOf(action: string): BadgeTone {
 }
 
 /** Rezumatul obiectului: un nume sau motiv din `after`/`before`, altfel identificatorul. */
-function summary(e: AuditEntry): string {
+export function summary(e: AuditEntry): string {
   const data = { ...(e.before ?? {}), ...(e.after ?? {}) } as Record<string, unknown>;
   for (const k of ['name', 'full_name', 'name_ro', 'reason', 'message_ro']) {
     if (typeof data[k] === 'string' && data[k]) return data[k] as string;
