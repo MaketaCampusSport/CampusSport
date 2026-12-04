@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSuiteId, suiteCommand, suiteInfo, SUITES } from './suites';
+import { isSuiteId, junitPath, suiteCommand, suiteInfo, SUITES } from './suites';
 
 describe('suites', () => {
   it('every suite maps to a command in its package folder that writes the report', () => {
@@ -27,7 +27,38 @@ describe('suites', () => {
   it('the frontend suite uses the Vitest JSON reporter next to the default one', () => {
     const { cwd, args } = suiteCommand('frontend-unit', '/repo', '/r.json');
     expect(cwd).toBe('/repo/frontend');
-    expect(args).toEqual(['./node_modules/vitest/vitest.mjs', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=/r.json']);
+    expect(args).toEqual([
+      './node_modules/vitest/vitest.mjs',
+      'run',
+      '--reporter=default',
+      '--reporter=json',
+      '--reporter=junit',
+      '--outputFile.json=/r.json',
+      '--outputFile.junit=/repo/reports/junit/frontend-unit.xml',
+    ]);
+  });
+
+  it('every suite writes reports/junit/<suite>.xml, the folder scripts/testiny.mjs uploads', () => {
+    for (const s of SUITES) expect(suiteCommand(s.id, '/repo', '/r.json').junit).toBe(`/repo/reports/junit/${s.id}.xml`);
+    expect(junitPath('/repo', 'backend-e2e')).toBe('/repo/reports/junit/backend-e2e.xml');
+  });
+
+  it('Jest suites use jest-junit with the same options as testiny.mjs', () => {
+    const { args, env } = suiteCommand('backend-security', '/repo', '/r.json');
+    expect(args.slice(0, 4)).toEqual([
+      '--experimental-vm-modules',
+      './node_modules/jest/bin/jest.js',
+      '--reporters=default',
+      '--reporters=jest-junit',
+    ]);
+    expect(env).toEqual({
+      JEST_JUNIT_OUTPUT_FILE: '/repo/reports/junit/backend-security.xml',
+      JEST_JUNIT_SUITE_NAME: 'backend-security',
+      JEST_JUNIT_CLASSNAME: '{classname}',
+      JEST_JUNIT_TITLE: '{title}',
+      JEST_JUNIT_ANCESTOR_SEPARATOR: ' > ',
+    });
+    expect(suiteCommand('frontend-unit', '/repo', '/r.json').env).toEqual({});
   });
 
   it('accepts only known ids', () => {

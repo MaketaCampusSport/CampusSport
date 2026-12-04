@@ -77,6 +77,8 @@ To change the cases, edit the CSV in a spreadsheet and save it as CSV (UTF-8), o
 npm run test:testiny
 ```
 
+The desktop test runner (`npm run test:app`, see `test-runner/README.md`) can do the same for the unit, e2e and security suites: set the project and API key in its Settings, then press **Upload to Testiny** after a run, or switch on automatic upload.
+
 This runs every suite, writes one JUnit file per suite to `reports/junit/` and uploads each file with the Testiny CLI (`npx @testiny/cli automation --project … --source … --junit …`). The upload also happens when tests fail, so failures are visible in Testiny. The results appear in the project under **Automation**, one source per suite.
 
 The two steps can be run apart, and for chosen suites only:

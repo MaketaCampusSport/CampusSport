@@ -19,6 +19,8 @@ describe('SettingsStore', () => {
       showLogsOnStart: true,
       showResultsOnFinish: true,
       testDatabaseUrl: '',
+      testinyProject: '',
+      testinyAutoUpload: false,
     });
   });
 
@@ -45,6 +47,13 @@ describe('SettingsStore', () => {
 });
 
 describe('sanitizeSettings', () => {
+  it('keeps a trimmed one-line Testiny project and a boolean auto-upload', () => {
+    expect(sanitizeSettings({ testinyProject: ' CS ', testinyAutoUpload: true })).toEqual({ testinyProject: 'CS', testinyAutoUpload: true });
+    expect(sanitizeSettings({ testinyProject: 'a\nb', testinyAutoUpload: 'yes' })).toEqual({});
+    expect(sanitizeSettings({ testinyProject: 'x'.repeat(101) })).toEqual({});
+    expect(sanitizeSettings({ testinyApiKey: 'secret' })).toEqual({});
+  });
+
   it('keeps a valid *_test URL (trimmed) or an empty one, and drops anything else', () => {
     expect(sanitizeSettings({ testDatabaseUrl: ' postgres://u:p@h/cs_test ' })).toEqual({ testDatabaseUrl: 'postgres://u:p@h/cs_test' });
     expect(sanitizeSettings({ testDatabaseUrl: '' })).toEqual({ testDatabaseUrl: '' });

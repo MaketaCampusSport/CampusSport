@@ -803,3 +803,32 @@ select,
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Testiny */
+.testiny {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.testiny__status {
+  font-size: 12px;
+  max-width: 460px;
+}
+.ok-text {
+  color: var(--good);
+}
+.db-form__row--saved {
+  align-items: center;
+  justify-content: space-between;
+}
+.card__head .badge {
+  font-weight: 500;
+}
+.setting--disabled {
+  cursor: default;
+}
+.setting--disabled .switch {
+  opacity: 0.45;
+  cursor: default;
+}

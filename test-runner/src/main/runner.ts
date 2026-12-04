@@ -1,9 +1,9 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { LogLine, RunSummary, StartResult, StatusEvent, SuiteId, SuiteResult } from '@shared/types';
-import { LineSplitter, Tail } from './lines';
+import { Batcher, LineSplitter, Tail } from './lines';
 import { parseReport, suiteStatus } from './results';
 import { suiteCommand } from './suites';
 
@@ -32,13 +32,20 @@ export class Runner {
   private child: ChildProcess | null = null;
   private cancelled = false;
   private running = false;
-  private pending: LogLine[] = [];
-  private timer: NodeJS.Timeout | null = null;
+  private readonly logs: Batcher<LogLine>;
+  private results: SuiteResult[] = [];
 
-  constructor(private readonly options: RunnerOptions) {}
+  constructor(private readonly options: RunnerOptions) {
+    this.logs = new Batcher((lines) => options.events.log(lines), options.logIntervalMs ?? 50);
+  }
 
   get isRunning(): boolean {
     return this.running;
+  }
+
+  /** The results of the last finished run (empty while a run is going on). */
+  get lastResults(): readonly SuiteResult[] {
+    return this.running ? [] : this.results;
   }
 
   start(ids: SuiteId[]): StartResult {
@@ -63,6 +70,7 @@ export class Runner {
   private async runAll(ids: SuiteId[]): Promise<void> {
     const startedAt = new Date();
     const results: SuiteResult[] = [];
+    this.results = results;
     for (const id of ids) this.options.events.status({ suite: id, status: 'queued' });
     for (const id of ids) {
       const result = this.cancelled ? cancelledResult(id, 'Skipped: the run was cancelled.') : await this.runSuite(id);
@@ -70,7 +78,7 @@ export class Runner {
       this.options.events.status({ suite: id, status: result.status });
       this.options.events.suiteResult(result);
     }
-    this.flushLogs();
+    this.logs.flush();
     const git = gitInfo(this.options.repoRoot);
     const summary: RunSummary = {
       id: randomUUID(),
@@ -89,7 +97,10 @@ export class Runner {
     const { repoRoot, tmpDir, nodePath } = this.options;
     mkdirSync(tmpDir, { recursive: true });
     const report = join(tmpDir, `${id}-${Date.now()}.json`);
-    const { cwd, args } = suiteCommand(id, repoRoot, report);
+    const { cwd, args, env, junit } = suiteCommand(id, repoRoot, report);
+    // A stale JUnit file from an earlier run must never be uploaded as this run's result.
+    mkdirSync(dirname(junit), { recursive: true });
+    rmSync(junit, { force: true });
     const tail = new Tail<string>(40);
     const started = Date.now();
 
@@ -107,7 +118,7 @@ export class Runner {
     return new Promise((resolve) => {
       const child = spawn(nodePath!, args, {
         cwd,
-        env: { ...process.env, ...extra.env, FORCE_COLOR: '1', CI: '1' },
+        env: { ...process.env, ...env, ...extra.env, FORCE_COLOR: '1', CI: '1' },
         // Its own process group on POSIX, so Cancel can stop Jest/Vitest workers too.
         detached: process.platform !== 'win32',
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -142,6 +153,9 @@ export class Runner {
         } else {
           result = this.readReport(id, report, cwd, exitCode, durationMs, tail.values());
         }
+        // Only a run that finished (passed or failed) keeps its JUnit file; a partial one is removed.
+        if (result.status === 'passed' || result.status === 'failed') result.junit = existsSync(junit) ? junit : null;
+        else rmSync(junit, { force: true });
         rmSync(report, { force: true });
         this.log({ suite: id, stream: 'system', text: `${id}: ${result.status} in ${(durationMs / 1000).toFixed(1)} s (exit ${exitCode ?? '–'})` });
         resolve(result);
@@ -165,35 +179,25 @@ export class Runner {
     try {
       // Jest and Vitest report real paths, so a symlinked checkout must be resolved too.
       const parsed = parseReport(JSON.parse(readFileSync(report, 'utf8')), id, realpathSync(cwd));
-      return { suite: id, status: suiteStatus(exitCode, parsed.counts), durationMs, exitCode, ...parsed };
+      return { suite: id, status: suiteStatus(exitCode, parsed.counts), durationMs, exitCode, junit: null, ...parsed };
     } catch (err) {
       return errorResult(id, `Could not read the report: ${(err as Error).message}`, exitCode, durationMs);
     }
   }
 
   private log(line: LogLine): void {
-    this.pending.push(line);
-    this.timer ??= setTimeout(() => this.flushLogs(), this.options.logIntervalMs ?? 50);
-  }
-
-  private flushLogs(): void {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    if (!this.pending.length) return;
-    const lines = this.pending;
-    this.pending = [];
-    this.options.events.log(lines);
+    this.logs.push(line);
   }
 }
 
 const EMPTY = { total: 0, passed: 0, failed: 0, skipped: 0 };
 
 function errorResult(suite: SuiteId, error: string, exitCode: number | null, durationMs: number): SuiteResult {
-  return { suite, status: 'error', counts: EMPTY, durationMs, files: [], failures: [], exitCode, error };
+  return { suite, status: 'error', counts: EMPTY, durationMs, files: [], failures: [], exitCode, junit: null, error };
 }
 
 function cancelledResult(suite: SuiteId, error: string, exitCode: number | null = null, durationMs = 0): SuiteResult {
-  return { suite, status: 'cancelled', counts: EMPTY, durationMs, files: [], failures: [], exitCode, error };
+  return { suite, status: 'cancelled', counts: EMPTY, durationMs, files: [], failures: [], exitCode, junit: null, error };
 }
 
 /** Stops a process and everything it started (Jest/Vitest worker processes). */

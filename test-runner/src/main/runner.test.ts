@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ const out = process.argv.find((a) => a.startsWith('--outputFile=')).slice('--out
 console.log('\\u001b[32mPASS\\u001b[39m src/a.spec.ts');
 console.error('a warning');
 process.stdout.write('no newline at the end');
+if (process.env.JEST_JUNIT_OUTPUT_FILE) require('node:fs').writeFileSync(process.env.JEST_JUNIT_OUTPUT_FILE, '<testsuites/>');
 require('node:fs').writeFileSync(out, JSON.stringify({ testResults: [
   { name: process.cwd() + '/src/a.spec.ts', status: 'failed', startTime: 1000, endTime: 1250, assertionResults: [
     { ancestorTitles: ['A'], title: 'works', status: 'passed', duration: 5 },
@@ -107,6 +108,17 @@ describe('Runner', () => {
       { suite: 'backend-unit', status: 'failed', counts: results[0]!.counts, durationMs: results[0]!.durationMs },
     ]);
     expect(runner.isRunning).toBe(false);
+    expect(results[0]!.junit).toBe(join(root, 'reports', 'junit', 'backend-unit.xml'));
+    expect(runner.lastResults).toEqual(results);
+  });
+
+  it('deletes an old JUnit file first, so a crashed suite has none', async () => {
+    write('backend/node_modules/jest/bin/jest.js', CRASH);
+    write('reports/junit/backend-e2e.xml', '<old/>');
+    runner.start(['backend-e2e']);
+    await finished;
+    expect(results[0]).toMatchObject({ status: 'error', junit: null });
+    expect(existsSync(join(root, 'reports', 'junit', 'backend-e2e.xml'))).toBe(false);
   });
 
   it('passes the extra environment for a suite and logs its note', async () => {

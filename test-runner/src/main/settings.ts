@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showLogsOnStart: true,
   showResultsOnFinish: true,
   testDatabaseUrl: '',
+  testinyProject: '',
+  testinyAutoUpload: false,
 };
 
 /** Keeps only known keys with values of the right type; anything else is dropped. */
@@ -23,6 +25,12 @@ export function sanitizeSettings(value: unknown): Partial<AppSettings> {
     const url = v.testDatabaseUrl.trim();
     if (url === '' || checkTestDatabaseUrl(url) === null) out.testDatabaseUrl = url;
   }
+  if (typeof v.testinyProject === 'string') {
+    const project = v.testinyProject.trim();
+    // A key, id or name: one line, reasonable length.
+    if (project.length <= 100 && !/[\u0000-\u001f]/.test(project)) out.testinyProject = project;
+  }
+  if (typeof v.testinyAutoUpload === 'boolean') out.testinyAutoUpload = v.testinyAutoUpload;
   return out;
 }
 

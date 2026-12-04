@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path';
-import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, safeStorage, shell } from 'electron';
 import { maskUrl } from '@shared/database';
 import type { AppSettings, RunSummary, SuiteId } from '@shared/types';
 import { databaseInfo, detectTestDatabase } from './database';
@@ -8,6 +8,8 @@ import { findNode } from './node-path';
 import { Runner } from './runner';
 import { SettingsStore } from './settings';
 import { isSuiteId, SUITES } from './suites';
+import { findCli, TestinyUploader } from './testiny';
+import { TestinyConfig } from './testiny-config';
 
 // A separate data folder (history) for scripted checks of the app itself.
 if (process.env.TEST_RUNNER_USER_DATA) app.setPath('userData', process.env.TEST_RUNNER_USER_DATA);
@@ -41,11 +43,25 @@ function suiteEnv(id: SuiteId): { env: Record<string, string>; note?: string } {
   return { env: {}, note: `Test database (${info.backend.source}): ${info.effective ?? 'Testcontainers'}` };
 }
 
+const nodePath = findNode();
+const testiny = new TestinyConfig(
+  join(app.getPath('userData'), 'testiny-key.bin'),
+  safeStorage,
+  () => settings.get().testinyProject,
+);
+const uploader = new TestinyUploader({
+  repoRoot,
+  cli: findCli(nodePath),
+  credentials: () => testiny.credentials(),
+  log: (lines) => send('run:log', lines),
+  status: (status) => send('testiny:status', status),
+});
+
 const runner = new Runner({
   repoRoot,
   suiteEnv,
   tmpDir: join(app.getPath('temp'), 'campussport-test-runner'),
-  nodePath: findNode(),
+  nodePath,
   events: {
     log: (lines) => send('run:log', lines),
     status: (event) => send('run:status', event),
@@ -53,6 +69,10 @@ const runner = new Runner({
     runFinished: (summary: RunSummary) => {
       history.add(summary);
       send('run:finished', summary);
+      if (settings.get().testinyAutoUpload && testiny.info().ready) {
+        const res = uploader.upload(runner.lastResults);
+        if (!res.ok) send('run:log', [{ suite: summary.suites[0]?.suite ?? 'backend-unit', stream: 'system', text: `Testiny: ${res.error}` }]);
+      }
     },
   },
 });
@@ -90,6 +110,7 @@ function createWindow(): void {
 ipcMain.handle('suites:list', () => SUITES);
 ipcMain.handle('run:start', (_event, ids: unknown) => {
   if (!Array.isArray(ids) || !ids.every(isSuiteId)) return { ok: false, error: 'Unknown suite.' };
+  if (uploader.isUploading) return { ok: false, error: 'Wait for the Testiny upload to finish.' };
   return runner.start(ids);
 });
 ipcMain.handle('run:cancel', () => runner.cancel());
@@ -98,6 +119,14 @@ ipcMain.handle('history:clear', () => history.clear());
 ipcMain.handle('settings:get', () => settings.get());
 ipcMain.handle('database:info', () => databaseInfo(backendDir, settings.get().testDatabaseUrl));
 ipcMain.handle('database:backend-url', () => detectTestDatabase(backendDir).url);
+ipcMain.handle('testiny:info', () => testiny.info());
+ipcMain.handle('testiny:set-key', (_event, key: unknown) => testiny.setKey(key));
+ipcMain.handle('testiny:clear-key', () => testiny.clearKey());
+ipcMain.handle('testiny:status', () => uploader.status);
+ipcMain.handle('testiny:upload', () => {
+  if (runner.isRunning) return { ok: false, error: 'Wait for the run to finish.' };
+  return uploader.upload(runner.lastResults);
+});
 ipcMain.handle('settings:set', (_event, patch: unknown) => {
   const next = settings.update(patch);
   applyTheme(next.theme);

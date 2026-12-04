@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Counts, SuiteId, SuiteInfo, SuiteResult } from '@shared/types';
 import { duration, number } from '../format';
 import { useChartTheme } from '../theme';
@@ -11,11 +11,13 @@ interface Props {
   suites: SuiteInfo[];
   results: Partial<Record<SuiteId, SuiteResult>>;
   running: boolean;
+  /** The Testiny upload control, shown in the filter row. */
+  testiny?: ReactNode;
 }
 
 const ZERO: Counts = { total: 0, passed: 0, failed: 0, skipped: 0 };
 
-export function ResultsView({ suites, results, running }: Props) {
+export function ResultsView({ suites, results, running, testiny }: Props) {
   const theme = useChartTheme();
   const [filter, setFilter] = useState<SuiteId | 'all'>('all');
   const available = suites.filter((s) => results[s.id]);
@@ -65,6 +67,8 @@ export function ResultsView({ suites, results, running }: Props) {
           </select>
         </label>
         {running && <span className="muted">A run is in progress; more suites will appear.</span>}
+        <span className="spacer" />
+        {testiny}
       </div>
 
       <div className="tiles">

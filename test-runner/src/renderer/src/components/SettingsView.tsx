@@ -1,14 +1,18 @@
-import type { AppSettings, DatabaseInfo } from '@shared/types';
+import type { AppSettings, DatabaseInfo, TestinyInfo } from '@shared/types';
 import { DatabaseSettings } from './DatabaseSettings';
 import { Switch } from './Switch';
+import { TestinySettings } from './TestinySettings';
 
 interface Props {
   settings: AppSettings;
   database: DatabaseInfo | null;
+  testiny: TestinyInfo | null;
   onChange(patch: Partial<AppSettings>): void;
+  onSaveTestinyKey(key: string): Promise<{ ok: boolean; error?: string }>;
+  onClearTestinyKey(): void;
 }
 
-export function SettingsView({ settings, database, onChange }: Props) {
+export function SettingsView({ settings, database, testiny, onChange, onSaveTestinyKey, onClearTestinyKey }: Props) {
   return (
     <div className="settings">
       <div className="card">
@@ -42,6 +46,14 @@ export function SettingsView({ settings, database, onChange }: Props) {
       </div>
 
       <DatabaseSettings settings={settings} info={database} onChange={onChange} />
+
+      <TestinySettings
+        settings={settings}
+        info={testiny}
+        onChange={onChange}
+        onSaveKey={onSaveTestinyKey}
+        onClearKey={onClearTestinyKey}
+      />
 
       <p className="muted">Settings are saved on this computer, next to the run history.</p>
     </div>

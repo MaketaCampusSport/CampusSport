@@ -30,3 +30,28 @@ export class Tail<T> {
     return [...this.items];
   }
 }
+
+/** Collects items and hands them over in batches, at most every `intervalMs` (keeps IPC traffic low). */
+export class Batcher<T> {
+  private pending: T[] = [];
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    private readonly send: (items: T[]) => void,
+    private readonly intervalMs = 50,
+  ) {}
+
+  push(item: T): void {
+    this.pending.push(item);
+    this.timer ??= setTimeout(() => this.flush(), this.intervalMs);
+  }
+
+  flush(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (!this.pending.length) return;
+    const items = this.pending;
+    this.pending = [];
+    this.send(items);
+  }
+}

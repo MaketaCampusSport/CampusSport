@@ -1,15 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppSettings, DatabaseInfo, RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type {
+  AppSettings,
+  DatabaseInfo,
+  RunSummary,
+  SuiteId,
+  SuiteInfo,
+  SuiteResult,
+  SuiteStatus,
+  TestinyInfo,
+  TestinyStatus,
+} from '@shared/types';
 import { HistoryView } from './components/HistoryView';
 import { LogsView } from './components/LogsView';
 import { ResultsView } from './components/ResultsView';
 import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
+import { TestinyUpload } from './components/TestinyUpload';
 import { LogStore } from './logStore';
 
 type Tab = 'results' | 'logs' | 'history' | 'settings';
 
-const DEFAULTS: AppSettings = { theme: 'light', showLogsOnStart: true, showResultsOnFinish: true, testDatabaseUrl: '' };
+const DEFAULTS: AppSettings = {
+  theme: 'light',
+  showLogsOnStart: true,
+  showResultsOnFinish: true,
+  testDatabaseUrl: '',
+  testinyProject: '',
+  testinyAutoUpload: false,
+};
 const api = window.testRunner;
 
 export function App() {
@@ -25,6 +43,9 @@ export function App() {
   const [tab, setTab] = useState<Tab>('results');
   const [settings, setSettings] = useState<AppSettings>(DEFAULTS);
   const [database, setDatabase] = useState<DatabaseInfo | null>(null);
+  const [testiny, setTestiny] = useState<TestinyInfo | null>(null);
+  const [upload, setUpload] = useState<TestinyStatus | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   // The run-finished listener is registered once; it reads the current settings through this ref.
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -39,7 +60,13 @@ export function App() {
     void api.history().then(setHistory);
     void api.getSettings().then(setSettings);
     void api.databaseInfo().then(setDatabase);
+    void api.testinyInfo().then(setTestiny);
+    void api.testinyStatus().then(setUpload);
     const off = [
+      api.onTestinyStatus((status) => {
+        setUpload(status);
+        if (status.state === 'uploading') setUploadError(null);
+      }),
       api.onLog((lines) => {
         logs.current.append(lines);
         setLogVersion((v) => v + 1);
@@ -65,6 +92,7 @@ export function App() {
     setResults({});
     setStatuses({});
     setStartError(null);
+    setUploadError(null);
     const res = await api.start(ids);
     if (!res.ok) {
       setStartError(res.error ?? 'The run could not start.');
@@ -89,6 +117,27 @@ export function App() {
     setSettings((s) => ({ ...s, ...patch }));
     setSettings(await api.setSettings(patch));
     if ('testDatabaseUrl' in patch) setDatabase(await api.databaseInfo());
+    if ('testinyProject' in patch) setTestiny(await api.testinyInfo());
+  }, []);
+
+  const saveTestinyKey = useCallback(async (key: string) => {
+    const res = await api.setTestinyKey(key);
+    setTestiny(await api.testinyInfo());
+    return res;
+  }, []);
+
+  const clearTestinyKey = useCallback(async () => {
+    await api.clearTestinyKey();
+    const info = await api.testinyInfo();
+    setTestiny(info);
+    // Without a key nothing can be uploaded automatically.
+    if (!info.ready) setSettings(await api.setSettings({ testinyAutoUpload: false }));
+  }, []);
+
+  const uploadToTestiny = useCallback(async () => {
+    setUploadError(null);
+    const res = await api.uploadToTestiny();
+    if (!res.ok) setUploadError(res.error ?? 'The upload could not start.');
   }, []);
 
   const clearHistory = useCallback(async () => {
@@ -133,10 +182,35 @@ export function App() {
           </TabButton>
         </nav>
         <section className="panel" role="tabpanel">
-          {tab === 'results' && <ResultsView suites={suites} results={results} running={running} />}
+          {tab === 'results' && (
+            <ResultsView
+              suites={suites}
+              results={results}
+              running={running}
+              testiny={
+                <TestinyUpload
+                  info={testiny}
+                  status={upload}
+                  running={running}
+                  error={uploadError}
+                  onUpload={() => void uploadToTestiny()}
+                  onOpenSettings={() => setTab('settings')}
+                />
+              }
+            />
+          )}
           {tab === 'logs' && <LogsView store={logs.current} version={logVersion} suites={suites} running={running} />}
           {tab === 'history' && <HistoryView suites={suites} history={history} onClear={clearHistory} />}
-          {tab === 'settings' && <SettingsView settings={settings} database={database} onChange={(patch) => void changeSettings(patch)} />}
+          {tab === 'settings' && (
+            <SettingsView
+              settings={settings}
+              database={database}
+              testiny={testiny}
+              onChange={(patch) => void changeSettings(patch)}
+              onSaveTestinyKey={saveTestinyKey}
+              onClearTestinyKey={() => void clearTestinyKey()}
+            />
+          )}
         </section>
       </main>
     </div>

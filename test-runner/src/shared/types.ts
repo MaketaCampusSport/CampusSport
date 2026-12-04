@@ -52,6 +52,8 @@ export interface SuiteResult {
   files: FileResult[];
   failures: FailedTest[];
   exitCode: number | null;
+  /** The JUnit file (reports/junit/<suite>.xml) when the run wrote one; what Testiny uploads. */
+  junit: string | null;
   /** Why there are no results (crash, missing report, cancelled). */
   error?: string;
 }
@@ -87,6 +89,39 @@ export interface AppSettings {
    * it from backend/.env (`<DB_NAME>_test`).
    */
   testDatabaseUrl: string;
+  /** Testiny project (key, id or name, e.g. CS). Empty: TESTINY_PROJECT from the environment. */
+  testinyProject: string;
+  /** Upload every finished run to Testiny. */
+  testinyAutoUpload: boolean;
+}
+
+/** Where the Testiny settings come from. The API key itself never reaches the window. */
+export interface TestinyInfo {
+  project: string | null;
+  projectSource: 'app' | 'environment' | null;
+  hasKey: boolean;
+  keySource: 'app' | 'environment' | null;
+  /** False where the OS offers no keychain: the key can't be saved in the app then. */
+  encryptionAvailable: boolean;
+  /** Both a project and a key are set. */
+  ready: boolean;
+}
+
+export interface TestinySuiteUpload {
+  suite: SuiteId;
+  ok: boolean;
+  message: string;
+}
+
+export interface TestinyStatus {
+  state: 'idle' | 'uploading' | 'done' | 'failed';
+  project: string | null;
+  /** The suite being uploaded. */
+  current: SuiteId | null;
+  suites: TestinySuiteUpload[];
+  finishedAt: string | null;
+  /** Why nothing was uploaded. */
+  error?: string;
 }
 
 export interface DatabaseInfo {
@@ -112,6 +147,14 @@ export interface TestRunnerApi {
   databaseInfo(): Promise<DatabaseInfo>;
   /** The backend's test database URL with its password, to start editing from; null with Testcontainers. */
   backendDatabaseUrl(): Promise<string | null>;
+  testinyInfo(): Promise<TestinyInfo>;
+  /** Saves the API key encrypted on this computer. */
+  setTestinyKey(key: string): Promise<{ ok: boolean; error?: string }>;
+  clearTestinyKey(): Promise<void>;
+  testinyStatus(): Promise<TestinyStatus>;
+  /** Uploads the last run's JUnit files. */
+  uploadToTestiny(): Promise<StartResult>;
+  onTestinyStatus(fn: (status: TestinyStatus) => void): () => void;
   onLog(fn: (lines: LogLine[]) => void): () => void;
   onStatus(fn: (event: StatusEvent) => void): () => void;
   onSuiteResult(fn: (result: SuiteResult) => void): () => void;
