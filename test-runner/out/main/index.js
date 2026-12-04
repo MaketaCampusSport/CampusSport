@@ -1,8 +1,107 @@
 let node_path = require("node:path");
 let electron = require("electron");
 let node_fs = require("node:fs");
+let node_util = require("node:util");
 let node_child_process = require("node:child_process");
 let node_crypto = require("node:crypto");
+// src/shared/database.ts
+/** Helpers for the e2e test database URL, shared by the main process and the window. */
+/** Why `value` can't be the e2e database, or null when it can. The e2e setup resets the schema, so only *_test. */
+function checkTestDatabaseUrl(value) {
+	let url;
+	try {
+		url = new URL(value.trim());
+	} catch {
+		return "Enter a full URL, like postgres://user:password@localhost:5432/campussport_test.";
+	}
+	if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") return "The URL must start with postgres:// or postgresql://.";
+	const name = databaseName(url);
+	if (!name) return "The URL must name a database.";
+	if (!name.endsWith("_test")) return `"${name}" doesn't end in _test. The e2e setup refuses other databases, because it resets them.`;
+	return null;
+}
+function databaseName(url) {
+	return decodeURIComponent(url.pathname.slice(1));
+}
+/** The URL with its password hidden, for display and logs. */
+function maskUrl(value) {
+	try {
+		const url = new URL(value);
+		if (!url.password) return url.toString();
+		url.password = "PASSWORD_HIDDEN";
+		return url.toString().replace("PASSWORD_HIDDEN", "•••");
+	} catch {
+		return value;
+	}
+}
+// src/main/database.ts
+/**
+* The database the backend's e2e setup (backend/test/e2e-setup.ts) picks on its own: TEST_DATABASE_URL,
+* else `<name>_test` next to the development database from backend/.env (DATABASE_URL, or DB_HOST, DB_PORT,
+* DB_USER, DB_PASSWORD, DB_NAME as in src/config/configuration.ts), else a Testcontainers PostgreSQL.
+* Returns the full URL; callers mask it before it leaves the main process.
+*/
+function detectTestDatabase(backendDir, env = process.env) {
+	if (env.TEST_DATABASE_URL) return {
+		url: env.TEST_DATABASE_URL,
+		source: "TEST_DATABASE_URL in the environment"
+	};
+	const envFile = (0, node_path.join)(backendDir, ".env");
+	if (!(0, node_fs.existsSync)(envFile)) return {
+		url: null,
+		source: "Testcontainers (backend/.env is missing; needs Docker)"
+	};
+	try {
+		const fileEnv = (0, node_util.parseEnv)((0, node_fs.readFileSync)(envFile, "utf8"));
+		const url = new URL(developmentUrl(fileEnv));
+		url.pathname = `/${decodeURIComponent(url.pathname.slice(1))}_test`;
+		return {
+			url: url.toString(),
+			source: "backend/.env"
+		};
+	} catch (err) {
+		return {
+			url: null,
+			source: "backend/.env",
+			error: `Could not read backend/.env: ${err.message}`
+		};
+	}
+}
+/** Same rule as the backend's configuration: DATABASE_URL wins, otherwise it's built from DB_*. */
+function developmentUrl(env) {
+	if (env.DATABASE_URL) return env.DATABASE_URL;
+	if (env.DB_USER || env.DB_NAME) {
+		if (!env.DB_USER || !env.DB_NAME) throw new Error("DB_USER and DB_NAME must both be set");
+		return `postgres://${encodeURIComponent(env.DB_USER)}:${encodeURIComponent(env.DB_PASSWORD ?? "")}@${env.DB_HOST ?? "localhost"}:${env.DB_PORT ?? "5432"}/${env.DB_NAME}`;
+	}
+	return "postgres://postgres:postgres@localhost:5432/campussport";
+}
+/** What the window shows: the backend's choice (password hidden) and the one the next run will use. */
+function databaseInfo(backendDir, customUrl, env = process.env) {
+	const detected = detectTestDatabase(backendDir, env);
+	const backend = {
+		url: detected.url ? maskUrl(detected.url) : null,
+		source: detected.source,
+		error: detected.error
+	};
+	const custom = customUrl.trim();
+	if (custom) {
+		const problem = checkTestDatabaseUrl(custom);
+		return {
+			backend,
+			effective: maskUrl(custom),
+			usingCustom: true,
+			error: problem ?? void 0
+		};
+	}
+	const problem = detected.url ? checkTestDatabaseUrl(detected.url) : null;
+	return {
+		backend,
+		effective: backend.url,
+		usingCustom: false,
+		error: detected.error ?? problem ?? void 0
+	};
+}
 /** Run summaries in one JSON file (the app's userData folder), newest last. */
 var HistoryStore = class {
 	file;
@@ -332,10 +431,16 @@ var Runner = class {
 			suite: id,
 			status: "running"
 		});
+		const extra = this.options.suiteEnv?.(id) ?? { env: {} };
 		this.log({
 			suite: id,
 			stream: "system",
 			text: `$ node ${args.join(" ")}   (in ${cwd})`
+		});
+		if (extra.note) this.log({
+			suite: id,
+			stream: "system",
+			text: extra.note
 		});
 		if (!(0, node_fs.existsSync)((0, node_path.join)(cwd, "node_modules"))) {
 			const error = `${cwd}/node_modules is missing: run "npm install" there first.`;
@@ -351,6 +456,7 @@ var Runner = class {
 				cwd,
 				env: {
 					...process.env,
+					...extra.env,
 					FORCE_COLOR: "1",
 					CI: "1"
 				},
@@ -503,7 +609,8 @@ function gitInfo(cwd) {
 var DEFAULT_SETTINGS = {
 	theme: "light",
 	showLogsOnStart: true,
-	showResultsOnFinish: true
+	showResultsOnFinish: true,
+	testDatabaseUrl: ""
 };
 /** Keeps only known keys with values of the right type; anything else is dropped. */
 function sanitizeSettings(value) {
@@ -513,6 +620,10 @@ function sanitizeSettings(value) {
 	if (v.theme === "light" || v.theme === "dark") out.theme = v.theme;
 	if (typeof v.showLogsOnStart === "boolean") out.showLogsOnStart = v.showLogsOnStart;
 	if (typeof v.showResultsOnFinish === "boolean") out.showResultsOnFinish = v.showResultsOnFinish;
+	if (typeof v.testDatabaseUrl === "string") {
+		const url = v.testDatabaseUrl.trim();
+		if (url === "" || checkTestDatabaseUrl(url) === null) out.testDatabaseUrl = url;
+	}
 	return out;
 }
 /** The app's preferences in one JSON file next to the history. */
@@ -564,8 +675,25 @@ var window = null;
 var send = (channel, payload) => {
 	if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
 };
+var backendDir = (0, node_path.join)(repoRoot, "backend");
+var DB_SUITES = ["backend-e2e", "backend-security"];
+/** The e2e suites get the database from Settings; empty leaves the choice to the backend (backend/.env). */
+function suiteEnv(id) {
+	if (!DB_SUITES.includes(id)) return { env: {} };
+	const custom = settings.get().testDatabaseUrl;
+	if (custom) return {
+		env: { TEST_DATABASE_URL: custom },
+		note: `Test database (from Settings): ${maskUrl(custom)}`
+	};
+	const info = databaseInfo(backendDir, "");
+	return {
+		env: {},
+		note: `Test database (${info.backend.source}): ${info.effective ?? "Testcontainers"}`
+	};
+}
 var runner = new Runner({
 	repoRoot,
+	suiteEnv,
 	tmpDir: (0, node_path.join)(electron.app.getPath("temp"), "campussport-test-runner"),
 	nodePath: findNode(),
 	events: {
@@ -617,6 +745,8 @@ electron.ipcMain.handle("run:cancel", () => runner.cancel());
 electron.ipcMain.handle("history:list", () => history.list());
 electron.ipcMain.handle("history:clear", () => history.clear());
 electron.ipcMain.handle("settings:get", () => settings.get());
+electron.ipcMain.handle("database:info", () => databaseInfo(backendDir, settings.get().testDatabaseUrl));
+electron.ipcMain.handle("database:backend-url", () => detectTestDatabase(backendDir).url);
 electron.ipcMain.handle("settings:set", (_event, patch) => {
 	const next = settings.update(patch);
 	applyTheme(next.theme);

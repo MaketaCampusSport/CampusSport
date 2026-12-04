@@ -23,8 +23,10 @@ export function databaseName(url: URL): string {
 export function maskUrl(value: string): string {
   try {
     const url = new URL(value);
-    if (url.password) url.password = '•••';
-    return url.toString();
+    if (!url.password) return url.toString();
+    // Set a plain marker and swap it after: assigning '•••' directly would percent-encode it.
+    url.password = 'PASSWORD_HIDDEN';
+    return url.toString().replace('PASSWORD_HIDDEN', '•••');
   } catch {
     return value;
   }

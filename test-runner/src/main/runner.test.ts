@@ -116,7 +116,7 @@ describe('Runner', () => {
       tmpDir: join(root, 'tmp'),
       nodePath: process.execPath,
       logIntervalMs: 5,
-      suiteEnv: (id) => (id === 'backend-e2e' ? { env: { TEST_DATABASE_URL: 'postgres://u:p@h/x_test' }, note: 'Test database: x_test' } : { env: {} }),
+      suiteEnv: (id): { env: Record<string, string>; note?: string } => (id === 'backend-e2e' ? { env: { TEST_DATABASE_URL: 'postgres://u:p@h/x_test' }, note: 'Test database: x_test' } : { env: {} }),
       events: { log: (lines) => logs.push(...lines), status: () => {}, suiteResult: () => {}, runFinished: () => done() },
     });
     let done!: () => void;

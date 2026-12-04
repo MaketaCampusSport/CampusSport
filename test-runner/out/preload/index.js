@@ -13,6 +13,8 @@ electron.contextBridge.exposeInMainWorld("testRunner", {
 	clearHistory: () => electron.ipcRenderer.invoke("history:clear"),
 	getSettings: () => electron.ipcRenderer.invoke("settings:get"),
 	setSettings: (patch) => electron.ipcRenderer.invoke("settings:set", patch),
+	databaseInfo: () => electron.ipcRenderer.invoke("database:info"),
+	backendDatabaseUrl: () => electron.ipcRenderer.invoke("database:backend-url"),
 	onLog: (fn) => subscribe("run:log", fn),
 	onStatus: (fn) => subscribe("run:status", fn),
 	onSuiteResult: (fn) => subscribe("run:suite-result", fn),

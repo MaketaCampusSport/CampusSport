@@ -21,7 +21,7 @@ describe('detectTestDatabase (same rules as backend/test/e2e-setup.ts)', () => {
 
   it('defaults the host and port like the backend config', () => {
     env('DB_USER=me\nDB_NAME=cs\n');
-    expect(detectTestDatabase(backend, {}).url).toBe('postgres://me:@localhost:5432/cs_test');
+    expect(detectTestDatabase(backend, {}).url).toBe('postgres://me@localhost:5432/cs_test');
   });
 
   it('DATABASE_URL wins over DB_*', () => {
