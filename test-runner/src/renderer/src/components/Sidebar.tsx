@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { describeDatabase } from '@shared/database';
-import type { AppSettings, DatabaseInfo, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type { AppSettings, DatabaseInfo, ProgressEvent, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
 import { clock, duration, number } from '../format';
 import { useChartTheme } from '../theme';
+import { ProgressBar } from './LiveProgress';
 import { StatusBadge } from './StatusBadge';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
   selected: Set<SuiteId>;
   statuses: Partial<Record<SuiteId, SuiteStatus>>;
   results: Partial<Record<SuiteId, SuiteResult>>;
+  progress: Partial<Record<SuiteId, ProgressEvent>>;
   running: boolean;
   startedAt: number | null;
   finishedAt: number | null;
@@ -63,6 +65,11 @@ export function Sidebar(p: Props) {
                 <span className="suite__label">{s.label}</span>
                 <StatusBadge status={p.statuses[s.id] ?? 'idle'} />
               </label>
+              {p.statuses[s.id] === 'running' && (
+                <div className="suite__progress">
+                  <ProgressBar suite={s.id} event={p.progress[s.id]} status="running" thin />
+                </div>
+              )}
               <div className="suite__meta">
                 <code>{s.cwd}/</code>
                 {result && result.status !== 'error' && result.status !== 'cancelled' && (

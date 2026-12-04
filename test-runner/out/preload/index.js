@@ -24,5 +24,6 @@ electron.contextBridge.exposeInMainWorld("testRunner", {
 	onLog: (fn) => subscribe("run:log", fn),
 	onStatus: (fn) => subscribe("run:status", fn),
 	onSuiteResult: (fn) => subscribe("run:suite-result", fn),
-	onRunFinished: (fn) => subscribe("run:finished", fn)
+	onRunFinished: (fn) => subscribe("run:finished", fn),
+	onProgress: (fn) => subscribe("run:progress", fn)
 });

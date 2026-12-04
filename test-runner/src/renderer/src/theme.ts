@@ -18,6 +18,12 @@ export interface ChartTheme {
   skipped: string;
   /** Label colour inside a filled block. */
   onFill: Record<'passed' | 'failed' | 'skipped', string>;
+  /** Label colour inside a suite-coloured block (near-black on light yellow, per the palette). */
+  onSuite: Record<SuiteId, string>;
+  /** Status fills for error and cancelled (passed/failed above), with their label colours. */
+  error: string;
+  cancelled: string;
+  onStatus: Record<'error' | 'cancelled', string>;
 }
 
 const LIGHT: ChartTheme = {
@@ -32,6 +38,10 @@ const LIGHT: ChartTheme = {
   failed: '#dc3c3d',
   skipped: '#c2c2c2',
   onFill: { passed: '#ffffff', failed: '#ffffff', skipped: '#0b0b0b' },
+  onSuite: { 'backend-unit': '#ffffff', 'frontend-unit': '#ffffff', 'backend-e2e': '#ffffff', 'backend-security': '#0b0b0b' },
+  error: '#f18a59',
+  cancelled: '#fbb315',
+  onStatus: { error: '#0b0b0b', cancelled: '#0b0b0b' },
 };
 
 const DARK: ChartTheme = {
@@ -46,6 +56,10 @@ const DARK: ChartTheme = {
   failed: '#dc3c3d',
   skipped: '#5c5c5c',
   onFill: { passed: '#ffffff', failed: '#ffffff', skipped: '#ffffff' },
+  onSuite: { 'backend-unit': '#ffffff', 'frontend-unit': '#ffffff', 'backend-e2e': '#ffffff', 'backend-security': '#ffffff' },
+  error: '#f18a59',
+  cancelled: '#fbb315',
+  onStatus: { error: '#0b0b0b', cancelled: '#0b0b0b' },
 };
 
 const query = () => window.matchMedia('(prefers-color-scheme: dark)');

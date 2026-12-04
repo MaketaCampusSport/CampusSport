@@ -64,7 +64,23 @@ export interface RunSummary {
   finishedAt: string;
   branch: string | null;
   commit: string | null;
-  suites: Pick<SuiteResult, 'suite' | 'status' | 'counts' | 'durationMs'>[];
+  suites: RunSuiteSummary[];
+}
+
+export type RunSuiteSummary = Pick<SuiteResult, 'suite' | 'status' | 'counts' | 'durationMs'> & {
+  /** Test files in the run; the expected total for the next run's progress. Missing in older entries. */
+  files?: number;
+  /** Failing tests as "file › describe › title" (at most 200), for flaky-test detection. Missing in older entries. */
+  failedTests?: string[];
+};
+
+/** Live progress of a running suite, counted from the finished-file lines of its output. */
+export interface ProgressEvent {
+  suite: SuiteId;
+  done: number;
+  failed: number;
+  /** Files in the suite's last recorded run, or null when unknown. */
+  expected: number | null;
 }
 
 export interface StatusEvent {
@@ -159,4 +175,5 @@ export interface TestRunnerApi {
   onStatus(fn: (event: StatusEvent) => void): () => void;
   onSuiteResult(fn: (result: SuiteResult) => void): () => void;
   onRunFinished(fn: (summary: RunSummary) => void): () => void;
+  onProgress(fn: (event: ProgressEvent) => void): () => void;
 }

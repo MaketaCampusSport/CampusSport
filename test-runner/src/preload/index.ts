@@ -27,6 +27,7 @@ const api: TestRunnerApi = {
   onStatus: (fn) => subscribe('run:status', fn),
   onSuiteResult: (fn) => subscribe('run:suite-result', fn),
   onRunFinished: (fn) => subscribe('run:finished', fn),
+  onProgress: (fn) => subscribe('run:progress', fn),
 };
 
 contextBridge.exposeInMainWorld('testRunner', api);

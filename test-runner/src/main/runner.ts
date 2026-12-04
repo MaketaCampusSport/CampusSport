@@ -2,8 +2,9 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { LogLine, RunSummary, StartResult, StatusEvent, SuiteId, SuiteResult } from '@shared/types';
+import type { LogLine, ProgressEvent, RunSummary, StartResult, StatusEvent, SuiteId, SuiteResult } from '@shared/types';
 import { Batcher, LineSplitter, Tail } from './lines';
+import { fileOutcome, testId } from './progress';
 import { parseReport, suiteStatus } from './results';
 import { suiteCommand } from './suites';
 
@@ -12,6 +13,8 @@ export interface RunnerEvents {
   status(event: StatusEvent): void;
   suiteResult(result: SuiteResult): void;
   runFinished(summary: RunSummary): void;
+  /** A test file finished (and once at the start of each suite). */
+  progress?(event: ProgressEvent): void;
 }
 
 export interface RunnerOptions {
@@ -23,6 +26,8 @@ export interface RunnerOptions {
   events: RunnerEvents;
   /** Extra environment variables for one suite (e.g. TEST_DATABASE_URL), and a line to log about them. */
   suiteEnv?: (id: SuiteId) => { env: Record<string, string>; note?: string };
+  /** How many test files a suite had last time, for the progress bar. */
+  expectedFiles?: (id: SuiteId) => number | null;
   /** How often buffered log lines are sent to the window. */
   logIntervalMs?: number;
 }
@@ -86,7 +91,19 @@ export class Runner {
       finishedAt: new Date().toISOString(),
       branch: git.branch,
       commit: git.commit,
-      suites: results.map(({ suite, status, counts, durationMs }) => ({ suite, status, counts, durationMs })),
+      suites: results.map((r) => {
+        const finished = r.status === 'passed' || r.status === 'failed';
+        return {
+          suite: r.suite,
+          status: r.status,
+          counts: r.counts,
+          durationMs: r.durationMs,
+          ...(finished && {
+            files: r.files.length,
+            failedTests: r.failures.slice(0, 200).map((f) => testId(f.file, f.ancestors, f.title)),
+          }),
+        };
+      }),
     };
     this.running = false;
     this.child = null;
@@ -115,6 +132,9 @@ export class Runner {
       return Promise.resolve(errorResult(id, error, null, 0));
     }
 
+    const progress: ProgressEvent = { suite: id, done: 0, failed: 0, expected: this.options.expectedFiles?.(id) ?? null };
+    this.options.events.progress?.({ ...progress });
+
     return new Promise((resolve) => {
       const child = spawn(nodePath!, args, {
         cwd,
@@ -132,7 +152,15 @@ export class Runner {
         source.on('data', (chunk: string) => {
           const lines = splitter.push(chunk);
           tail.push(...lines);
-          for (const text of lines) this.log({ suite: id, stream, text });
+          for (const text of lines) {
+            this.log({ suite: id, stream, text });
+            const outcome = fileOutcome(text);
+            if (outcome) {
+              progress.done++;
+              if (outcome === 'failed') progress.failed++;
+              this.options.events.progress?.({ ...progress });
+            }
+          }
         });
         source.on('end', () => {
           for (const text of splitter.flush()) this.log({ suite: id, stream, text });

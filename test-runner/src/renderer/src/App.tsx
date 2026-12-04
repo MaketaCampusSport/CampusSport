@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AppSettings,
   DatabaseInfo,
+  ProgressEvent,
   RunSummary,
   SuiteId,
   SuiteInfo,
@@ -35,6 +36,7 @@ export function App() {
   const [selected, setSelected] = useState<Set<SuiteId>>(new Set());
   const [statuses, setStatuses] = useState<Partial<Record<SuiteId, SuiteStatus>>>({});
   const [results, setResults] = useState<Partial<Record<SuiteId, SuiteResult>>>({});
+  const [progress, setProgress] = useState<Partial<Record<SuiteId, ProgressEvent>>>({});
   const [history, setHistory] = useState<RunSummary[]>([]);
   const [running, setRunning] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -71,6 +73,7 @@ export function App() {
         logs.current.append(lines);
         setLogVersion((v) => v + 1);
       }),
+      api.onProgress((event) => setProgress((p) => ({ ...p, [event.suite]: event }))),
       api.onStatus(({ suite, status }) => setStatuses((s) => ({ ...s, [suite]: status }))),
       api.onSuiteResult((result) => setResults((r) => ({ ...r, [result.suite]: result }))),
       api.onRunFinished((summary) => {
@@ -91,6 +94,7 @@ export function App() {
     setLogVersion((v) => v + 1);
     setResults({});
     setStatuses({});
+    setProgress({});
     setStartError(null);
     setUploadError(null);
     const res = await api.start(ids);
@@ -154,6 +158,7 @@ export function App() {
         selected={selected}
         statuses={statuses}
         results={results}
+        progress={progress}
         running={running}
         startedAt={startedAt}
         finishedAt={finishedAt}
@@ -187,6 +192,8 @@ export function App() {
               suites={suites}
               results={results}
               running={running}
+              statuses={statuses}
+              progress={progress}
               testiny={
                 <TestinyUpload
                   info={testiny}

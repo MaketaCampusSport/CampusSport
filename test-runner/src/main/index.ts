@@ -60,12 +60,21 @@ const uploader = new TestinyUploader({
 const runner = new Runner({
   repoRoot,
   suiteEnv,
+  expectedFiles: (id) => {
+    const runs = history.list();
+    for (let i = runs.length - 1; i >= 0; i--) {
+      const files = runs[i]!.suites.find((s) => s.suite === id)?.files;
+      if (files !== undefined) return files;
+    }
+    return null;
+  },
   tmpDir: join(app.getPath('temp'), 'campussport-test-runner'),
   nodePath,
   events: {
     log: (lines) => send('run:log', lines),
     status: (event) => send('run:status', event),
     suiteResult: (result) => send('run:suite-result', result),
+    progress: (event) => send('run:progress', event),
     runFinished: (summary: RunSummary) => {
       history.add(summary);
       send('run:finished', summary);

@@ -832,3 +832,223 @@ select,
   opacity: 0.45;
   cursor: default;
 }
+
+/* Live progress */
+.progress-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.progress-list li {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hairline);
+}
+.progress-list__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.progress__track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+.progress--thin .progress__track {
+  height: 4px;
+  border-radius: 2px;
+}
+.progress__fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.2s ease-out;
+}
+.progress__track--busy::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 4px;
+  background: var(--ink-2);
+  opacity: 0.35;
+  animation: progress-busy 1.4s ease-in-out infinite;
+}
+@keyframes progress-busy {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress__track--busy::after {
+    animation: none;
+  }
+  .progress__fill {
+    transition: none;
+  }
+}
+.progress__text {
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  min-width: 150px;
+}
+.suite__progress {
+  margin: 6px 0 0 26px;
+}
+
+/* Run time per suite */
+.runtime {
+  padding: 4px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.runtime__head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.runtime__title {
+  font-weight: 500;
+}
+.chart-note {
+  margin: 0;
+  padding: 0 8px 4px;
+  font-size: 12px;
+}
+
+/* Status grid */
+.status-grid {
+  padding: 4px 16px 12px;
+  overflow-x: auto;
+}
+.status-grid table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.status-grid th {
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  padding-right: 12px;
+}
+.status-grid th .swatch {
+  margin-right: 8px;
+}
+.status-grid td {
+  padding: 0;
+}
+.status-grid__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: default;
+}
+.status-grid__cell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+td.status-grid__cell--none {
+  display: table-cell;
+  background: var(--surface-2);
+  border: 1px dashed var(--hairline);
+}
+.status-grid__run {
+  font-size: 10px;
+  color: var(--ink-2);
+  text-align: center;
+  white-space: nowrap;
+  height: 16px;
+}
+.status-grid__legend {
+  margin-top: 8px;
+}
+.status-grid__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* Flaky tests */
+.flaky__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.flaky__list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  border-top: 1px solid var(--hairline);
+}
+.flaky__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.flaky__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flaky__name .muted {
+  font-size: 12px;
+}
+.flaky__rate {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.flaky__strip {
+  display: flex;
+  gap: 2px;
+}
+.flaky__cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.flaky__section {
+  margin: 0;
+  padding: 12px 16px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--critical);
+  border-top: 1px solid var(--hairline);
+}

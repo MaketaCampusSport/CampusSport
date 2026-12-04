@@ -3,9 +3,9 @@
 A desktop app (Electron + React) that runs the repository's test suites, shows their output live and draws the results.
 
 - **Suites:** backend unit (Jest), frontend unit (Vitest), backend e2e and backend security (Jest, they need PostgreSQL with a `*_test` database, see `CLAUDE.md`).
-- **Results tab:** totals, a pass/fail bar per suite, the failing tests with their messages, and the 15 slowest test files. A suite filter at the top scopes all of it.
+- **Results tab:** totals, a pass/fail bar per suite with the run time split by suite, the failing tests with their messages, the time per folder (`modules/auth`, `test`, …), how many files fall in each duration range, and the 15 slowest test files. A suite filter at the top scopes all of it. While a run is going on, **Live progress** shows the test files finished per suite (also as a thin bar in the sidebar), counted from Jest's `PASS`/`FAIL` and Vitest's `✓`/`❯` lines, out of the file count of that suite's last run.
 - **Logs tab:** the live output with its colours, filters by suite, text search, stderr only, copy. It keeps the last 20,000 lines.
-- **History tab:** pass rate and duration per run, one line per suite, and a table of past runs with the git commit. The history lives in the app's user-data folder (`history.json`, last 100 runs).
+- **History tab:** a status grid (one cell per suite and run, the last 40), pass rate, duration and test count per run (one line per suite), failed tests per run, **flaky tests** (tests that failed in some runs and passed in others, ranked by failure rate, with the ones failing in every run listed apart), and a table of past runs with the git commit. The history lives in the app's user-data folder (`history.json`, last 100 runs). Each entry keeps the suite's file count and up to 200 failing test names (`file › describe › title`); entries written before that are skipped by the flaky-test list.
 - **Settings tab:** dark mode (light is the default; the moon/sun button in the sidebar switches it too), and whether to open the Logs tab when a run starts and the Results tab when it finishes. Saved in `settings.json` next to the history.
 - **Test database:** by default the e2e and security suites use the database the backend picks itself: `TEST_DATABASE_URL` if it is set, otherwise `<DB_NAME>_test` from `backend/.env` (`DATABASE_URL`, or `DB_HOST`/`DB_PORT`/`DB_USER`/`DB_PASSWORD`/`DB_NAME`), the same rule as `backend/test/e2e-setup.ts`. The sidebar and Settings show which one, with the password hidden. Turn off "Use the backend's database" to enter another URL. The field starts from the backend's URL, and the app passes your URL to those suites as `TEST_DATABASE_URL`. Only PostgreSQL URLs whose database name ends in `_test` are accepted, because the suites reset the schema. A custom URL is stored in `settings.json`, password included.
 
@@ -26,6 +26,8 @@ npm run test:app                   # from the repository root
 - `src/main/runner.ts`: runs the selected suites one after another (e2e and security reset the same test schema), streams stdout and stderr to the window in 50 ms batches, then reads the report. A suite that wrote no report (a crash, the database is down) is marked **error** with its exit code and last output. Cancel stops the whole process group, workers included (`taskkill /T` on Windows).
 - `src/main/results.ts`: turns the report into counts, files and failures. Jest and Vitest share the `testResults[].assertionResults[]` shape. A file that failed to load counts as one failure.
 - `src/main/history.ts`: the run history file.
+- `src/main/progress.ts`: recognizes a finished test file in the output, for live progress, and builds the failing-test ids the history keeps.
+- `src/renderer/src/analysis.ts`: the chart data (time per folder, duration ranges, flaky tests); pure and tested.
 - `src/main/database.ts`: finds the backend's test database (mirrors `backend/test/e2e-setup.ts` and `src/config/configuration.ts`; keep them in step). Only masked URLs go to the window, except when it asks for the backend's URL to fill the field.
 - `src/main/testiny.ts` and `testiny-config.ts`: the upload (same command as `scripts/testiny.mjs`) and the project/key storage. `TEST_RUNNER_TESTINY_CLI` points the upload at a stub script instead of npx, for scripted checks.
 - `src/main/settings.ts`: the settings file. The main process keeps only known keys with valid values and sets `nativeTheme.themeSource`, so the window's `prefers-color-scheme` follows the chosen theme rather than the system's.
@@ -39,5 +41,5 @@ npm run dev         # the app with hot reload
 npm run build       # bundle into out/
 npm start           # run the built bundle
 npm run typecheck
-npm test            # Vitest: report parsing, history, settings, test database detection, Testiny upload and key storage, suites, runner (with fake Jest/Vitest scripts)
+npm test            # Vitest: report parsing, history, progress lines, chart analysis, settings, test database detection, Testiny upload and key storage, suites, runner (with fake Jest/Vitest scripts)
 ```

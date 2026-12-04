@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { LogLine, RunSummary, StatusEvent, SuiteResult } from '@shared/types';
+import type { LogLine, ProgressEvent, RunSummary, StatusEvent, SuiteResult } from '@shared/types';
 import { Runner } from './runner';
 
 /**
@@ -12,6 +12,8 @@ import { Runner } from './runner';
 const JEST = `
 const out = process.argv.find((a) => a.startsWith('--outputFile=')).slice('--outputFile='.length);
 console.log('\\u001b[32mPASS\\u001b[39m src/a.spec.ts');
+console.log('FAIL src/b.spec.ts (1.2 s)');
+console.log('Tests:       1 failed, 1 passed, 2 total');
 console.error('a warning');
 process.stdout.write('no newline at the end');
 if (process.env.JEST_JUNIT_OUTPUT_FILE) require('node:fs').writeFileSync(process.env.JEST_JUNIT_OUTPUT_FILE, '<testsuites/>');
@@ -50,6 +52,7 @@ describe('Runner', () => {
   let logs: LogLine[];
   let statuses: StatusEvent[];
   let results: SuiteResult[];
+  let progress: ProgressEvent[];
   let finished: Promise<RunSummary>;
   let runner: Runner;
 
@@ -64,6 +67,7 @@ describe('Runner', () => {
     logs = [];
     statuses = [];
     results = [];
+    progress = [];
     let done!: (s: RunSummary) => void;
     finished = new Promise((resolve) => (done = resolve));
     runner = new Runner({
@@ -71,8 +75,10 @@ describe('Runner', () => {
       tmpDir: join(root, 'tmp'),
       nodePath: process.execPath,
       logIntervalMs: 5,
+      expectedFiles: (id) => (id === 'backend-unit' ? 3 : null),
       events: {
         log: (lines) => logs.push(...lines),
+        progress: (e) => progress.push(e),
         status: (e) => statuses.push(e),
         suiteResult: (r) => results.push(r),
         runFinished: done,
@@ -105,7 +111,20 @@ describe('Runner', () => {
       failures: [{ title: 'breaks', messages: ['boom'] }],
     });
     expect(summary.suites).toEqual([
-      { suite: 'backend-unit', status: 'failed', counts: results[0]!.counts, durationMs: results[0]!.durationMs },
+      {
+        suite: 'backend-unit',
+        status: 'failed',
+        counts: results[0]!.counts,
+        durationMs: results[0]!.durationMs,
+        files: 1,
+        failedTests: ['src/a.spec.ts › A › breaks'],
+      },
+    ]);
+    // Finished files are counted from the PASS/FAIL lines, against the total from the last run.
+    expect(progress).toEqual([
+      { suite: 'backend-unit', done: 0, failed: 0, expected: 3 },
+      { suite: 'backend-unit', done: 1, failed: 0, expected: 3 },
+      { suite: 'backend-unit', done: 2, failed: 1, expected: 3 },
     ]);
     expect(runner.isRunning).toBe(false);
     expect(results[0]!.junit).toBe(join(root, 'reports', 'junit', 'backend-unit.xml'));
@@ -118,6 +137,10 @@ describe('Runner', () => {
     runner.start(['backend-e2e']);
     await finished;
     expect(results[0]).toMatchObject({ status: 'error', junit: null });
+    const summary = await finished;
+    // No report: nothing to count, so the history entry has no file total or failing tests.
+    expect(summary.suites[0]).not.toHaveProperty('files');
+    expect(summary.suites[0]).not.toHaveProperty('failedTests');
     expect(existsSync(join(root, 'reports', 'junit', 'backend-e2e.xml'))).toBe(false);
   });
 

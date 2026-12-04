@@ -3,8 +3,11 @@ import type { RunSummary, SuiteId, SuiteInfo } from '@shared/types';
 import { dateTime, duration, number } from '../format';
 import { useChartTheme } from '../theme';
 import { ChartTooltip } from './ChartTooltip';
+import { FailuresPerRun } from './FailuresPerRun';
+import { FlakyTests } from './FlakyTests';
 import { Legend } from './ResultsView';
 import { StatusBadge } from './StatusBadge';
+import { StatusGrid } from './StatusGrid';
 
 interface Props {
   suites: SuiteInfo[];
@@ -13,6 +16,16 @@ interface Props {
 }
 
 type Point = { run: number; when: string; commit: string | null } & Partial<Record<SuiteId, number>>;
+type SuiteRun = RunSummary['suites'][number];
+
+/** One point per run; a suite with no tests in a run leaves a gap. */
+function series(history: RunSummary[], metric: (s: SuiteRun) => number): Point[] {
+  return history.map((h, i) => {
+    const p: Point = { run: i + 1, when: h.finishedAt, commit: h.commit };
+    for (const s of h.suites) if (s.counts.total > 0) p[s.suite] = metric(s);
+    return p;
+  });
+}
 
 /** Pass rate and duration per run, one line per suite. Two charts, never two y-axes. */
 export function HistoryView({ suites, history, onClear }: Props) {
@@ -27,20 +40,9 @@ export function HistoryView({ suites, history, onClear }: Props) {
   }
 
   const present = suites.filter((s) => history.some((h) => h.suites.some((x) => x.suite === s.id && x.counts.total > 0)));
-  const rate: Point[] = [];
-  const time: Point[] = [];
-  history.forEach((h, i) => {
-    const base = { run: i + 1, when: h.finishedAt, commit: h.commit };
-    const r: Point = { ...base };
-    const t: Point = { ...base };
-    for (const s of h.suites) {
-      if (s.counts.total === 0) continue;
-      r[s.suite] = Math.round((s.counts.passed / s.counts.total) * 1000) / 10;
-      t[s.suite] = Math.round(s.durationMs / 100) / 10;
-    }
-    rate.push(r);
-    time.push(t);
-  });
+  const rate = series(history, (s) => Math.round((s.counts.passed / s.counts.total) * 1000) / 10);
+  const time = series(history, (s) => Math.round(s.durationMs / 100) / 10);
+  const count = series(history, (s) => s.counts.total);
 
   const label = (id: SuiteId) => suites.find((s) => s.id === id)?.label ?? id;
   const legend = present.map((s) => ({ color: theme.suite[s.id], label: s.label }));
@@ -55,6 +57,13 @@ export function HistoryView({ suites, history, onClear }: Props) {
         <button className="button" onClick={onClear}>
           Clear history
         </button>
+      </div>
+
+      <div className="card">
+        <div className="card__head">
+          <h3>Status by run</h3>
+        </div>
+        <StatusGrid suites={suites} history={history} />
       </div>
 
       <div className="grid2">
@@ -72,6 +81,28 @@ export function HistoryView({ suites, history, onClear }: Props) {
           </div>
           <Trend data={time} suites={present} unit="s" format={(v) => duration(v * 1000)} label={label} />
         </div>
+        <div className="card">
+          <div className="card__head">
+            <h3>Test count</h3>
+            {legend.length > 1 && <Legend items={legend} line />}
+          </div>
+          <Trend data={count} suites={present} unit="" format={(v) => `${number(v)} tests`} label={label} />
+        </div>
+        <div className="card">
+          <div className="card__head">
+            <h3>Failed tests per run</h3>
+            {legend.length > 1 && <Legend items={legend} />}
+          </div>
+          <FailuresPerRun history={history} suites={present.map((s) => s.id)} label={label} />
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__head">
+          <h3>Flaky tests</h3>
+          <span className="muted">From the failing tests each run recorded</span>
+        </div>
+        <FlakyTests history={history} label={label} />
       </div>
 
       <div className="card">
@@ -151,7 +182,8 @@ function Trend({ data, suites, unit, domain, format, label }: TrendProps) {
             axisLine={false}
             width={48}
             domain={domain ?? [0, 'auto']}
-            tickFormatter={(v: number) => `${v}${unit === '%' ? '%' : ' s'}`}
+            allowDecimals={unit !== ''}
+            tickFormatter={(v: number) => (unit === '%' ? `${v}%` : unit ? `${v} ${unit}` : number(v))}
           />
           <Tooltip
             cursor={{ stroke: theme.axis, strokeWidth: 1 }}

@@ -1,8 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Counts, SuiteId, SuiteInfo, SuiteResult } from '@shared/types';
+import type { Counts, ProgressEvent, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type { SuiteFile } from '../analysis';
 import { duration, number } from '../format';
 import { useChartTheme } from '../theme';
+import { DurationSpread } from './DurationSpread';
 import { FailureList } from './FailureList';
+import { LiveProgress } from './LiveProgress';
+import { ModuleTime } from './ModuleTime';
+import { RunTimeBar } from './RunTimeBar';
 import { SegmentedBar } from './SegmentedBar';
 import { SlowestFiles } from './SlowestFiles';
 import { StatusBadge } from './StatusBadge';
@@ -11,13 +16,15 @@ interface Props {
   suites: SuiteInfo[];
   results: Partial<Record<SuiteId, SuiteResult>>;
   running: boolean;
+  statuses: Partial<Record<SuiteId, SuiteStatus>>;
+  progress: Partial<Record<SuiteId, ProgressEvent>>;
   /** The Testiny upload control, shown in the filter row. */
   testiny?: ReactNode;
 }
 
 const ZERO: Counts = { total: 0, passed: 0, failed: 0, skipped: 0 };
 
-export function ResultsView({ suites, results, running, testiny }: Props) {
+export function ResultsView({ suites, results, running, statuses, progress, testiny }: Props) {
   const theme = useChartTheme();
   const [filter, setFilter] = useState<SuiteId | 'all'>('all');
   const available = suites.filter((s) => results[s.id]);
@@ -38,14 +45,23 @@ export function ResultsView({ suites, results, running, testiny }: Props) {
     [shownResults],
   );
   const time = shownResults.reduce((n, r) => n + r.durationMs, 0);
-  const files = shownResults.flatMap((r) => r.files.map((f) => ({ ...f, suite: r.suite })));
+  const files: SuiteFile[] = shownResults.flatMap((r) => r.files.map((f) => ({ ...f, suite: r.suite })));
+  const live = running ? <LiveProgress suites={suites} statuses={statuses} progress={progress} /> : null;
   const failures = shownResults.flatMap((r) => r.failures.map((f) => ({ ...f, suite: r.suite })));
 
+  if (!available.length && running) {
+    return (
+      <div className="results">
+        {live}
+        <p className="muted">Results appear here as each suite finishes. The Logs tab shows the output live.</p>
+      </div>
+    );
+  }
   if (!available.length) {
     return (
       <div className="empty">
-        <p className="empty__title">{running ? 'The first suite is running…' : 'No results yet'}</p>
-        <p>{running ? 'Results appear here as each suite finishes. The Logs tab shows the output live.' : 'Choose suites on the left and press Run.'}</p>
+        <p className="empty__title">No results yet</p>
+        <p>Choose suites on the left and press Run.</p>
       </div>
     );
   }
@@ -71,6 +87,8 @@ export function ResultsView({ suites, results, running, testiny }: Props) {
         {testiny}
       </div>
 
+      {live}
+
       <div className="tiles">
         <Tile label="Tests" value={number(totals.total)} />
         <Tile label="Passed" value={number(totals.passed)} />
@@ -91,6 +109,7 @@ export function ResultsView({ suites, results, running, testiny }: Props) {
             ]}
           />
         </div>
+        <RunTimeBar results={shownResults} label={label} />
         <table className="summary">
           <tbody>
             {shownResults.map((r) => (
@@ -126,6 +145,23 @@ export function ResultsView({ suites, results, running, testiny }: Props) {
           </h3>
         </div>
         <FailureList failures={failures} label={label} />
+      </div>
+
+      <div className="grid2">
+        <div className="card">
+          <div className="card__head">
+            <h3>Time by folder</h3>
+            {shown.length > 1 && <Legend items={shown.map((s) => ({ color: theme.suite[s.id], label: s.label }))} />}
+          </div>
+          <ModuleTime files={files} label={label} />
+        </div>
+        <div className="card">
+          <div className="card__head">
+            <h3>File duration spread</h3>
+            {shown.length > 1 && <Legend items={shown.map((s) => ({ color: theme.suite[s.id], label: s.label }))} />}
+          </div>
+          <DurationSpread files={files} suites={shown.map((s) => s.id)} label={label} />
+        </div>
       </div>
 
       <div className="card">

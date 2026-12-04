@@ -211,6 +211,30 @@ var Batcher = class {
 		this.send(items);
 	}
 };
+// src/main/progress.ts
+/** Recognizes "a test file finished" in Jest and Vitest output, for live progress. */
+var ANSI = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[ -/]*[@-~]/g;
+var FILE = String.raw`\S+\.[cm]?[jt]sx?`;
+/** Jest's default reporter (coloured, its badge is " PASS "): "PASS src/a.spec.ts" or "FAIL test/app.e2e-spec.ts (12.3 s)". */
+var JEST$1 = new RegExp(String.raw`^\s?(PASS|FAIL)\s+${FILE}(?:\s|$)`);
+/** Vitest's default reporter: " ✓ src/a.test.ts (10 tests) 12ms", " ❯ src/b.test.tsx (11 tests | 1 failed)". */
+var VITEST = new RegExp(String.raw`^\s?([✓❯×])\s+${FILE}\s+\(\d+ tests?`);
+function fileOutcome(line) {
+	const text = line.replace(ANSI, "");
+	const jest = JEST$1.exec(text);
+	if (jest) return jest[1] === "PASS" ? "passed" : "failed";
+	const vitest = VITEST.exec(text);
+	if (vitest) return vitest[1] === "✓" ? "passed" : "failed";
+	return null;
+}
+/** The id a failing test has in the history: "file › describe › title". */
+function testId(file, ancestors, title) {
+	return [
+		file,
+		...ancestors,
+		title
+	].join(" › ");
+}
 // src/main/results.ts
 var SKIPPED = /* @__PURE__ */ new Set([
 	"pending",
@@ -456,12 +480,19 @@ var Runner = class {
 			finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
 			branch: git.branch,
 			commit: git.commit,
-			suites: results.map(({ suite, status, counts, durationMs }) => ({
-				suite,
-				status,
-				counts,
-				durationMs
-			}))
+			suites: results.map((r) => {
+				const finished = r.status === "passed" || r.status === "failed";
+				return {
+					suite: r.suite,
+					status: r.status,
+					counts: r.counts,
+					durationMs: r.durationMs,
+					...finished && {
+						files: r.files.length,
+						failedTests: r.failures.slice(0, 200).map((f) => testId(f.file, f.ancestors, f.title))
+					}
+				};
+			})
 		};
 		this.running = false;
 		this.child = null;
@@ -500,6 +531,13 @@ var Runner = class {
 			});
 			return Promise.resolve(errorResult(id, error, null, 0));
 		}
+		const progress = {
+			suite: id,
+			done: 0,
+			failed: 0,
+			expected: this.options.expectedFiles?.(id) ?? null
+		};
+		this.options.events.progress?.({ ...progress });
 		return new Promise((resolve) => {
 			const child = (0, node_child_process.spawn)(nodePath, args, {
 				cwd,
@@ -525,11 +563,19 @@ var Runner = class {
 				source.on("data", (chunk) => {
 					const lines = splitter.push(chunk);
 					tail.push(...lines);
-					for (const text of lines) this.log({
-						suite: id,
-						stream,
-						text
-					});
+					for (const text of lines) {
+						this.log({
+							suite: id,
+							stream,
+							text
+						});
+						const outcome = fileOutcome(text);
+						if (outcome) {
+							progress.done++;
+							if (outcome === "failed") progress.failed++;
+							this.options.events.progress?.({ ...progress });
+						}
+					}
 				});
 				source.on("end", () => {
 					for (const text of splitter.flush()) this.log({
@@ -1015,12 +1061,21 @@ var uploader = new TestinyUploader({
 var runner = new Runner({
 	repoRoot,
 	suiteEnv,
+	expectedFiles: (id) => {
+		const runs = history.list();
+		for (let i = runs.length - 1; i >= 0; i--) {
+			const files = runs[i].suites.find((s) => s.suite === id)?.files;
+			if (files !== void 0) return files;
+		}
+		return null;
+	},
 	tmpDir: (0, node_path.join)(electron.app.getPath("temp"), "campussport-test-runner"),
 	nodePath,
 	events: {
 		log: (lines) => send("run:log", lines),
 		status: (event) => send("run:status", event),
 		suiteResult: (result) => send("run:suite-result", result),
+		progress: (event) => send("run:progress", event),
 		runFinished: (summary) => {
 			history.add(summary);
 			send("run:finished", summary);
