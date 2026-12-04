@@ -1,0 +1,80 @@
+import { join, resolve } from 'node:path';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import type { RunSummary } from '@shared/types';
+import { HistoryStore } from './history';
+import { findNode } from './node-path';
+import { Runner } from './runner';
+import { isSuiteId, SUITES } from './suites';
+
+/** The repository root: test-runner/ sits next to backend/ and frontend/. */
+const repoRoot = resolve(app.getAppPath(), '..');
+const history = new HistoryStore(join(app.getPath('userData'), 'history.json'));
+let window: BrowserWindow | null = null;
+
+const send = (channel: string, payload: unknown) => {
+  if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
+};
+
+const runner = new Runner({
+  repoRoot,
+  tmpDir: join(app.getPath('temp'), 'campussport-test-runner'),
+  nodePath: findNode(),
+  events: {
+    log: (lines) => send('run:log', lines),
+    status: (event) => send('run:status', event),
+    suiteResult: (result) => send('run:suite-result', result),
+    runFinished: (summary: RunSummary) => {
+      history.add(summary);
+      send('run:finished', summary);
+    },
+  },
+});
+
+function createWindow(): void {
+  window = new BrowserWindow({
+    width: 1320,
+    height: 860,
+    minWidth: 980,
+    minHeight: 620,
+    title: 'CampusSport – Tests',
+    backgroundColor: '#0f172a',
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  window.once('ready-to-show', () => window?.show());
+  // Links never open inside the app.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
+
+  if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL);
+  else void window.loadFile(join(__dirname, '../renderer/index.html'));
+}
+
+ipcMain.handle('suites:list', () => SUITES);
+ipcMain.handle('run:start', (_event, ids: unknown) => {
+  if (!Array.isArray(ids) || !ids.every(isSuiteId)) return { ok: false, error: 'Unknown suite.' };
+  return runner.start(ids);
+});
+ipcMain.handle('run:cancel', () => runner.cancel());
+ipcMain.handle('history:list', () => history.list());
+ipcMain.handle('history:clear', () => history.clear());
+
+void app.whenReady().then(() => {
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('before-quit', () => runner.cancel());
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

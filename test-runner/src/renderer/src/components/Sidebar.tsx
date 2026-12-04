@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import type { SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import { clock, duration, number } from '../format';
+import { useChartTheme } from '../theme';
+import { StatusBadge } from './StatusBadge';
+
+interface Props {
+  suites: SuiteInfo[];
+  selected: Set<SuiteId>;
+  statuses: Partial<Record<SuiteId, SuiteStatus>>;
+  results: Partial<Record<SuiteId, SuiteResult>>;
+  running: boolean;
+  startedAt: number | null;
+  finishedAt: number | null;
+  error: string | null;
+  onToggle(id: SuiteId): void;
+  onStart(): void;
+  onCancel(): void;
+}
+
+export function Sidebar(p: Props) {
+  const theme = useChartTheme();
+  const now = useNow(p.running);
+  const elapsed = p.startedAt ? (p.finishedAt ?? now) - p.startedAt : null;
+
+  return (
+    <aside className="sidebar">
+      <header className="brand">
+        <span className="brand__name">CampusSport</span>
+        <span className="brand__sub">Test runner</span>
+      </header>
+
+      <h2 className="sidebar__title">Suites</h2>
+      <ul className="suites">
+        {p.suites.map((s) => {
+          const result = p.results[s.id];
+          return (
+            <li key={s.id} className="suite">
+              <label className="suite__row">
+                <input
+                  type="checkbox"
+                  checked={p.selected.has(s.id)}
+                  disabled={p.running}
+                  onChange={() => p.onToggle(s.id)}
+                />
+                <span className="swatch" style={{ background: theme.suite[s.id] }} aria-hidden />
+                <span className="suite__label">{s.label}</span>
+                <StatusBadge status={p.statuses[s.id] ?? 'idle'} />
+              </label>
+              <div className="suite__meta">
+                <code>{s.cwd}/</code>
+                {result && result.status !== 'error' && result.status !== 'cancelled' && (
+                  <span>
+                    {number(result.counts.passed)}/{number(result.counts.total)} passed · {duration(result.durationMs)}
+                  </span>
+                )}
+              </div>
+              {s.needs && <p className="suite__needs">Needs {s.needs}.</p>}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="actions">
+        {p.running ? (
+          <button className="button button--danger" onClick={p.onCancel}>
+            Cancel
+          </button>
+        ) : (
+          <button className="button button--primary" disabled={p.selected.size === 0} onClick={p.onStart}>
+            Run {p.selected.size === 1 ? '1 suite' : `${p.selected.size} suites`}
+          </button>
+        )}
+        {elapsed !== null && (
+          <div className="elapsed" aria-live="polite">
+            <span>{p.running ? 'Running for' : 'Last run took'}</span>
+            <strong>{clock(elapsed)}</strong>
+          </div>
+        )}
+        {p.error && (
+          <p className="alert" role="alert">
+            {p.error}
+          </p>
+        )}
+      </div>
+
+      <p className="sidebar__foot">Suites run one after another; e2e and security share the test database.</p>
+    </aside>
+  );
+}
+
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
+}

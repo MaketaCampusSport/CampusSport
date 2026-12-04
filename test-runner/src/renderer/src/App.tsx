@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import { HistoryView } from './components/HistoryView';
+import { LogsView } from './components/LogsView';
+import { ResultsView } from './components/ResultsView';
+import { Sidebar } from './components/Sidebar';
+import { LogStore } from './logStore';
+
+type Tab = 'results' | 'logs' | 'history';
+const api = window.testRunner;
+
+export function App() {
+  const [suites, setSuites] = useState<SuiteInfo[]>([]);
+  const [selected, setSelected] = useState<Set<SuiteId>>(new Set());
+  const [statuses, setStatuses] = useState<Partial<Record<SuiteId, SuiteStatus>>>({});
+  const [results, setResults] = useState<Partial<Record<SuiteId, SuiteResult>>>({});
+  const [history, setHistory] = useState<RunSummary[]>([]);
+  const [running, setRunning] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [finishedAt, setFinishedAt] = useState<number | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('results');
+  const logs = useRef(new LogStore());
+  const [logVersion, setLogVersion] = useState(0);
+
+  useEffect(() => {
+    void api.listSuites().then((list) => {
+      setSuites(list);
+      setSelected(new Set(list.filter((s) => s.defaultSelected).map((s) => s.id)));
+    });
+    void api.history().then(setHistory);
+    const off = [
+      api.onLog((lines) => {
+        logs.current.append(lines);
+        setLogVersion((v) => v + 1);
+      }),
+      api.onStatus(({ suite, status }) => setStatuses((s) => ({ ...s, [suite]: status }))),
+      api.onSuiteResult((result) => setResults((r) => ({ ...r, [result.suite]: result }))),
+      api.onRunFinished((summary) => {
+        setRunning(false);
+        setFinishedAt(Date.now());
+        setHistory((h) => [...h, summary]);
+        setTab((t) => (t === 'logs' ? 'results' : t));
+      }),
+    ];
+    return () => off.forEach((fn) => fn());
+  }, []);
+
+  const start = useCallback(async () => {
+    const ids = suites.filter((s) => selected.has(s.id)).map((s) => s.id);
+    logs.current.clear();
+    setLogVersion((v) => v + 1);
+    setResults({});
+    setStatuses({});
+    setStartError(null);
+    const res = await api.start(ids);
+    if (!res.ok) {
+      setStartError(res.error ?? 'The run could not start.');
+      return;
+    }
+    setRunning(true);
+    setStartedAt(Date.now());
+    setFinishedAt(null);
+    setTab('logs');
+  }, [suites, selected]);
+
+  const toggle = useCallback((id: SuiteId) => {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const clearHistory = useCallback(async () => {
+    await api.clearHistory();
+    setHistory([]);
+  }, []);
+
+  const failures = useMemo(() => Object.values(results).reduce((n, r) => n + (r?.counts.failed ?? 0), 0), [results]);
+
+  return (
+    <div className="app">
+      <Sidebar
+        suites={suites}
+        selected={selected}
+        statuses={statuses}
+        results={results}
+        running={running}
+        startedAt={startedAt}
+        finishedAt={finishedAt}
+        error={startError}
+        onToggle={toggle}
+        onStart={start}
+        onCancel={() => void api.cancel()}
+      />
+      <main className="main">
+        <nav className="tabs" role="tablist">
+          <TabButton id="results" tab={tab} onSelect={setTab}>
+            Results{failures > 0 && <span className="count count--failed">{failures}</span>}
+          </TabButton>
+          <TabButton id="logs" tab={tab} onSelect={setTab}>
+            Logs<span className="count">{logs.current.lines.length.toLocaleString('en-US')}</span>
+          </TabButton>
+          <TabButton id="history" tab={tab} onSelect={setTab}>
+            History<span className="count">{history.length}</span>
+          </TabButton>
+        </nav>
+        <section className="panel" role="tabpanel">
+          {tab === 'results' && <ResultsView suites={suites} results={results} running={running} />}
+          {tab === 'logs' && <LogsView store={logs.current} version={logVersion} suites={suites} running={running} />}
+          {tab === 'history' && <HistoryView suites={suites} history={history} onClear={clearHistory} />}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function TabButton(props: { id: Tab; tab: Tab; onSelect: (t: Tab) => void; children: React.ReactNode }) {
+  const active = props.id === props.tab;
+  return (
+    <button role="tab" aria-selected={active} className={`tab${active ? ' tab--active' : ''}`} onClick={() => props.onSelect(props.id)}>
+      {props.children}
+    </button>
+  );
+}

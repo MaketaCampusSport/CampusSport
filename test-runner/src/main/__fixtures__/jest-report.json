@@ -1,0 +1,94 @@
+{
+  "success": false,
+  "numTotalTests": 7,
+  "testResults": [
+    {
+      "name": "/repo/backend/src/modules/quota/quota.service.spec.ts",
+      "status": "failed",
+      "startTime": 1796373946255,
+      "endTime": 1796373946688,
+      "message": "",
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "QuotaService (BR-01, BR-02, FR-27)"
+          ],
+          "title": "counters default to zero when the month has no row yet",
+          "fullName": "QuotaService (BR-01, BR-02, FR-27) counters default to zero when the month has no row yet",
+          "status": "passed",
+          "duration": 3,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "QuotaService (BR-01, BR-02, FR-27)"
+          ],
+          "title": "counters return the stored row",
+          "fullName": "QuotaService (BR-01, BR-02, FR-27) counters return the stored row",
+          "status": "failed",
+          "duration": 0,
+          "failureMessages": [
+            "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\n    at Object.<anonymous> (/repo/backend/src/modules/quota/quota.service.spec.ts:23:5)"
+          ]
+        },
+        {
+          "ancestorTitles": [
+            "QuotaService (BR-01, BR-02, FR-27)"
+          ],
+          "title": "locks the row inside a booking transaction, on the given entity manager",
+          "fullName": "QuotaService (BR-01, BR-02, FR-27) locks the row inside a booking transaction, on the given entity manager",
+          "status": "passed",
+          "duration": 1,
+          "failureMessages": []
+        }
+      ]
+    },
+    {
+      "name": "/repo/backend/src/modules/settings/settings.service.spec.ts",
+      "status": "passed",
+      "startTime": 1796373946693,
+      "endTime": 1796373946892,
+      "message": "",
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "rulesFromRows (SDD 2.1)"
+          ],
+          "title": "no rows: the schema defaults and no author",
+          "fullName": "rulesFromRows (SDD 2.1) no rows: the schema defaults and no author",
+          "status": "passed",
+          "duration": 2,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "rulesFromRows (SDD 2.1)"
+          ],
+          "title": "stored values override the defaults key by key",
+          "fullName": "rulesFromRows (SDD 2.1) stored values override the defaults key by key",
+          "status": "passed",
+          "duration": 0,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "rulesFromRows (SDD 2.1)"
+          ],
+          "title": "ignores keys that are not rules",
+          "fullName": "rulesFromRows (SDD 2.1) ignores keys that are not rules",
+          "status": "pending",
+          "duration": null,
+          "failureMessages": []
+        }
+      ]
+    },
+    {
+      "name": "/repo/backend/src/modules/broken/broken.spec.ts",
+      "status": "failed",
+      "startTime": 1796373946892,
+      "endTime": 1796373946932,
+      "message": "Test suite failed to run\n\n    Cannot find module './missing' from 'src/modules/broken/broken.spec.ts'",
+      "assertionResults": []
+    }
+  ]
+}

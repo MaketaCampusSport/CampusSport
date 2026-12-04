@@ -1,0 +1,76 @@
+{
+  "success": false,
+  "numTotalTests": 21,
+  "testResults": [
+    {
+      "name": "/repo/frontend/src/lib/format.test.ts",
+      "status": "passed",
+      "startTime": 1796373948136,
+      "endTime": 1796373948155.236,
+      "message": "",
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "formatNumber / formatPercent"
+          ],
+          "title": "folosește separatorii limbii curente",
+          "fullName": "formatNumber / formatPercent folosește separatorii limbii curente",
+          "status": "passed",
+          "duration": 17.020834000000036,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "formatNumber / formatPercent"
+          ],
+          "title": "procente fără zecimale inutile",
+          "fullName": "formatNumber / formatPercent procente fără zecimale inutile",
+          "status": "skipped",
+          "duration": 0.6316670000001068,
+          "failureMessages": []
+        }
+      ]
+    },
+    {
+      "name": "/repo/frontend/src/test/emergencyBlock.test.tsx",
+      "status": "failed",
+      "startTime": 1796373950559,
+      "endTime": 1796373951160.4,
+      "message": "",
+      "assertionResults": [
+        {
+          "ancestorTitles": [
+            "API simulat – autentificare"
+          ],
+          "title": "respinge o parolă greșită",
+          "fullName": "API simulat – autentificare respinge o parolă greșită",
+          "status": "passed",
+          "duration": 59.02937500000007,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "API simulat – autentificare"
+          ],
+          "title": "intră cu parola demo și creează un cont de profesor",
+          "fullName": "API simulat – autentificare intră cu parola demo și creează un cont de profesor",
+          "status": "passed",
+          "duration": 23.477499999999964,
+          "failureMessages": []
+        },
+        {
+          "ancestorTitles": [
+            "Check-in la intrare (FR-15)"
+          ],
+          "title": "logica de check-in a mock-ului respectă fereastra și tokenul",
+          "fullName": "Check-in la intrare (FR-15) logica de check-in a mock-ului respectă fereastra și tokenul",
+          "status": "failed",
+          "duration": 22.35958299999993,
+          "failureMessages": [
+            "AssertionError: expected { ok: false, status: 409, …(3) } to match object { ok: false, …(1) }\n(3 matching properties omitted from actual)\n    at Proxy.<anonymous> (file:///repo/frontend/node_modules/vitest/dist/chunks/index.CZzC1gGg.js:1764:10)\n    at Proxy.<anonymous> (file:///repo/frontend/node_modules/vitest/dist/chunks/index.CZzC1gGg.js:1656:14)\n    at Proxy.methodWrapper (file:///repo/frontend/node_modules/chai/index.js:1737:25)\n    at /repo/frontend/src/test/emergencyBlock.test.tsx:137:86\n    at file:///repo/frontend/node_modules/vitest/dist/chunks/run.CjdgFZiW.js:1632:35\n    at file:///repo/frontend/node_modules/vitest/dist/chunks/run.CjdgFZiW.js:2801:26\n    at file:///repo/frontend/node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3338:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///repo/frontend/node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3333:10)\n    at file:///repo/frontend/node_modules/vitest/dist/chunks/run.CjdgFZiW.js:3318:20"
+          ]
+        }
+      ]
+    }
+  ]
+}
