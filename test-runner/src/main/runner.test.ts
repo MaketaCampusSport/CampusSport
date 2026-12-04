@@ -109,6 +109,23 @@ describe('Runner', () => {
     expect(runner.isRunning).toBe(false);
   });
 
+  it('passes the extra environment for a suite and logs its note', async () => {
+    write('backend/node_modules/jest/bin/jest.js', `console.log('DB=' + process.env.TEST_DATABASE_URL); process.exit(1);`);
+    const withDb = new Runner({
+      repoRoot: root,
+      tmpDir: join(root, 'tmp'),
+      nodePath: process.execPath,
+      logIntervalMs: 5,
+      suiteEnv: (id) => (id === 'backend-e2e' ? { env: { TEST_DATABASE_URL: 'postgres://u:p@h/x_test' }, note: 'Test database: x_test' } : { env: {} }),
+      events: { log: (lines) => logs.push(...lines), status: () => {}, suiteResult: () => {}, runFinished: () => done() },
+    });
+    let done!: () => void;
+    const finishedHere = new Promise<void>((resolve) => (done = resolve));
+    withDb.start(['backend-e2e']);
+    await finishedHere;
+    expect(logs.map((l) => l.text)).toEqual(expect.arrayContaining(['Test database: x_test', 'DB=postgres://u:p@h/x_test']));
+  });
+
   it('marks a suite that wrote no report as an error, with its last output', async () => {
     write('backend/node_modules/jest/bin/jest.js', CRASH);
     runner.start(['backend-e2e']);

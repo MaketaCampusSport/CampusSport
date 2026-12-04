@@ -14,14 +14,19 @@ describe('SettingsStore', () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it('starts in light mode with both tab switches on', () => {
-    expect(new SettingsStore(file).get()).toEqual({ theme: 'light', showLogsOnStart: true, showResultsOnFinish: true });
+    expect(new SettingsStore(file).get()).toEqual({
+      theme: 'light',
+      showLogsOnStart: true,
+      showResultsOnFinish: true,
+      testDatabaseUrl: '',
+    });
   });
 
   it('saves a change and keeps the other settings', () => {
     const store = new SettingsStore(file);
     expect(store.update({ theme: 'dark' })).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' });
     store.update({ showLogsOnStart: false });
-    expect(new SettingsStore(file).get()).toEqual({ theme: 'dark', showLogsOnStart: false, showResultsOnFinish: true });
+    expect(new SettingsStore(file).get()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark', showLogsOnStart: false });
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ theme: 'dark' });
   });
 
@@ -40,6 +45,13 @@ describe('SettingsStore', () => {
 });
 
 describe('sanitizeSettings', () => {
+  it('keeps a valid *_test URL (trimmed) or an empty one, and drops anything else', () => {
+    expect(sanitizeSettings({ testDatabaseUrl: ' postgres://u:p@h/cs_test ' })).toEqual({ testDatabaseUrl: 'postgres://u:p@h/cs_test' });
+    expect(sanitizeSettings({ testDatabaseUrl: '' })).toEqual({ testDatabaseUrl: '' });
+    expect(sanitizeSettings({ testDatabaseUrl: 'postgres://u:p@h/campussport' })).toEqual({});
+    expect(sanitizeSettings({ testDatabaseUrl: 42 })).toEqual({});
+  });
+
   it('accepts only objects', () => {
     for (const bad of [null, undefined, 'dark', 1, ['dark']]) expect(sanitizeSettings(bad)).toEqual({});
   });
