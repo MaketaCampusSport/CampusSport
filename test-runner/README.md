@@ -10,7 +10,7 @@ A desktop app (Electron + React) that runs the repository's test suites, shows t
 ## Use
 
 ```bash
-npm --prefix test-runner install   # once; downloads Electron (about 100 MB)
+npm --prefix test-runner install   # once; Electron itself (about 100 MB) downloads on the first launch
 npm run test:app                   # from the repository root
 ```
 
