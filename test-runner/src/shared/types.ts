@@ -82,6 +82,21 @@ export interface AppSettings {
   showLogsOnStart: boolean;
   /** Go back to the Results tab when a run finishes (if Logs is open). */
   showResultsOnFinish: boolean;
+  /**
+   * The database for the e2e and security suites, passed as TEST_DATABASE_URL. Empty: let the backend pick
+   * it from backend/.env (`<DB_NAME>_test`).
+   */
+  testDatabaseUrl: string;
+}
+
+export interface DatabaseInfo {
+  /** What the backend picks on its own; the password is hidden. */
+  backend: { url: string | null; source: string; error?: string };
+  /** The URL the next e2e run uses (password hidden); null means Testcontainers. */
+  effective: string | null;
+  usingCustom: boolean;
+  /** Why the e2e suites would refuse or fail to use it. */
+  error?: string;
 }
 
 /** The API the preload script exposes as `window.testRunner`. */
@@ -94,6 +109,9 @@ export interface TestRunnerApi {
   getSettings(): Promise<AppSettings>;
   /** Saves the valid part of `patch`; returns the full settings. */
   setSettings(patch: Partial<AppSettings>): Promise<AppSettings>;
+  databaseInfo(): Promise<DatabaseInfo>;
+  /** The backend's test database URL with its password, to start editing from; null with Testcontainers. */
+  backendDatabaseUrl(): Promise<string | null>;
   onLog(fn: (lines: LogLine[]) => void): () => void;
   onStatus(fn: (event: StatusEvent) => void): () => void;
   onSuiteResult(fn: (result: SuiteResult) => void): () => void;

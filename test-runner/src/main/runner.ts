@@ -21,6 +21,8 @@ export interface RunnerOptions {
   /** Path of `node`, or null when it was not found (every run then fails with a clear message). */
   nodePath: string | null;
   events: RunnerEvents;
+  /** Extra environment variables for one suite (e.g. TEST_DATABASE_URL), and a line to log about them. */
+  suiteEnv?: (id: SuiteId) => { env: Record<string, string>; note?: string };
   /** How often buffered log lines are sent to the window. */
   logIntervalMs?: number;
 }
@@ -92,7 +94,9 @@ export class Runner {
     const started = Date.now();
 
     this.options.events.status({ suite: id, status: 'running' });
+    const extra = this.options.suiteEnv?.(id) ?? { env: {} };
     this.log({ suite: id, stream: 'system', text: `$ node ${args.join(' ')}   (in ${cwd})` });
+    if (extra.note) this.log({ suite: id, stream: 'system', text: extra.note });
 
     if (!existsSync(join(cwd, 'node_modules'))) {
       const error = `${cwd}/node_modules is missing: run "npm install" there first.`;
@@ -103,7 +107,7 @@ export class Runner {
     return new Promise((resolve) => {
       const child = spawn(nodePath!, args, {
         cwd,
-        env: { ...process.env, FORCE_COLOR: '1', CI: '1' },
+        env: { ...process.env, ...extra.env, FORCE_COLOR: '1', CI: '1' },
         // Its own process group on POSIX, so Cancel can stop Jest/Vitest workers too.
         detached: process.platform !== 'win32',
         stdio: ['ignore', 'pipe', 'pipe'],

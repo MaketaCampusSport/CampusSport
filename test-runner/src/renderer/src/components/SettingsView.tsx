@@ -1,12 +1,14 @@
-import type { AppSettings } from '@shared/types';
+import type { AppSettings, DatabaseInfo } from '@shared/types';
+import { DatabaseSettings } from './DatabaseSettings';
 import { Switch } from './Switch';
 
 interface Props {
   settings: AppSettings;
+  database: DatabaseInfo | null;
   onChange(patch: Partial<AppSettings>): void;
 }
 
-export function SettingsView({ settings, onChange }: Props) {
+export function SettingsView({ settings, database, onChange }: Props) {
   return (
     <div className="settings">
       <div className="card">
@@ -38,6 +40,8 @@ export function SettingsView({ settings, onChange }: Props) {
           onChange={(on) => onChange({ showResultsOnFinish: on })}
         />
       </div>
+
+      <DatabaseSettings settings={settings} info={database} onChange={onChange} />
 
       <p className="muted">Settings are saved on this computer, next to the run history.</p>
     </div>

@@ -1,11 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { checkTestDatabaseUrl } from '@shared/database';
 import type { AppSettings } from '@shared/types';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
   showLogsOnStart: true,
   showResultsOnFinish: true,
+  testDatabaseUrl: '',
 };
 
 /** Keeps only known keys with values of the right type; anything else is dropped. */
@@ -16,6 +18,11 @@ export function sanitizeSettings(value: unknown): Partial<AppSettings> {
   if (v.theme === 'light' || v.theme === 'dark') out.theme = v.theme;
   if (typeof v.showLogsOnStart === 'boolean') out.showLogsOnStart = v.showLogsOnStart;
   if (typeof v.showResultsOnFinish === 'boolean') out.showResultsOnFinish = v.showResultsOnFinish;
+  // Empty means "follow the backend"; anything else must be a usable *_test PostgreSQL URL.
+  if (typeof v.testDatabaseUrl === 'string') {
+    const url = v.testDatabaseUrl.trim();
+    if (url === '' || checkTestDatabaseUrl(url) === null) out.testDatabaseUrl = url;
+  }
   return out;
 }
 

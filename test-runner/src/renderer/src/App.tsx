@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppSettings, RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import type { AppSettings, DatabaseInfo, RunSummary, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
 import { HistoryView } from './components/HistoryView';
 import { LogsView } from './components/LogsView';
 import { ResultsView } from './components/ResultsView';
@@ -9,7 +9,7 @@ import { LogStore } from './logStore';
 
 type Tab = 'results' | 'logs' | 'history' | 'settings';
 
-const DEFAULTS: AppSettings = { theme: 'light', showLogsOnStart: true, showResultsOnFinish: true };
+const DEFAULTS: AppSettings = { theme: 'light', showLogsOnStart: true, showResultsOnFinish: true, testDatabaseUrl: '' };
 const api = window.testRunner;
 
 export function App() {
@@ -24,6 +24,7 @@ export function App() {
   const [startError, setStartError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('results');
   const [settings, setSettings] = useState<AppSettings>(DEFAULTS);
+  const [database, setDatabase] = useState<DatabaseInfo | null>(null);
   // The run-finished listener is registered once; it reads the current settings through this ref.
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -37,6 +38,7 @@ export function App() {
     });
     void api.history().then(setHistory);
     void api.getSettings().then(setSettings);
+    void api.databaseInfo().then(setDatabase);
     const off = [
       api.onLog((lines) => {
         logs.current.append(lines);
@@ -55,6 +57,8 @@ export function App() {
   }, []);
 
   const start = useCallback(async () => {
+    // backend/.env may have changed since the app opened.
+    void api.databaseInfo().then(setDatabase);
     const ids = suites.filter((s) => selected.has(s.id)).map((s) => s.id);
     logs.current.clear();
     setLogVersion((v) => v + 1);
@@ -84,6 +88,7 @@ export function App() {
   const changeSettings = useCallback(async (patch: Partial<AppSettings>) => {
     setSettings((s) => ({ ...s, ...patch }));
     setSettings(await api.setSettings(patch));
+    if ('testDatabaseUrl' in patch) setDatabase(await api.databaseInfo());
   }, []);
 
   const clearHistory = useCallback(async () => {
@@ -105,6 +110,8 @@ export function App() {
         finishedAt={finishedAt}
         error={startError}
         theme={settings.theme}
+        database={database}
+        onOpenSettings={() => setTab('settings')}
         onToggleTheme={() => void changeSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
         onToggle={toggle}
         onStart={start}
@@ -129,7 +136,7 @@ export function App() {
           {tab === 'results' && <ResultsView suites={suites} results={results} running={running} />}
           {tab === 'logs' && <LogsView store={logs.current} version={logVersion} suites={suites} running={running} />}
           {tab === 'history' && <HistoryView suites={suites} history={history} onClear={clearHistory} />}
-          {tab === 'settings' && <SettingsView settings={settings} onChange={(patch) => void changeSettings(patch)} />}
+          {tab === 'settings' && <SettingsView settings={settings} database={database} onChange={(patch) => void changeSettings(patch)} />}
         </section>
       </main>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { AppSettings, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
+import { describeDatabase } from '@shared/database';
+import type { AppSettings, DatabaseInfo, SuiteId, SuiteInfo, SuiteResult, SuiteStatus } from '@shared/types';
 import { clock, duration, number } from '../format';
 import { useChartTheme } from '../theme';
 import { StatusBadge } from './StatusBadge';
@@ -14,6 +15,8 @@ interface Props {
   finishedAt: number | null;
   error: string | null;
   theme: AppSettings['theme'];
+  database: DatabaseInfo | null;
+  onOpenSettings(): void;
   onToggleTheme(): void;
   onToggle(id: SuiteId): void;
   onStart(): void;
@@ -68,7 +71,7 @@ export function Sidebar(p: Props) {
                   </span>
                 )}
               </div>
-              {s.needs && <p className="suite__needs">Needs {s.needs}.</p>}
+              {s.needs && <DatabaseNote info={p.database} onOpenSettings={p.onOpenSettings} />}
             </li>
           );
         })}
@@ -99,6 +102,21 @@ export function Sidebar(p: Props) {
 
       <p className="sidebar__foot">Suites run one after another; e2e and security share the test database.</p>
     </aside>
+  );
+}
+
+/** Which database the e2e suites will use, with a link to change it. */
+function DatabaseNote({ info, onOpenSettings }: { info: DatabaseInfo | null; onOpenSettings(): void }) {
+  const where = info ? (info.effective ? describeDatabase(info.effective) : 'Testcontainers (Docker)') : '…';
+  return (
+    <p className={`suite__needs${info?.error ? ' suite__needs--error' : ''}`}>
+      Uses PostgreSQL <strong>{where}</strong>
+      {info && (info.usingCustom ? ' (set in Settings)' : ' (from backend/.env)')}.{' '}
+      {info?.error && <span>{info.error} </span>}
+      <button type="button" className="link" onClick={onOpenSettings}>
+        Change
+      </button>
+    </p>
   );
 }
 

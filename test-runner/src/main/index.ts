@@ -1,6 +1,8 @@
 import { join, resolve } from 'node:path';
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
-import type { AppSettings, RunSummary } from '@shared/types';
+import { maskUrl } from '@shared/database';
+import type { AppSettings, RunSummary, SuiteId } from '@shared/types';
+import { databaseInfo, detectTestDatabase } from './database';
 import { HistoryStore } from './history';
 import { findNode } from './node-path';
 import { Runner } from './runner';
@@ -27,8 +29,21 @@ const send = (channel: string, payload: unknown) => {
   if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
 };
 
+const backendDir = join(repoRoot, 'backend');
+const DB_SUITES: readonly SuiteId[] = ['backend-e2e', 'backend-security'];
+
+/** The e2e suites get the database from Settings; empty leaves the choice to the backend (backend/.env). */
+function suiteEnv(id: SuiteId): { env: Record<string, string>; note?: string } {
+  if (!DB_SUITES.includes(id)) return { env: {} };
+  const custom = settings.get().testDatabaseUrl;
+  if (custom) return { env: { TEST_DATABASE_URL: custom }, note: `Test database (from Settings): ${maskUrl(custom)}` };
+  const info = databaseInfo(backendDir, '');
+  return { env: {}, note: `Test database (${info.backend.source}): ${info.effective ?? 'Testcontainers'}` };
+}
+
 const runner = new Runner({
   repoRoot,
+  suiteEnv,
   tmpDir: join(app.getPath('temp'), 'campussport-test-runner'),
   nodePath: findNode(),
   events: {
@@ -81,6 +96,8 @@ ipcMain.handle('run:cancel', () => runner.cancel());
 ipcMain.handle('history:list', () => history.list());
 ipcMain.handle('history:clear', () => history.clear());
 ipcMain.handle('settings:get', () => settings.get());
+ipcMain.handle('database:info', () => databaseInfo(backendDir, settings.get().testDatabaseUrl));
+ipcMain.handle('database:backend-url', () => detectTestDatabase(backendDir).url);
 ipcMain.handle('settings:set', (_event, patch: unknown) => {
   const next = settings.update(patch);
   applyTheme(next.theme);
