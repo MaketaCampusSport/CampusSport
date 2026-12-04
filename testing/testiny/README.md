@@ -2,7 +2,7 @@
 
 This folder connects CampusSport to [Testiny](https://www.testiny.io) in two ways:
 
-1. **Test cases** — `test-cases.csv` holds 76 cases for the nine test categories of the lab. You import it once, and again after it changes.
+1. **Test cases** — `test-cases.csv` holds 76 cases for the nine test categories of the lab, in English. `frontend-ro.csv` holds 40 of them that can be done in the browser, in Romanian, as click-by-click steps. You import each once, and again after it changes.
 2. **Automated results** — `npm run test:testiny` runs the automated suites and uploads their results as automation runs.
 
 ## The nine categories
@@ -50,6 +50,12 @@ Deleting the old folders instead of archiving them also works, but may remove th
 - Cases that need the worker (waiting-list offers, no-shows) say so: they need Redis and `npm run dev:all`. Times in the cases are facility time (Europe/Chisinau).
 
 To change the cases, edit the CSV in a spreadsheet and save it as CSV (UTF-8), then replace them as described above, or edit them directly in Testiny.
+
+### Frontend cases in Romanian
+
+`frontend-ro.csv` holds 40 cases for testers who work only in the browser, written in Romanian as click-by-click steps ("Deschide pagina …", "Apasă butonul „Intră”", "Completează câmpul „Email” cu …"). They are the cases of `test-cases.csv` that can be done in the web app; API calls, terminal commands, server and recovery steps are left out (browser developer tools are still used). Labels are quoted exactly as the app shows them in Romanian, so set the app language to Română before testing.
+
+Import it the same way as `test-cases.csv`, with the same mapping and settings. Its cases go into their own top-level folder `Frontend (RO)` (Funcțional, Securitate, Utilizabilitate, Compatibilitate), so they never collide with the English cases.
 
 ## 2. Run the manual categories
 
