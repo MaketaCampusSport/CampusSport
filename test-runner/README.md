@@ -1,0 +1,36 @@
+# CampusSport test runner
+
+A desktop app (Electron + React) that runs the repository's test suites, shows their output live and draws the results.
+
+- **Suites:** backend unit (Jest), frontend unit (Vitest), backend e2e and backend security (Jest, they need PostgreSQL with a `*_test` database, see `CLAUDE.md`).
+- **Results tab:** totals, a pass/fail bar per suite, the failing tests with their messages, and the 15 slowest test files. A suite filter at the top scopes all of it.
+- **Logs tab:** the live output with its colours, filters by suite, text search, stderr only, copy. It keeps the last 20,000 lines.
+- **History tab:** pass rate and duration per run, one line per suite, and a table of past runs with the git commit. The history lives in the app's user-data folder (`history.json`, last 100 runs).
+
+## Use
+
+```bash
+npm --prefix test-runner install   # once; downloads Electron (about 100 MB)
+npm run test:app                   # from the repository root
+```
+
+`backend/` and `frontend/` need their own `node_modules` (`npm run install:all`). The app runs the suites with the `node` on your PATH (Node 24+), not with Electron's own runtime. When it is opened from a launcher with a short PATH, it asks the login shell where `node` is.
+
+## How it works
+
+- `src/main/suites.ts`: the four suites and their commands. They mirror `scripts/testiny.mjs`, but write a Jest/Vitest JSON report to a temporary file instead of JUnit. Keep the two in step.
+- `src/main/runner.ts`: runs the selected suites one after another (e2e and security reset the same test schema), streams stdout and stderr to the window in 50 ms batches, then reads the report. A suite that wrote no report (a crash, the database is down) is marked **error** with its exit code and last output. Cancel stops the whole process group, workers included (`taskkill /T` on Windows).
+- `src/main/results.ts`: turns the report into counts, files and failures. Jest and Vitest share the `testResults[].assertionResults[]` shape. A file that failed to load counts as one failure.
+- `src/main/history.ts`: the run history file.
+- `src/preload/index.ts`: the only bridge to the window (`window.testRunner`). The window can send only suite ids from the fixed list, never a command. It runs with `contextIsolation`, `sandbox` and a `default-src 'self'` CSP.
+- `src/renderer/`: the React UI. Charts use Recharts with the dataviz palette (one fixed colour per suite, separate light and dark steps that follow the system theme).
+
+## Commands (in `test-runner/`)
+
+```bash
+npm run dev         # the app with hot reload
+npm run build       # bundle into out/
+npm start           # run the built bundle
+npm run typecheck
+npm test            # Vitest: report parsing, history, suites, runner (with fake Jest/Vitest scripts)
+```

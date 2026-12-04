@@ -500,6 +500,7 @@ function gitInfo(cwd) {
 	};
 }
 // src/main/index.ts
+if (process.env.TEST_RUNNER_USER_DATA) electron.app.setPath("userData", process.env.TEST_RUNNER_USER_DATA);
 /** The repository root: test-runner/ sits next to backend/ and frontend/. */
 var repoRoot = (0, node_path.resolve)(electron.app.getAppPath(), "..");
 var history = new HistoryStore((0, node_path.join)(electron.app.getPath("userData"), "history.json"));

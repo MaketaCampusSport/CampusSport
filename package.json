@@ -19,7 +19,8 @@
     "test:report": "node scripts/testiny.mjs report",
     "testiny:upload": "node scripts/testiny.mjs upload",
     "test:testiny": "node scripts/testiny.mjs all",
-    "test:zap": "node scripts/zap-scan.mjs"
+    "test:zap": "node scripts/zap-scan.mjs",
+    "test:app": "npm --prefix test-runner run dev"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

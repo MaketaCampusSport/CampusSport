@@ -6,6 +6,9 @@ import { findNode } from './node-path';
 import { Runner } from './runner';
 import { isSuiteId, SUITES } from './suites';
 
+// A separate data folder (history) for scripted checks of the app itself.
+if (process.env.TEST_RUNNER_USER_DATA) app.setPath('userData', process.env.TEST_RUNNER_USER_DATA);
+
 /** The repository root: test-runner/ sits next to backend/ and frontend/. */
 const repoRoot = resolve(app.getAppPath(), '..');
 const history = new HistoryStore(join(app.getPath('userData'), 'history.json'));
