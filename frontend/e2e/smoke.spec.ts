@@ -1,23 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-// The demo accounts of the mock server (src/mocks/session.ts); they all share MOCK_PASSWORD.
-const PASSWORD = 'parola123';
-const STUDENT = 'andrei.popescu@student.univ.example';
-const ADMIN = 'maria.ionescu@univ.example';
-
-async function signIn(page: Page, path: string, email: string, password = PASSWORD) {
-  await page.goto(path);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Parolă').fill(password);
-  await page.getByRole('button', { name: 'Intră', exact: true }).click();
-}
-
-/** Uncaught page errors fail the test: a browser that cannot run the bundle shows up here. */
-function trackErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  return errors;
-}
+import { expect, test } from '@playwright/test';
+import { ADMIN, signIn, STUDENT, trackErrors } from './helpers';
 
 test.describe('member app', () => {
   test('student signs in and reaches every main page', async ({ page }) => {
