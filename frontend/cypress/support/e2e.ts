@@ -1,7 +1,6 @@
 // Loaded before every spec. Custom commands shared by the specs live here.
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
       /** Opens a sign-in page in Romanian and signs in with email and password. */

@@ -13,3 +13,8 @@ Thumbs.db
 # Build
 /dist
 *.tsbuildinfo
+
+# Cypress: capturi, înregistrări și descărcări din rulări
+/cypress/screenshots
+/cypress/videos
+/cypress/downloads

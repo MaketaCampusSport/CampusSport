@@ -126,6 +126,8 @@ Deschide **<http://localhost:5173>**. Utilizatorii ajung în aplicația mobilă 
 npm run typecheck     # tipurile TypeScript
 npm test              # Vitest + MSW
 npm run test:browsers # Playwright: Chromium, Firefox, WebKit și două profiluri de telefon, pe serverul simulat
+npm run test:cypress  # Cypress: testele de UI din cypress/e2e, fără fereastră, pe serverul simulat (portul 5175)
+npm run cy:open       # Cypress cu fereastră: alegi browserul și testul și îl urmărești pas cu pas
 npm run build         # build de producție (fără mock-uri)
 npm run build:demo    # build static cu serverul simulat inclus
 npm run api:generate  # regenerează src/api/generated din assets/livrabil05/openapi.yaml
@@ -134,6 +136,8 @@ npm run api:generate  # regenerează src/api/generated din assets/livrabil05/ope
 Testele acoperă validările, maparea tipurilor din contract, exportul CSV, paritatea traducerilor RO/EN (inclusiv `member.*.json`), tema, contractul API pe serverul simulat (rutele adminului, autentificarea, blocarea de urgență, check-in), fluxul de rezervare al studentului (rezervă → listă → 409 → anulare → cotă restituită), orele în fusul bazei peste schimbarea de oră și accesibilitatea structurală (axe).
 
 Testele Playwright sunt în `e2e/`: `smoke.spec.ts` (autentificare, navigare, acces) și `booking.spec.ts`, testul end-to-end în care studentul rezervă un interval, primește biletul cu cod QR și anulează rezervarea. Doar acesta: `npm run test:browsers -- booking`.
+
+Testele Cypress sunt în `cypress/e2e/`: `booking.cy.ts` verifică formularul de autentificare (butonul inactiv până sunt completate câmpurile, mesajul la parolă greșită) și fluxul de rezervare al studentului (interval → confirmare → bilet QR → anulare). Ambele comenzi pornesc singure serverul simulat pe portul 5175, deci nu se încurcă cu `npm run dev`. La un test picat, captura rămâne în `cypress/screenshots/`.
 
 Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încărcarea rezultatelor automate sunt descrise în `testing/testiny/README.md`.
 
