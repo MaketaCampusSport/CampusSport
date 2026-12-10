@@ -810,6 +810,30 @@
 3. The app still shows facility time; the times do not shift.
 4. The calendar converts the event correctly to its own time zone.
 5. Each difference is recorded as a finding."
+"Functional > End-to-end (automated)","Automated end-to-end: student books a slot and cancels it (Playwright)","High","Functional","**Description:** Automated end-to-end test of the main member flow (FR-09 to FR-13), written with Playwright in frontend/e2e/booking.spec.ts. A browser signs in as a student, books a free slot for tomorrow, gets the QR ticket, finds the booking in the list and cancels it, on five browser profiles (Chromium, Firefox, WebKit, Pixel 7, iPhone 14). Nobody clicks by hand: the steps below are what the script does and checks.
+
+**Preconditions:**
+- Node.js 24 and the project installed (`npm install` in the project root).
+- Playwright browsers installed: `npm --prefix frontend exec -- playwright install chromium firefox webkit`.
+- Port 5173 is free, or already serves `npm run dev:mock`. Playwright starts the web app with the mock server (MSW) by itself; no backend or database is needed.
+
+**Test data:**
+- Mock student `andrei.popescu@student.univ.example`, password `parola123`.
+- Command `npm --prefix frontend run test:browsers -- booking`; the results also go to Testiny with the source `browser-compat` (`npm run test:testiny`).","1. Run `npm --prefix frontend run test:browsers -- booking` from the project root.
+2. The script opens /login and signs in as the mock student.
+3. The script opens Search, picks tomorrow and clicks the first slot marked “Liber”, then “Continuă”.
+4. The script clicks “Confirmă rezervarea” on the confirmation page.
+5. The script reads the booking code from the QR ticket and clicks “Gata”.
+6. The script clicks “Anulează” on that booking and confirms with “Da, anulează”.
+7. The script opens the “Istoric” tab.
+8. Read the summary printed by Playwright.","1. Playwright starts the mock web app and runs the test “student books a slot and cancels it” on 5 browser profiles.
+2. The home page /user opens.
+3. The slot becomes “Selectat ✓” and the confirmation page /user/book/… opens with the heading “Confirmă”.
+4. The ticket page shows “GATA!” and a QR code labelled with the booking code.
+5. The Bookings page lists the booking with that code under “Viitoare”, with the status “Activă”.
+6. The message “Rezervare anulată. Intrarea a fost restituită.” appears and the booking leaves the “Viitoare” list.
+7. The booking with that code is listed with the status “Anulată”; no uncaught page error was recorded.
+8. “5 passed”; the exit code is 0. A failed profile keeps its trace in frontend/test-results/."
 "Performance","Main page load with 100 simultaneous users","Medium","Performance","**Description:** Covers NFR-01 for the web app: with 100 virtual users loading the main page and the sign-in page for 30 seconds, 95% of requests must finish under 2 seconds, under 1% may fail and over 99% of checks must pass. The k6 script backend/k6/page-load.js encodes these thresholds.
 
 **Preconditions:**

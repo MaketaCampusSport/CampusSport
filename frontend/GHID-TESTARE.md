@@ -133,6 +133,8 @@ npm run api:generate  # regenerează src/api/generated din assets/livrabil05/ope
 
 Testele acoperă validările, maparea tipurilor din contract, exportul CSV, paritatea traducerilor RO/EN (inclusiv `member.*.json`), tema, contractul API pe serverul simulat (rutele adminului, autentificarea, blocarea de urgență, check-in), fluxul de rezervare al studentului (rezervă → listă → 409 → anulare → cotă restituită), orele în fusul bazei peste schimbarea de oră și accesibilitatea structurală (axe).
 
+Testele Playwright sunt în `e2e/`: `smoke.spec.ts` (autentificare, navigare, acces) și `booking.spec.ts`, testul end-to-end în care studentul rezervă un interval, primește biletul cu cod QR și anulează rezervarea. Doar acesta: `npm run test:browsers -- booking`.
+
 Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încărcarea rezultatelor automate sunt descrise în `testing/testiny/README.md`.
 
 ## 8. Configurare

@@ -2,19 +2,19 @@
 
 This folder connects CampusSport to [Testiny](https://www.testiny.io) in two ways:
 
-1. **Test cases** — `test-cases.csv` holds 76 cases for the nine test categories of the lab, in English. `frontend-ro.csv` holds 40 of them that can be done in the browser, in Romanian, as click-by-click steps. You import each once, and again after it changes.
+1. **Test cases** — `test-cases.csv` holds 77 cases for the nine test categories of the lab, in English. `frontend-ro.csv` holds 40 of them that can be done in the browser, in Romanian, as click-by-click steps. You import each once, and again after it changes.
 2. **Automated results** — `npm run test:testiny` runs the automated suites and uploads their results as automation runs.
 
 ## The nine categories
 
 | Lab category | Folder in Testiny (from the CSV) | Cases | Automated source in Testiny | Where the automated tests live |
 |---|---|---|---|---|
-| Functional | `Functional` > Positive, Negative, Boundary values, Requirements-based, Exploratory | 36 | `backend-unit`, `backend-e2e`, `frontend-unit` | `backend/src/**/*.spec.ts`, `backend/test/app.e2e-spec.ts`, `frontend/src/**/*.test.ts(x)` |
+| Functional | `Functional` > Positive, Negative, Boundary values, Requirements-based, Exploratory, End-to-end (automated) | 37 | `backend-unit`, `backend-e2e`, `frontend-unit`; the end-to-end case runs in `browser-compat` | `backend/src/**/*.spec.ts`, `backend/test/app.e2e-spec.ts`, `frontend/src/**/*.test.ts(x)`, `frontend/e2e/booking.spec.ts` |
 | Performance | `Performance` | 4 | `performance-k6` | `backend/k6/*.js` |
 | Security | `Security` | 8 | `backend-security` | `backend/test/security.e2e-spec.ts` |
 | Penetration | `Penetration` | 5 | manual (OWASP ZAP, Burp); the automated scan case runs with `npm run test:zap` | `testing/zap/` |
 | Usability | `Usability` | 5 | manual (with participants) | `frontend/src/test/a11y.test.tsx` covers part of accessibility |
-| Platform compatibility | `Compatibility` | 5 | `browser-compat` | `frontend/e2e/smoke.spec.ts` on Chromium, Firefox, WebKit, Pixel 7, iPhone 14 |
+| Platform compatibility | `Compatibility` | 5 | `browser-compat` | `frontend/e2e/smoke.spec.ts` and `booking.spec.ts` on Chromium, Firefox, WebKit, Pixel 7, iPhone 14 |
 | Regression | `Regression` | 4 | all sources: rerun and compare two runs | — |
 | User acceptance (UAT) | `User acceptance (UAT)` | 4 | manual | — |
 | Disaster recovery (DR) | `Disaster recovery (DR)` | 5 | manual (on a test server) | `ansible/roles/backups` |
@@ -37,7 +37,7 @@ If the preview shows the steps as one block of text, the delimiter was not detec
 **Importing again does not update cases.** With **Detect Existing By** `folder & title`, Testiny skips every case that already exists with the same folder and title ("No new test cases found"). To replace the cases with a new version of the CSV:
 
 1. In **Test cases**, create a folder such as `Archive <date>` and drag the nine top-level folders into it. Existing test runs keep their results, because they stay linked to the archived cases.
-2. Import the CSV as above. The preview should now show 76 new test cases.
+2. Import the CSV as above. The preview should now show 77 new test cases.
 3. After checking the new cases, delete the archive folder, or keep it for the old run history.
 
 Deleting the old folders instead of archiving them also works, but may remove those cases from earlier test runs. Do not set **Detect Existing By** to `off` while the old cases are still there: every case would be imported a second time.
@@ -124,7 +124,7 @@ npm run testiny:upload
 | `backend-e2e` | whole API on a real database | PostgreSQL: `backend/.env` or `TEST_DATABASE_URL` (a database ending in `_test`) |
 | `backend-security` | SQL injection, XSS, tokens, roles, cookies, rate limiting | same as `backend-e2e` |
 | `frontend-unit` | Vitest + MSW | nothing |
-| `browser-compat` | Playwright smoke tests on 5 browser profiles, against the mock server | Playwright browsers installed, port 5173 free or already serving `npm run dev:mock` |
+| `browser-compat` | Playwright smoke tests and the end-to-end booking test on 5 browser profiles, against the mock server | Playwright browsers installed, port 5173 free or already serving `npm run dev:mock` |
 | `performance-k6` | 3 load tests; one test per threshold | see below; not part of the default run |
 
 ### Performance tests
