@@ -1,7 +1,9 @@
 // Automated UI test of the member app: sign-in form, then the whole booking flow
 // (FR-09 to FR-13). The mock server keeps its data in the page's memory, so a test
 // never reloads the page after signing in.
-const STUDENT = 'andrei.popescu@student.univ.example';
+import { STUDENT as STUDENT_USER } from '../support/users';
+
+const STUDENT = STUDENT_USER.email;
 
 describe('sign-in page', () => {
   beforeEach(() => {

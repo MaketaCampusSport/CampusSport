@@ -137,7 +137,17 @@ Testele acoperă validările, maparea tipurilor din contract, exportul CSV, pari
 
 Testele Playwright sunt în `e2e/`: `smoke.spec.ts` (autentificare, navigare, acces) și `booking.spec.ts`, testul end-to-end în care studentul rezervă un interval, primește biletul cu cod QR și anulează rezervarea. Doar acesta: `npm run test:browsers -- booking`.
 
-Testele Cypress sunt în `cypress/e2e/`: `booking.cy.ts` verifică formularul de autentificare (butonul inactiv până sunt completate câmpurile, mesajul la parolă greșită) și fluxul de rezervare al studentului (interval → confirmare → bilet QR → anulare). Ambele comenzi pornesc singure serverul simulat pe portul 5175, deci nu se încurcă cu `npm run dev`. La un test picat, captura rămâne în `cypress/screenshots/`.
+Testele Cypress sunt în `cypress/e2e/` (17 teste), pe serverul simulat:
+
+- `booking.cy.ts`: formularul de autentificare (butonul inactiv până sunt completate câmpurile, mesajul la parolă greșită) și fluxul de rezervare al studentului (interval → confirmare → bilet QR → anulare);
+- `register.cy.ts`: contul nou (validarea câmpurilor, email deja folosit, cont de student creat cu cota întreagă);
+- `profile.cy.ts`: limba (păstrată după reîncărcare), tema, preferințele de notificare, deconectarea;
+- `waitlist.cy.ts`: intrarea pe lista de așteptare pentru un interval ocupat și renunțarea;
+- `admin.cy.ts`: studentul fără drepturi la `/admin/login`, crearea, căutarea și ștergerea unui utilizator, salvarea unei reguli, codul QR invalid la check-in, blocarea de urgență și deblocarea.
+
+Ambele comenzi pornesc singure serverul simulat pe portul 5175, deci nu se încurcă cu `npm run dev`. Datele simulate se resetează la fiecare încărcare de pagină, așa că testele se mișcă după autentificare doar prin linkurile aplicației, iar cele de admin folosesc o fereastră de 1280×900. Comenzile comune (`cy.signIn`, `cy.field`) sunt în `cypress/support/e2e.ts`. La un test picat, captura rămâne în `cypress/screenshots/`. Un singur spec, fără fereastră: `npx start-server-and-test cy:server http://127.0.0.1:5175/login "cypress run --spec cypress/e2e/admin.cy.ts"`.
+
+Problemă cunoscută, găsită de testul de blocare: după „Deblochează” din bannerul de pe panou, mesajul „… a fost deblocată” nu apare, fiindcă bannerul dispare înainte ca mesajul să fie afișat (`dashboard/EmergencyBanner.tsx`). Deblocarea în sine funcționează; testul verifică doar că bannerul dispare.
 
 Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încărcarea rezultatelor automate sunt descrise în `testing/testiny/README.md`.
 
