@@ -132,10 +132,12 @@ describe('Check-in la intrare (FR-15)', () => {
 
   it('logica de check-in a mock-ului respectă fereastra și tokenul', () => {
     const b = db.bookings.find((x) => x.status === 'active')!;
+    // Datele simulate marchează check-in-ul la rezervările deja începute, deci rezultatul
+    // ar depinde de ora rulării: pornim mereu de la o rezervare fără check-in.
+    b.checked_in_at = null;
     expect(staffCheckIn(b.id, 'gresit')).toMatchObject({ ok: false, code: 'QR_INVALID' });
     const start = new Date(b.start);
     expect(staffCheckIn(b.id, b.qr_token, new Date(start.getTime() - 3 * 3600_000))).toMatchObject({ ok: false, code: 'CHECKIN_WINDOW_CLOSED' });
-    b.checked_in_at = null;
     expect(staffCheckIn(b.id, b.qr_token, start)).toMatchObject({ ok: true, result: { booking_id: b.id, holder_name: b.holder_name } });
     expect(staffCheckIn(b.id, b.qr_token, start)).toMatchObject({ ok: false, code: 'ALREADY_CHECKED_IN' });
   });
