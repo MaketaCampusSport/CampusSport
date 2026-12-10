@@ -13,6 +13,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browsers": "playwright test",
+    "cy:server": "vite --mode mock --port 5175 --strictPort",
+    "cy:open": "start-server-and-test cy:server http://127.0.0.1:5175/login \"cypress open --e2e\"",
+    "test:cypress": "start-server-and-test cy:server http://127.0.0.1:5175/login \"cypress run\"",
     "api:generate": "openapi-ts"
   },
   "engines": {
@@ -54,9 +57,11 @@
     "@vitejs/plugin-react": "^6.3.0",
     "autoprefixer": "^10.6.2",
     "axe-core": "^4.14.1",
+    "cypress": "^16.5.1",
     "jsdom": "^26.1.0",
     "msw": "^2.15.0",
     "postcss": "^8.5.33",
+    "start-server-and-test": "^3.0.13",
     "tailwindcss": "^3.4.17",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
