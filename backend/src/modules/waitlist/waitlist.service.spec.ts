@@ -105,6 +105,14 @@ describe('WaitlistService.join, validation (FR-13, FR-30)', () => {
     });
   });
 
+  it('a group (the pool) cannot be subscribed to as a whole: the user must choose a lane', async () => {
+    const { waitlist } = setup({ handlers: [[/FROM resources WHERE parent_id/, () => [{ '?column?': 1 }]]] });
+    await expect(waitlist.join(student, slotDto, NOW)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      body: { details: { fields: { resource_id: [expect.stringContaining('choose one of its lanes')] } } },
+    });
+  });
+
   it('an inactive or unknown resource is NOT_FOUND', async () => {
     await expect(
       setup({ resource: { ...COURT, active: false } as Resource }).waitlist.join(student, slotDto, NOW),

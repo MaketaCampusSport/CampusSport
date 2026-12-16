@@ -71,6 +71,12 @@ export class WaitlistService {
       const end = new Date(dto.end);
       const resource = await this.dataSource.getRepository(Resource).findOneBy({ id: dto.resource_id });
       if (!resource || !resource.active) throw new AppException('NOT_FOUND');
+      const isGroup: unknown[] = await this.dataSource.query(
+        `SELECT 1 FROM resources WHERE parent_id = $1 LIMIT 1`,
+        [resource.id],
+      );
+      if (isGroup.length)
+        throw invalid({ resource_id: ['this resource is a group: choose one of its lanes'] });
       const lookup = findSlot(resource.openingHours, resource.slotMinutes, start, this.zone);
       if ('error' in lookup || lookup.slot.end.getTime() !== end.getTime())
         throw invalid({ start: ['not a slot of this resource'] });
