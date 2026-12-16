@@ -23,6 +23,14 @@ function validationError(fields: Record<string, string[]>): AppException {
 }
 
 /** SDD module "Catalog": sports, resources, equipment, opening hours (FR-04, FR-06 – FR-08, FR-39). */
+/** Every pool gets this many lanes when it is created (v1.0 decision). */
+export const POOL_LANES = 4;
+
+/** A resource whose type is a swimming pool ("bazin", case and spaces ignored). */
+export function isPoolType(type: string | null | undefined): boolean {
+  return (type ?? '').trim().toLowerCase() === 'bazin';
+}
+
 @Injectable()
 export class CatalogService {
   constructor(
@@ -152,25 +160,56 @@ export class CatalogService {
     return this.dataSource.transaction(async (em) => {
       const sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
       await this.checkLane(em, null, dto.parent_id ?? null, dto.lane_number ?? null);
+      // A new pool is a group: its sports go to the lanes created with it, the pool itself is not bookable.
+      const pool = isPoolType(dto.type) && !dto.parent_id;
       const repo = em.getRepository(Resource);
+      const common = {
+        location: dto.location,
+        photoUrl: dto.photo_url ?? null,
+        openingHours: dto.opening_hours as WeeklyHours,
+        slotMinutes: dto.slot_minutes ?? rules.default_slot_minutes,
+        externalAccess,
+        externalAccessWindows: (dto.external_access_windows as WeeklyHours | null | undefined) ?? null,
+        active: dto.active ?? true,
+      };
       const saved = await repo.save(
         repo.create({
+          ...common,
           name: dto.name,
           type: dto.type,
-          location: dto.location,
-          photoUrl: dto.photo_url ?? null,
           capacity: dto.capacity,
           equipment: dto.equipment ?? [],
-          openingHours: dto.opening_hours as WeeklyHours,
-          slotMinutes: dto.slot_minutes ?? rules.default_slot_minutes,
-          externalAccess,
-          externalAccessWindows: (dto.external_access_windows as WeeklyHours | null | undefined) ?? null,
-          active: dto.active ?? true,
           parentId: dto.parent_id ?? null,
           laneNumber: dto.lane_number ?? null,
-          sports,
+          sports: pool ? [] : sports,
         }),
       );
+      if (pool) {
+        for (let n = 1; n <= POOL_LANES; n++) {
+          const lane = await repo.save(
+            repo.create({
+              ...common,
+              name: `${dto.name} · Culoar ${n}`,
+              type: 'culoar',
+              capacity: Math.max(1, Math.ceil(dto.capacity / POOL_LANES)),
+              equipment: ['culoar'],
+              parentId: saved.id,
+              laneNumber: n,
+              sports,
+            }),
+          );
+          await this.audit.record(
+            {
+              actorId: actor.id,
+              action: 'resource.create',
+              entity: 'resource',
+              entityId: lane.id,
+              after: { ...toResourceResponse(lane) },
+            },
+            em,
+          );
+        }
+      }
       const after = toResourceResponse(saved);
       await this.audit.record(
         {

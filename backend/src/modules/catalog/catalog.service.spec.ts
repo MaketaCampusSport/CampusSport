@@ -301,6 +301,37 @@ describe('CatalogService pool lanes', () => {
     expect(result).toMatchObject({ parent_id: POOL_ID, lane_number: 2 });
   });
 
+  it('creating a pool also creates its 4 lanes, which take the sports; the pool keeps none', async () => {
+    const { service, resources } = setup();
+    const pool = await service.createResource(admin, {
+      ...createDto,
+      type: ' Bazin ',
+      capacity: 24,
+    } as never);
+    const created = resources.create.mock.calls.map((c) => c[0]);
+    expect(created).toHaveLength(5);
+    expect(created[0]).toMatchObject({ type: ' Bazin ', parentId: null, sports: [] });
+    expect(created.slice(1)).toEqual(
+      [1, 2, 3, 4].map((n) =>
+        expect.objectContaining({
+          name: `${createDto.name} · Culoar ${n}`,
+          type: 'culoar',
+          capacity: 6,
+          equipment: ['culoar'],
+          parentId: pool.id,
+          laneNumber: n,
+          sports: [BASKETBALL],
+        }),
+      ),
+    );
+  });
+
+  it('other resource types get no lanes', async () => {
+    const { service, resources } = setup();
+    await service.createResource(admin, createDto as never);
+    expect(resources.create).toHaveBeenCalledTimes(1);
+  });
+
   it('a normal resource has no group and no lane number', async () => {
     const { service } = setup();
     expect(await service.createResource(admin, createDto as never)).toMatchObject({
