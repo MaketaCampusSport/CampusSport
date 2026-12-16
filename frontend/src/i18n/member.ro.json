@@ -171,9 +171,40 @@
       "accepted": "Locul este al tău! Rezervarea a fost creată.",
       "status": {
         "waiting": "În așteptare",
-        "offered": "Loc oferit",
-        "accepted": "Acceptat",
-        "expired": "Expirat"
+        "offered": "Ofertă activă",
+        "accepted": "Loc obținut",
+        "expired": "Expirată"
+      },
+      "pageTitle": "Lista de așteptare",
+      "tagline": "Te anunțăm noi",
+      "active": "Active",
+      "history": "Istoric",
+      "anyResource": "Orice teren disponibil",
+      "anyTime": "Orice oră",
+      "expiresIn": "Expiră în {{time}}",
+      "everyoneAtOnce": "Toți simultan",
+      "waitingNote": "Te anunțăm când se eliberează",
+      "confirmSpot": "Confirmă locul",
+      "wantSpot": "Vreau locul",
+      "noThanks": "Nu, mulțumesc",
+      "rule": "Primul care confirmă primește locul. Fiecare ofertă e valabilă 10 minute, apoi trece la următorul din listă.",
+      "emptyActive": "Nu ești pe nicio listă de așteptare",
+      "emptyHistory": "Încă nu ai istoric",
+      "link_one": "Lista de așteptare · {{count}} activă",
+      "link_few": "Lista de așteptare · {{count}} active",
+      "link_other": "Lista de așteptare · {{count}} active",
+      "offersLink_one": "Ai o ofertă de loc eliberat",
+      "offersLink_few": "Ai {{count}} oferte de loc eliberat",
+      "offersLink_other": "Ai {{count}} de oferte de loc eliberat",
+      "yours": {
+        "title": "Locul e al tău!",
+        "checkIn": "Check-in între {{window}}",
+        "toBookings": "Vezi rezervările mele"
+      },
+      "taken": {
+        "title": "Locul a fost luat",
+        "body": "Altcineva a confirmat primul. Rămâi pe listă și te anunțăm la următorul loc liber.",
+        "stay": "Rămân pe listă"
       }
     },
     "profile": {

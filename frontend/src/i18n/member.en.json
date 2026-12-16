@@ -169,9 +169,38 @@
       "accepted": "The slot is yours! The booking was created.",
       "status": {
         "waiting": "Waiting",
-        "offered": "Slot offered",
-        "accepted": "Accepted",
+        "offered": "Offer active",
+        "accepted": "Spot taken",
         "expired": "Expired"
+      },
+      "pageTitle": "Waitlist",
+      "tagline": "We will let you know",
+      "active": "Active",
+      "history": "History",
+      "anyResource": "Any available court",
+      "anyTime": "Any time",
+      "expiresIn": "Expires in {{time}}",
+      "everyoneAtOnce": "Everyone at once",
+      "waitingNote": "We will tell you when a spot frees up",
+      "confirmSpot": "Confirm the spot",
+      "wantSpot": "I want the spot",
+      "noThanks": "No, thanks",
+      "rule": "The first to confirm gets the spot. Each offer is valid for 10 minutes, then it goes to the next person.",
+      "emptyActive": "You are not on any waitlist",
+      "emptyHistory": "No history yet",
+      "link_one": "Waitlist · {{count}} active",
+      "link_other": "Waitlist · {{count}} active",
+      "offersLink_one": "You have a freed spot offer",
+      "offersLink_other": "You have {{count}} freed spot offers",
+      "yours": {
+        "title": "The spot is yours!",
+        "checkIn": "Check-in between {{window}}",
+        "toBookings": "See my bookings"
+      },
+      "taken": {
+        "title": "The spot was taken",
+        "body": "Someone else confirmed first. Stay on the list and we will tell you about the next free spot.",
+        "stay": "Stay on the list"
       }
     },
     "profile": {

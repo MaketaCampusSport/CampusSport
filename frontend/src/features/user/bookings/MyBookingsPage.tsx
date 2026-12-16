@@ -1,9 +1,8 @@
 import { QrCode, ScanLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Booking, WaitlistEntry } from '@/api/generated';
+import type { Booking } from '@/api/generated';
 import { ApiError } from '@/api/http';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
@@ -16,9 +15,7 @@ import { bookingCode, fmtDayLong, fmtTime, fmtTimeRange, isUpcoming, langOf } fr
 import { ScreenHeader } from '../MemberLayout';
 import { useBookingSports } from './sports';
 import {
-  useAcceptOffer,
   useCancelBooking,
-  useLeaveWaitlist,
   useMyBookings,
   useMyWaitlist,
 } from '../queries';
@@ -167,71 +164,26 @@ function BookingList({ scope }: { scope: 'upcoming' | 'history' }) {
   );
 }
 
-function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
-  const { t, i18n } = useTranslation();
-  const lang = langOf(i18n.language);
-  const leave = useLeaveWaitlist();
-  const accept = useAcceptOffer();
-  const slot = entry.offered_slot ?? (entry.start && entry.end ? { start: entry.start, end: entry.end } : null);
-
-  return (
-    <li>
-      <Card className="border border-line/60 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-bold capitalize text-ink">{fmtDayLong(slot?.start ?? `${entry.day}T10:00:00Z`, lang)}</p>
-            <p className="mt-0.5 text-xs text-muted">{slot ? fmtTimeRange(slot.start, slot.end) : t('user.waitlist.anySlot')}</p>
-          </div>
-          <Badge tone={entry.status === 'offered' ? 'warn' : 'neutral'}>{t(`user.waitlist.status.${entry.status}`)}</Badge>
-        </div>
-        {entry.status === 'offered' && entry.offer_expires_at && (
-          <p className="mt-2 text-xs font-semibold text-warn-ink">
-            {t('user.waitlist.offerExpires', { time: fmtTime(entry.offer_expires_at) })}
-          </p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2">
-          {entry.status === 'offered' && (
-            <Button
-              size="sm"
-              variant="accent"
-              loading={accept.isPending}
-              onClick={() => accept.mutate(entry.id, { onSuccess: () => toast.success(t('user.waitlist.accepted')) })}
-            >
-              {t('user.waitlist.accept')}
-            </Button>
-          )}
-          {(entry.status === 'waiting' || entry.status === 'offered') && (
-            <Button size="sm" variant="ghost" loading={leave.isPending} onClick={() => leave.mutate(entry.id)}>
-              {t('user.waitlist.leave')}
-            </Button>
-          )}
-        </div>
-        {(accept.isError || leave.isError) && (
-          <p role="alert" className="mt-2 text-xs font-semibold text-danger-ink">
-            {errorMessage(accept.error ?? leave.error, t('errors.generic'))}
-          </p>
-        )}
-      </Card>
-    </li>
-  );
-}
-
-function WaitlistSection() {
+/** Lista de așteptare are ecranul ei (Figma); aici doar un link, când există înscrieri active. */
+function WaitlistLink() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const waitlist = useMyWaitlist();
   const entries = (waitlist.data ?? []).filter((e) => e.status === 'waiting' || e.status === 'offered');
-  if (!waitlist.isSuccess || entries.length === 0) return null;
+  if (entries.length === 0) return null;
+  const offers = entries.filter((e) => e.status === 'offered').length;
   return (
-    <section aria-labelledby="waitlist-title" className="mb-5">
-      <h2 id="waitlist-title" className="mb-2 text-xs font-extrabold uppercase tracking-wider text-muted">
-        {t('user.waitlist.title')}
-      </h2>
-      <ul className="space-y-3">
-        {entries.map((e) => (
-          <WaitlistRow key={e.id} entry={e} />
-        ))}
-      </ul>
-    </section>
+    <button
+      type="button"
+      onClick={() => navigate('/user/waitlist')}
+      className={cn(
+        'mb-4 flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-bold',
+        offers ? 'bg-brand text-white' : 'bg-surface text-ink shadow-card',
+      )}
+    >
+      <span>{offers ? t('user.waitlist.offersLink', { count: offers }) : t('user.waitlist.link', { count: entries.length })}</span>
+      <span aria-hidden>→</span>
+    </button>
   );
 }
 
@@ -248,7 +200,7 @@ export default function MyBookingsPage() {
     <div className="flex-1 pb-6">
       <ScreenHeader title={t('user.bookings.title')} />
       <div className="px-4 pt-4">
-        <WaitlistSection />
+        <WaitlistLink />
         <Tabs defaultValue="upcoming">
           <TabsList className="mb-4 w-full rounded-full bg-subtle p-1.5 shadow-none">
             <TabsTrigger value="upcoming" className={TAB}>
