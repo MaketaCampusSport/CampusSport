@@ -69,11 +69,14 @@ function setup(
     quota?: { used: number; refunded: number };
     active?: number;
     row?: BookingRow | null;
+    /** The resource is a group (a pool) that has lanes. */
+    groupLanes?: boolean;
   } = {},
 ) {
   const state = { row: options.row === undefined ? bookingRow() : options.row, insertError: null as unknown };
   const calls: { sql: string; params: unknown[] }[] = [];
   const handlers: [RegExp, (params: unknown[]) => unknown][] = [
+    [/FROM resources WHERE parent_id/, () => (options.groupLanes ? [{ '?column?': 1 }] : [])],
     [/FROM monthly_quota/, () => (options.quota ? [options.quota] : [])],
     [/SELECT count\(\*\) AS n FROM occupancy\s+WHERE user_id/, () => [{ n: String(options.active ?? 0) }]],
     [
@@ -179,6 +182,15 @@ describe('BookingsService.create', () => {
     await expect(
       service.create(TEST_USERS.student, { ...CREATE, sport_id: EXAMPLE_SPORTS.tennis.id }, { now: NOW }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it('a group (the pool) cannot be booked as a whole: the user must choose a lane', async () => {
+    const { service, sql } = setup({ groupLanes: true });
+    await expect(service.create(TEST_USERS.student, CREATE, { now: NOW })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      body: { details: { fields: { resource_id: [expect.stringContaining('choose one of its lanes')] } } },
+    });
+    expect(sql(/INSERT/)).toHaveLength(0);
   });
 
   it('QUOTA_EXHAUSTED names the month', async () => {
