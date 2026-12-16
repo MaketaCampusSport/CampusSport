@@ -20,7 +20,8 @@
       "chooseSport": "Alege sportul",
       "lastMinuteOnly": "Cota e epuizată: poți rezerva doar sloturi rămase libere în ultimele 24 h.",
       "noUpcomingTitle": "Nicio rezervare viitoare",
-      "noUpcomingBody": "Alege un sport de mai sus și rezervă un teren."
+      "noUpcomingBody": "Alege un sport de mai sus și rezervă un teren.",
+      "activeBookings": "Rezervări active: {{active}} din {{max}}"
     },
     "availability": {
       "stepTitle": "01/03 TEREN + ORĂ",
@@ -213,7 +214,7 @@
       "quotaTitle": "Cota lunii",
       "quotaBody": "{{remaining}} din {{limit}} intrări rămase ({{refunded}} restituite).",
       "notificationsTitle": "Notificări",
-      "notificationsBody": "Unde primești confirmări, anulări și oferte de pe lista de așteptare.",
+      "notificationsBody": "Confirmări, mementouri și locuri eliberate.",
       "channel": {
         "push": "Notificări push",
         "email": "Email",
@@ -231,7 +232,35 @@
       "deleted": "Contul a fost șters.",
       "photoTitle": "Fotografia de profil",
       "photoSaved": "Fotografia a fost salvată.",
-      "photoRemoved": "Fotografia a fost ștearsă."
+      "photoRemoved": "Fotografia a fost ștearsă.",
+      "accountOf": {
+        "student": "Student · Cont universitar",
+        "teacher": "Cadru didactic · Cont universitar",
+        "external": "Extern · Cont extern",
+        "admin": "Administrator"
+      },
+      "userData": "Date utilizator",
+      "subscription": "Abonamentul tău",
+      "remaining": "{{remaining}} din {{limit}} intrări rămase",
+      "renews": "Se reînnoiește la {{date}}.",
+      "history": "Istoric rezervări",
+      "historyCount_one": "Toate rezervările · {{count}} în total",
+      "historyCount_few": "Toate rezervările · {{count}} în total",
+      "historyCount_other": "Toate rezervările · {{count}} în total",
+      "filterStatus": "Filtrează după stare",
+      "filterMonth": "Filtrează după lună",
+      "allStatuses": "Toate stările",
+      "allMonths": "Toate lunile",
+      "historyEmpty": "Nicio rezervare pentru filtrul ales.",
+      "shown": "Afișate {{from}}–{{to}} din {{total}} rezervări",
+      "pagesAria": "Pagini",
+      "prevPage": "Pagina anterioară",
+      "nextPage": "Pagina următoare",
+      "pageOf": "Pagina {{page}} din {{pages}}",
+      "on": "Activate",
+      "off": "Dezactivate",
+      "logout": "Deconectare",
+      "settings": "Setări"
     }
   },
   "login": {

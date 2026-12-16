@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
-import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, isUpcoming, langOf, nextDays, placeLabel, sportImage, sportName } from '../lib';
+import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, nextDays, placeLabel, sportImage, sportName } from '../lib';
 import { useSession } from '@/auth/sessionStore';
-import { useAvailability, useJoinWaitlist, useMyBookings, useQuota, useSportResources, useSports } from '../queries';
+import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports } from '../queries';
 import { groupLanes, type PoolSlot } from './lanes';
 
 /**
@@ -49,7 +49,6 @@ export default function SearchPage() {
   const catalog = useSportResources(sportId);
   const role = useSession((s) => s.user?.role);
   const quota = useQuota();
-  const upcoming = useMyBookings('upcoming');
   const [thumbFailed, setThumbFailed] = useState<Record<string, boolean>>({});
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
@@ -63,13 +62,14 @@ export default function SearchPage() {
   // Orele libere există, dar niciuna nu poate fi rezervată de tine: spunem de ce (FR-28, FR-29).
   const allSlots = resources.flatMap((r) => r.slots);
   const blockedForMe = allSlots.some((s) => slotView(s) === 'unavailable' && s.start > new Date().toISOString()) && !allSlots.some((s) => slotView(s) === 'free');
-  const activeCount = (upcoming.data?.items ?? []).filter(isUpcoming).length;
+  // Cota și limita de rezervări active sunt reguli ale studenților (FR-28, FR-29); limita vine de la server.
+  const studentQuota = role === 'student' ? quota.data : undefined;
   const whyBlocked = !blockedForMe
     ? null
-    : role === 'student' && quota.data && quota.data.remaining <= 0
+    : studentQuota && studentQuota.remaining <= 0
       ? t('user.availability.blocked.quota')
-      : activeCount >= 2
-        ? t('user.availability.blocked.activeLimit', { count: activeCount })
+      : studentQuota && studentQuota.active_bookings >= studentQuota.max_active_bookings
+        ? t('user.availability.blocked.activeLimit', { count: studentQuota.active_bookings })
         : t('user.availability.blocked.window');
 
   function update(next: { sport?: string; date?: string }) {

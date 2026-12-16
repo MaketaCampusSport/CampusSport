@@ -20,7 +20,8 @@
       "chooseSport": "Choose a sport",
       "lastMinuteOnly": "Quota used up: you can only book slots still free in the last 24 h.",
       "noUpcomingTitle": "No upcoming bookings",
-      "noUpcomingBody": "Pick a sport above and book a court."
+      "noUpcomingBody": "Pick a sport above and book a court.",
+      "activeBookings": "Active bookings: {{active}} of {{max}}"
     },
     "availability": {
       "stepTitle": "01/03 COURT + TIME",
@@ -209,7 +210,7 @@
       "quotaTitle": "This month's quota",
       "quotaBody": "{{remaining}} of {{limit}} entries left ({{refunded}} refunded).",
       "notificationsTitle": "Notifications",
-      "notificationsBody": "Where you get confirmations, cancellations and waitlist offers.",
+      "notificationsBody": "Confirmations, reminders and freed spots.",
       "channel": {
         "push": "Push notifications",
         "email": "Email",
@@ -227,7 +228,34 @@
       "deleted": "Your account was deleted.",
       "photoTitle": "Profile photo",
       "photoSaved": "Your photo was saved.",
-      "photoRemoved": "Your photo was removed."
+      "photoRemoved": "Your photo was removed.",
+      "accountOf": {
+        "student": "Student · University account",
+        "teacher": "Teacher · University account",
+        "external": "External · Guest account",
+        "admin": "Administrator"
+      },
+      "userData": "User details",
+      "subscription": "Your plan",
+      "remaining": "{{remaining}} of {{limit}} entries left",
+      "renews": "Renews on {{date}}.",
+      "history": "Booking history",
+      "historyCount_one": "All bookings · {{count}} in total",
+      "historyCount_other": "All bookings · {{count}} in total",
+      "filterStatus": "Filter by status",
+      "filterMonth": "Filter by month",
+      "allStatuses": "All statuses",
+      "allMonths": "All months",
+      "historyEmpty": "No bookings for this filter.",
+      "shown": "Showing {{from}}–{{to}} of {{total}} bookings",
+      "pagesAria": "Pages",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "pageOf": "Page {{page}} of {{pages}}",
+      "on": "On",
+      "off": "Off",
+      "logout": "Sign out",
+      "settings": "Settings"
     }
   },
   "login": {

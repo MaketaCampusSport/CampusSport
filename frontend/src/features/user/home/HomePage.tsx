@@ -42,6 +42,9 @@ function QuotaCard() {
           <span key={i} className={cn('h-2 rounded-full transition-colors', i < remaining ? 'bg-brand' : 'bg-line')} />
         ))}
       </div>
+      <p className="mt-3 text-xs font-semibold text-ink">
+        {t('user.home.activeBookings', { active: quota.data.active_bookings, max: quota.data.max_active_bookings })}
+      </p>
       {quota.data.over_quota_last_24h_only && (
         <p className="mt-3 text-xs font-semibold text-muted">{t('user.home.lastMinuteOnly')}</p>
       )}
