@@ -5,8 +5,6 @@ import { timeToMinutes } from './dates';
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export const ISO_WEEKDAYS: IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** Dotările propuse în formulare (SRS: panouri, fileu, mingi, rachete, vestiar, tribună…). Etichetele: `equipment.<id>`. */
-export const EQUIPMENT_IDS = ['panouri', 'fileu', 'mingi', 'rachete', 'vestiar', 'tribuna', 'porti'] as const;
 
 export const SLOT_MINUTES = [30, 45, 60, 90, 120] as const;
 

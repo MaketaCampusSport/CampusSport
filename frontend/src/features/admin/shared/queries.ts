@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { client, type Block, type Resource, type Sport } from '@/api/client';
+import { client, type Block, type Equipment, type Resource, type Sport } from '@/api/client';
 import { keys } from '@/api/keys';
-import { EQUIPMENT_IDS } from '@/lib/validators';
+
+/** Dotările vin din baza de date (`GET /equipment`); lista e fixă, deci se păstrează mult în cache. */
+export function useEquipment() {
+  return useQuery({ queryKey: keys.equipment, queryFn: ({ signal }) => client.catalog.equipment(signal), staleTime: 60 * 60_000 });
+}
 
 export function useSports() {
   return useQuery({ queryKey: keys.sports, queryFn: ({ signal }) => client.catalog.sports(signal), staleTime: 5 * 60_000 });
@@ -58,8 +62,20 @@ export function resourceName(resources: Resource[] | undefined, id: string): str
   return resources?.find((r) => r.id === id)?.name ?? id;
 }
 
-/** Dotările propuse în formulare: cele cunoscute + cele deja folosite de server (texte libere în contract). */
-export function equipmentOptions(sports: Sport[] | undefined, extra: string[] = []): string[] {
-  const all = new Set<string>([...EQUIPMENT_IDS, ...extra, ...(sports ?? []).flatMap((s) => s.required_equipment)]);
-  return [...all];
+/** Codurile dotărilor propuse în formulare: exact catalogul din baza de date, în ordinea lui. */
+export function equipmentOptions(catalog: Equipment[] | undefined): string[] {
+  return (catalog ?? []).map((e) => e.code);
+}
+
+/** Numele unei dotări în limba curentă; codul, dacă nu e în catalog. */
+export function equipmentName(catalog: Equipment[] | undefined, code: string, lng: string): string {
+  const item = catalog?.find((e) => e.code === code);
+  if (!item) return code;
+  return lng.startsWith('en') ? item.name_en : item.name_ro;
+}
+
+/** Păstrează doar codurile din catalog (cele vechi dispar la salvare); fără catalog încărcat, nu atinge lista. */
+export function knownEquipment(catalog: Equipment[] | undefined, codes: string[]): string[] {
+  if (!catalog) return codes;
+  return codes.filter((c) => catalog.some((e) => e.code === c));
 }

@@ -20,7 +20,7 @@ import {
   type WeeklyWindow,
 } from '@/lib/validators';
 import { errorMessage } from '../shared/errors';
-import { equipmentOptions, sportName } from '../shared/queries';
+import { equipmentName, equipmentOptions, knownEquipment, sportName, useEquipment } from '../shared/queries';
 import { hasMixedHours, toForm, toResourceInput } from './resourceForm';
 
 interface Props {
@@ -82,14 +82,15 @@ export function ResourcePanel({ resource, blocked, sports, defaultSlot, saving, 
   const shown = submitted ? errors : {};
   const missing = missingEquipment(form, sports);
   const set = <K extends keyof ResourceFormState>(key: K, value: ResourceFormState[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const equipment = equipmentOptions(sports, form.equipment);
+  const catalog = useEquipment().data;
+  const equipment = equipmentOptions(catalog);
   const errorText = (key: string | undefined) => (key ? t(`resources.errors.${key}`) : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
     if (hasErrors(errors) || missing.length > 0) return;
-    onSave(toResourceInput(form, resource?.active ?? true));
+    onSave(toResourceInput({ ...form, equipment: knownEquipment(catalog, form.equipment) }, resource?.active ?? true));
   }
 
   const isNew = !resource;
@@ -159,7 +160,7 @@ export function ResourcePanel({ resource, blocked, sports, defaultSlot, saving, 
             <div className="flex flex-wrap gap-2">
               {equipment.map((id) => (
                 <Chip key={id} pressed={form.equipment.includes(id)} onPressedChange={(on) => set('equipment', toggleInList(form.equipment, id, on))}>
-                  {t(`equipment.${id}`, { defaultValue: id })}
+                  {equipmentName(catalog, id, i18n.language)}
                 </Chip>
               ))}
             </div>
@@ -167,7 +168,7 @@ export function ResourcePanel({ resource, blocked, sports, defaultSlot, saving, 
               <p key={sport.id} role="alert" className="mt-2 text-xs font-semibold text-warn-ink">
                 {t('resources.errors.needsEquipment', {
                   sport: sportName(sport, i18n.language),
-                  equipment: m.map((e) => t(`equipment.${e}`, { defaultValue: e })).join(', '),
+                  equipment: m.map((e) => equipmentName(catalog, e, i18n.language)).join(', '),
                 })}
               </p>
             ))}
