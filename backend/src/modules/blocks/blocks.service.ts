@@ -124,18 +124,38 @@ export class BlocksService {
       dto.resource_id,
     ]);
     if (!resource.length) throw new AppException('NOT_FOUND');
+    // A pool (group) has no bookings of its own: the block also covers every one of its lanes.
+    const lanes: { id: string }[] = await this.dataSource.query(
+      `SELECT l.id FROM resources l WHERE l.parent_id = $1 ORDER BY l.lane_number`,
+      [dto.resource_id],
+    );
+    const targets = [dto.resource_id, ...lanes.map((l) => l.id)];
 
     for (let attempt = 1; ; attempt++) {
       try {
-        const result = await this.dataSource.transaction((em) =>
-          this.createInTransaction(em, actor, dto, start, end),
-        );
+        const result = await this.dataSource.transaction(async (em) => {
+          const first = await this.createInTransaction(em, actor, dto, start, end);
+          for (const laneId of targets.slice(1)) {
+            const lane = await this.createInTransaction(
+              em,
+              actor,
+              { ...dto, resource_id: laneId },
+              start,
+              end,
+            );
+            first.cancelled.push(...lane.cancelled);
+            first.superseded += lane.superseded;
+          }
+          return first;
+        });
         await this.events.bookingsCancelled(
           result.cancelled,
           { source: dto.kind, reason: dto.reason, blockId: result.block.id },
           false,
         );
-        await this.events.slotsChanged([{ resourceId: dto.resource_id, start, end, status: 'blocked' }]);
+        await this.events.slotsChanged(
+          targets.map((resourceId) => ({ resourceId, start, end, status: 'blocked' as const })),
+        );
         return {
           block: this.toResponse(result.block),
           cancelled_bookings_count: result.cancelled.length,
@@ -230,6 +250,7 @@ export class BlocksService {
    * Bookings it cancelled are not restored (spec).
    */
   async remove(actor: AuthUser, id: string, now = new Date()): Promise<void> {
+    const affected: string[] = [];
     const { block, freedFrom } = await this.dataSource.transaction(async (em) => {
       const rows: BlockRow[] = await em.query(
         `${BLOCK_SELECT} WHERE id = $1 AND kind <> 'booking' AND status = 'active' FOR UPDATE`,
@@ -237,15 +258,27 @@ export class BlocksService {
       );
       const current = rows[0];
       if (!current) throw new AppException('NOT_FOUND');
+      // Block on a pool: the identical blocks created on its lanes are ended together with it.
+      const peers: { id: string; resource_id: string }[] = await em.query(
+        `SELECT o.id, o.resource_id FROM occupancy o JOIN resources r ON r.id = o.resource_id
+         WHERE r.parent_id = $1 AND o.kind = $2 AND o.status = 'active'
+           AND lower(o.period) = $3 AND upper(o.period) IS NOT DISTINCT FROM $4
+           AND o.created_by IS NOT DISTINCT FROM $5 AND o.reason IS NOT DISTINCT FROM $6
+         FOR UPDATE OF o`,
+        [current.resource_id, current.kind, current.start, current.end, current.created_by, current.reason],
+      );
+      affected.push(...peers.map((p) => p.resource_id));
+      const ids = [id, ...peers.map((p) => p.id)];
       if (current.start > now) {
-        await em.query(`UPDATE occupancy SET status = 'cancelled', cancel_source = 'admin' WHERE id = $1`, [
-          id,
-        ]);
+        await em.query(
+          `UPDATE occupancy SET status = 'cancelled', cancel_source = 'admin' WHERE id = ANY($1::uuid[])`,
+          [ids],
+        );
       } else {
-        await em.query(`UPDATE occupancy SET period = tstzrange(lower(period), $2, '[)') WHERE id = $1`, [
-          id,
-          now,
-        ]);
+        await em.query(
+          `UPDATE occupancy SET period = tstzrange(lower(period), $2, '[)') WHERE id = ANY($1::uuid[])`,
+          [ids, now],
+        );
       }
       await this.audit.record(
         {
@@ -266,7 +299,10 @@ export class BlocksService {
     // An open-ended block frees everything up to the longest booking window.
     const rules = await this.settings.rules();
     const freedTo = block.end ?? addHours(now, rules.booking_window_days_teacher * 24);
-    if (freedTo > freedFrom) await this.events.periodFreed(block.resource_id, freedFrom, freedTo);
+    if (freedTo > freedFrom) {
+      for (const resourceId of [block.resource_id, ...affected])
+        await this.events.periodFreed(resourceId, freedFrom, freedTo);
+    }
   }
 
   /** "Anunțați / livrați" counter (FR-41, NFR-03), from the worker's `notifications` rows. */
