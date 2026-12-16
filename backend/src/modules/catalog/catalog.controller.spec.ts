@@ -8,7 +8,7 @@ import type { ResourceResponse } from './dto/catalog.dto';
 
 const BASKETBALL = EXAMPLE_SPORTS.basketball;
 const COURT = EXAMPLE_RESOURCES.basketballCourt;
-const courtResponse: ResourceResponse = { ...COURT };
+const courtResponse: ResourceResponse = { ...COURT, parent_id: null, lane_number: null };
 const courtEntity: Resource = {
   id: COURT.id,
   name: COURT.name,

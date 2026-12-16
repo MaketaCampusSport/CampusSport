@@ -64,10 +64,16 @@ CREATE TABLE resources (
     external_access         text NOT NULL DEFAULT 'leftover',
     external_access_windows jsonb,
     active                  boolean NOT NULL DEFAULT true,
+    parent_id               uuid REFERENCES resources (id),
+    lane_number             integer,
     CONSTRAINT resources_capacity_ck CHECK (capacity > 0),
     CONSTRAINT resources_slot_minutes_ck CHECK (slot_minutes >= 15),
-    CONSTRAINT resources_ext_access_ck CHECK (external_access IN ('never', 'window', 'leftover'))
+    CONSTRAINT resources_ext_access_ck CHECK (external_access IN ('never', 'window', 'leftover')),
+    CONSTRAINT resources_lane_ck CHECK ((parent_id IS NULL) = (lane_number IS NULL) AND (lane_number IS NULL OR lane_number > 0))
 );
+
+-- Culoarele unui bazin sunt resurse cu `parent_id` = grupul (bazinul); numarul culoarului este unic in grup.
+CREATE UNIQUE INDEX resources_lane_uq ON resources (parent_id, lane_number) WHERE parent_id IS NOT NULL;
 
 CREATE TABLE resource_sports (
     resource_id uuid NOT NULL REFERENCES resources (id) ON DELETE CASCADE,

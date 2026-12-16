@@ -1,6 +1,7 @@
 import type { Resource, Sport } from '../../database/entities';
 import { EXAMPLE_RESOURCES, EXAMPLE_SPORTS, STANDARD_HOURS } from '../../database/seeds/example-data';
 import { scriptedDb } from '../../testing/scripted-db';
+import type { SqlHandler } from '../../testing/scripted-db';
 import { TEST_USERS } from '../../testing/test-app';
 import { DEFAULT_RULES } from '../settings/settings.service';
 import { CatalogService } from './catalog.service';
@@ -45,7 +46,7 @@ function queryBuilder(result: Resource[]) {
   return { qb, calls, wheres: () => calls.filter(([n]) => n === 'andWhere').map(([, sql, p]) => [sql, p]) };
 }
 
-function setup(stored: Resource = COURT) {
+function setup(stored: Resource = COURT, handlers: SqlHandler[] = []) {
   const builder = queryBuilder([stored]);
   const resources = {
     createQueryBuilder: jest.fn(() => builder.qb),
@@ -61,7 +62,7 @@ function setup(stored: Resource = COURT) {
     find: jest.fn(async () => [BASKETBALL]),
     save: jest.fn(async (s: Partial<Sport>) => ({ id: NEW_ID, ...s })),
   };
-  const db = scriptedDb([], { Resource: resources, Sport: sports });
+  const db = scriptedDb(handlers, { Resource: resources, Sport: sports });
   const settings = { rules: jest.fn(async () => ({ ...DEFAULT_RULES, default_slot_minutes: 90 })) };
   const audit = { record: jest.fn(async () => undefined) };
   const service = new CatalogService(
@@ -262,5 +263,83 @@ describe('CatalogService sports (FR-04)', () => {
     await expect(
       service.updateSport(admin, NEW_ID, { name_ro: 'x', name_en: 'x', icon: 'x', required_equipment: [] }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('CatalogService pool lanes', () => {
+  const POOL_ID = 'd9e3a7b5-4f61-4c82-8db3-5e7f9a1b2c34';
+  const laneDto = { ...createDto, type: 'culoar', parent_id: POOL_ID, lane_number: 2 };
+  /** The group exists and is not itself a lane; the lane number is free unless `taken`. */
+  const groupHandlers = (options: { taken?: boolean; parent?: object | null } = {}): SqlHandler[] => [
+    [
+      /SELECT id, parent_id FROM resources/,
+      () => (options.parent === null ? [] : [options.parent ?? { id: POOL_ID, parent_id: null }]),
+    ],
+    [/lane_number = \$2/, () => (options.taken ? [{ '?column?': 1 }] : [])],
+  ];
+
+  it('creates a lane: stores the group and the lane number', async () => {
+    const { service, resources } = setup(COURT, groupHandlers());
+    const result = await service.createResource(admin, laneDto as never);
+    expect(resources.create).toHaveBeenCalledWith(
+      expect.objectContaining({ parentId: POOL_ID, laneNumber: 2 }),
+    );
+    expect(result).toMatchObject({ parent_id: POOL_ID, lane_number: 2 });
+  });
+
+  it('a normal resource has no group and no lane number', async () => {
+    const { service } = setup();
+    expect(await service.createResource(admin, createDto as never)).toMatchObject({
+      parent_id: null,
+      lane_number: null,
+    });
+  });
+
+  it('parent_id and lane_number must be sent together', async () => {
+    const { service, resources } = setup(COURT, groupHandlers());
+    await expect(
+      service.createResource(admin, { ...createDto, parent_id: POOL_ID } as never),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(
+      service.createResource(admin, { ...createDto, lane_number: 1 } as never),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect(resources.save).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unknown group, a lane used as a group and a lane number already taken', async () => {
+    const unknown = setup(COURT, groupHandlers({ parent: null }));
+    await expect(unknown.service.createResource(admin, laneDto as never)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      body: { details: { fields: { parent_id: ['unknown resource'] } } },
+    });
+    const nested = setup(COURT, groupHandlers({ parent: { id: POOL_ID, parent_id: NEW_ID } }));
+    await expect(nested.service.createResource(admin, laneDto as never)).rejects.toMatchObject({
+      body: { details: { fields: { parent_id: ['a lane cannot be a group'] } } },
+    });
+    const taken = setup(COURT, groupHandlers({ taken: true }));
+    await expect(taken.service.createResource(admin, laneDto as never)).rejects.toMatchObject({
+      body: { details: { fields: { lane_number: ['lane number already used in this group'] } } },
+    });
+    expect(taken.resources.save).not.toHaveBeenCalled();
+  });
+
+  it('a group that already has lanes cannot become a lane', async () => {
+    const { service, resources } = setup(COURT, [
+      ...groupHandlers(),
+      [/WHERE parent_id = \$1 LIMIT 1/, () => [{ '?column?': 1 }]],
+    ]);
+    await expect(
+      service.updateResource(admin, COURT.id, { parent_id: POOL_ID, lane_number: 1 } as never),
+    ).rejects.toMatchObject({
+      body: { details: { fields: { parent_id: ['a group that has lanes cannot become a lane'] } } },
+    });
+    expect(resources.save).not.toHaveBeenCalled();
+  });
+
+  it('a patch that leaves the lane fields alone skips the lane checks', async () => {
+    const { service } = setup();
+    await service.updateResource(admin, COURT.id, { capacity: 12 } as never);
   });
 });

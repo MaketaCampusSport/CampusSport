@@ -224,6 +224,28 @@ export class ResourceCreateDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Grupul (ex. bazinul) din care face parte culoarul. Se trimite împreună cu `lane_number`.',
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID()
+  parent_id?: string | null;
+
+  @ApiPropertyOptional({
+    minimum: 1,
+    nullable: true,
+    example: 1,
+    description: 'Numărul culoarului în grup. Se trimite împreună cu `parent_id`.',
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  lane_number?: number | null;
 }
 
 /** PATCH /admin/resources/{id}: only the changed fields are sent. */
@@ -243,6 +265,8 @@ export class ResourceResponse {
   @ApiProperty({ enum: EXTERNAL_ACCESS }) external_access: ExternalAccess;
   @ApiProperty({ type: WeeklyHoursDto, nullable: true }) external_access_windows: WeeklyHours | null;
   @ApiProperty() active: boolean;
+  @ApiProperty({ format: 'uuid', nullable: true }) parent_id: string | null;
+  @ApiProperty({ nullable: true }) lane_number: number | null;
 }
 
 export function toResourceResponse(r: Resource): ResourceResponse {
@@ -260,6 +284,8 @@ export function toResourceResponse(r: Resource): ResourceResponse {
     external_access: r.externalAccess,
     external_access_windows: r.externalAccessWindows,
     active: r.active,
+    parent_id: r.parentId ?? null,
+    lane_number: r.laneNumber ?? null,
   };
 }
 

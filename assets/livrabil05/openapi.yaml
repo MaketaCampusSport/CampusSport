@@ -2736,6 +2736,19 @@ components:
         active:
           type: boolean
           example: true
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Grupul (ex. bazinul) din care face parte culoarul. Se trimite împreună cu `lane_number`;
+            ambele lipsesc pentru o resursă obișnuită sau pentru grupul însuși.
+        lane_number:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Numărul culoarului în grup, unic în grup.
+          example: 1
     Resource:
       allOf:
         - type: object

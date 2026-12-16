@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { AppException } from '../../common/errors/app.exception';
 import { Resource, Sport } from '../../database/entities';
@@ -151,6 +151,7 @@ export class CatalogService {
     );
     return this.dataSource.transaction(async (em) => {
       const sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
+      await this.checkLane(em, null, dto.parent_id ?? null, dto.lane_number ?? null);
       const repo = em.getRepository(Resource);
       const saved = await repo.save(
         repo.create({
@@ -165,6 +166,8 @@ export class CatalogService {
           externalAccess,
           externalAccessWindows: (dto.external_access_windows as WeeklyHours | null | undefined) ?? null,
           active: dto.active ?? true,
+          parentId: dto.parent_id ?? null,
+          laneNumber: dto.lane_number ?? null,
           sports,
         }),
       );
@@ -204,8 +207,12 @@ export class CatalogService {
       if (dto.external_access_windows !== undefined)
         patch.externalAccessWindows = dto.external_access_windows as WeeklyHours | null;
       if (dto.active !== undefined) patch.active = dto.active;
+      if (dto.parent_id !== undefined) patch.parentId = dto.parent_id;
+      if (dto.lane_number !== undefined) patch.laneNumber = dto.lane_number;
       Object.assign(resource, patch);
       this.checkSchedules(resource.openingHours, resource.externalAccess, resource.externalAccessWindows);
+      if (dto.parent_id !== undefined || dto.lane_number !== undefined)
+        await this.checkLane(em, id, resource.parentId ?? null, resource.laneNumber ?? null);
       if (dto.sport_ids !== undefined)
         resource.sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
 
@@ -223,6 +230,42 @@ export class CatalogService {
       );
       return after;
     });
+  }
+
+  /**
+   * A lane belongs to a group (never to another lane) and its number is free in that group.
+   * `parent_id` and `lane_number` go together; both null means a normal resource or a group.
+   */
+  private async checkLane(
+    em: EntityManager,
+    selfId: string | null,
+    parentId: string | null,
+    laneNumber: number | null,
+  ): Promise<void> {
+    const fields: Record<string, string[]> = {};
+    if ((parentId === null) !== (laneNumber === null)) {
+      fields.lane_number = ['parent_id and lane_number must be sent together'];
+    } else if (parentId !== null && laneNumber !== null) {
+      const parents: { id: string; parent_id: string | null }[] = await em.query(
+        `SELECT id, parent_id FROM resources WHERE id = $1`,
+        [parentId],
+      );
+      if (!parents.length) fields.parent_id = ['unknown resource'];
+      else if (parentId === selfId) fields.parent_id = ['a resource cannot be its own group'];
+      else if (parents[0].parent_id !== null) fields.parent_id = ['a lane cannot be a group'];
+      const taken: unknown[] = await em.query(
+        `SELECT 1 FROM resources WHERE parent_id = $1 AND lane_number = $2 AND ($3::uuid IS NULL OR id <> $3::uuid)`,
+        [parentId, laneNumber, selfId],
+      );
+      if (taken.length) fields.lane_number = ['lane number already used in this group'];
+      if (selfId) {
+        const children: unknown[] = await em.query(`SELECT 1 FROM resources WHERE parent_id = $1 LIMIT 1`, [
+          selfId,
+        ]);
+        if (children.length) fields.parent_id = ['a group that has lanes cannot become a lane'];
+      }
+    }
+    if (Object.keys(fields).length) throw validationError(fields);
   }
 
   private async loadSports(repo: Repository<Sport>, ids: string[]): Promise<Sport[]> {
