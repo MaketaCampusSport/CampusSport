@@ -43,6 +43,8 @@ export default function SearchPage() {
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
   const resources = useMemo(() => groupLanes(availability.data?.resources ?? []), [availability.data]);
+  /** Doar bazine (ex. Înot): se alege ora aici, culoarul la confirmare. */
+  const onlyPools = resources.length > 0 && resources.every((r) => r.lanes);
 
   const sport = sports.data?.find((s) => s.id === sportId);
   const title = sportName(sport, lang) || t('user.nav.search');
@@ -158,9 +160,15 @@ export default function SearchPage() {
 
       <main className="flex-1 space-y-4 px-4 py-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted">{t('user.availability.chooseCourtAndTime')}</h2>
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-muted">
+            {onlyPools ? t('user.availability.chooseTime') : t('user.availability.chooseCourtAndTime')}
+          </h2>
           {availability.isSuccess && (
-            <span className="text-xs font-semibold text-muted">{t('user.availability.courtCount', { count: resources.length })}</span>
+            <span className="text-xs font-semibold text-muted">
+              {onlyPools
+                ? t('user.availability.laneCount', { count: resources.reduce((n, r) => n + (r.lanes?.length ?? 0), 0) })
+                : t('user.availability.courtCount', { count: resources.length })}
+            </span>
           )}
         </div>
 

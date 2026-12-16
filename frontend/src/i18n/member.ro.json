@@ -24,9 +24,13 @@
       "backAria": "Înapoi la alegerea sportului",
       "selectDayAria": "Alege ziua",
       "chooseCourtAndTime": "Alege terenul și ora",
+      "chooseTime": "Alege ora",
       "courtCount_one": "{{count}} teren",
       "courtCount_few": "{{count}} terenuri",
       "courtCount_other": "{{count}} de terenuri",
+      "laneCount_one": "{{count}} culoar",
+      "laneCount_few": "{{count}} culoare",
+      "laneCount_other": "{{count}} de culoare",
       "emptyTitle": "Niciun teren disponibil",
       "emptyBody": "Nu există resurse active pentru {{sport}} în această zi.",
       "showMore": "Mai multe ore",
@@ -39,7 +43,7 @@
         "peClass": "Curs EF",
         "occupied": "Ocupat",
         "waitlist": "Listă de așteptare",
-        "freeLanes": "Liber · {{free}}/{{total}} culoare"
+        "freeLanes": "Liber · {{free}}/{{total}}"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
       "continue": "Continuă",
