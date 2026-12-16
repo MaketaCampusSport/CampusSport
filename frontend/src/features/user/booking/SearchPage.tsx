@@ -10,6 +10,7 @@ import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
 import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, nextDays, sportName } from '../lib';
 import { useAvailability, useJoinWaitlist, useSports } from '../queries';
+import { groupLanes, type PoolSlot } from './lanes';
 
 /** Cum se afișează un slot (FR-09). `waitlist` = ocupat, dar te poți înscrie pe lista de așteptare (FR-27). */
 export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'unavailable';
@@ -35,12 +36,13 @@ export default function SearchPage() {
   const days = useMemo(() => nextDays(DAYS_SHOWN), []);
   const date = params.get('date') ?? dayKey();
 
-  const [selected, setSelected] = useState<{ resourceId: string; slot: Slot } | null>(null);
+  const [selected, setSelected] = useState<{ resourceId: string; slot: PoolSlot } | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const availability = useAvailability(sportId, date);
   const waitlist = useJoinWaitlist();
 
-  const resources = availability.data?.resources ?? [];
+  // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
+  const resources = useMemo(() => groupLanes(availability.data?.resources ?? []), [availability.data]);
 
   const sport = sports.data?.find((s) => s.id === sportId);
   const title = sportName(sport, lang) || t('user.nav.search');
@@ -217,6 +219,10 @@ export default function SearchPage() {
                       const v = slotView(slot);
                       const isSelected = selected?.resourceId === resource.resource_id && selected.slot.start === slot.start;
                       const style = slotStyle(v, isSelected);
+                      const label =
+                        v === 'free' && !isSelected && slot.total_lanes
+                          ? t('user.availability.slot.freeLanes', { free: slot.free_lanes, total: slot.total_lanes })
+                          : style.label;
                       const selectable = v === 'free' || v === 'waitlist';
                       return (
                         <button
@@ -235,7 +241,7 @@ export default function SearchPage() {
                           )}
                         >
                           <span className="text-sm font-extrabold leading-tight">{fmtTime(slot.start)}</span>
-                          <span className={cn('mt-0.5 text-[11px]', style.tone)}>{style.label}</span>
+                          <span className={cn('mt-0.5 text-[11px]', style.tone)}>{label}</span>
                         </button>
                       );
                     })}

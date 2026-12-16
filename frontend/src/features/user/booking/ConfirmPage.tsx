@@ -23,7 +23,8 @@ import {
   sportImage,
   sportName,
 } from '../lib';
-import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, useQuota, useResource, useSports } from '../queries';
+import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, usePoolLanes, useQuota, useResource, useSports } from '../queries';
+import { freeLanesAt } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
 function SuccessScreen({ booking, sportLabel }: { booking: Booking; sportLabel: string }) {
@@ -137,18 +138,36 @@ export default function ConfirmPage() {
   const [participants, setParticipants] = useState(1);
   const [heroFailed, setHeroFailed] = useState(false);
 
+  // Bazin: culoarul se alege aici. Cu un singur culoar liber, e ales automat.
+  const lanes = usePoolLanes(resourceId, start ? dayKey(start) : undefined);
+  const isPool = (lanes.data?.length ?? 0) > 0;
+  const freeLanes = isPool && start ? freeLanesAt(lanes.data!, start) : [];
+  const [chosenLane, setChosenLane] = useState<string | null>(null);
+  const laneId = chosenLane && freeLanes.some((l) => l.resource_id === chosenLane)
+    ? chosenLane
+    : freeLanes.length === 1
+      ? freeLanes[0].resource_id
+      : null;
+  const lane = useResource(laneId ?? undefined);
+
   if (!resourceId || !start || !end) return <Navigate to="/user/search" replace />;
 
   const sport = sports.data?.find((s) => s.id === sportId);
   const sportLabel = sportName(sport, lang);
-  const maxCapacity = Math.max(1, resource.data?.capacity ?? 1);
+  const maxCapacity = Math.max(1, (isPool ? lane.data?.capacity : resource.data?.capacity) ?? 1);
   const back = () => navigate(`/user/search?${new URLSearchParams({ ...(sportId ? { sport: sportId } : {}), date: dayKey(start) })}`);
 
   if (create.data) return <SuccessScreen booking={create.data} sportLabel={sportLabel} />;
 
   const error = create.error instanceof ApiError ? create.error : null;
-  const slotTaken = error?.code === 'SLOT_TAKEN' || error?.code === 'SLOT_BLOCKED';
-  const offer = (error?.body?.waitlist_offer as SlotReference | undefined) ?? { resource_id: resourceId, start, end };
+  const taken = error?.code === 'SLOT_TAKEN' || error?.code === 'SLOT_BLOCKED';
+  // La bazin: ocupat doar dacă nu mai e niciun culoar liber; lista de așteptare e pentru tot bazinul.
+  const poolFull = isPool && lanes.isSuccess && freeLanes.length === 0;
+  const slotTaken = isPool ? poolFull : taken;
+  const laneTaken = isPool && taken && !poolFull;
+  const offer = isPool
+    ? { resource_id: resourceId, start, end }
+    : ((error?.body?.waitlist_offer as SlotReference | undefined) ?? { resource_id: resourceId, start, end });
   const hero = sportImage(sport?.icon);
 
   return (
@@ -198,12 +217,17 @@ export default function ConfirmPage() {
             )}
           </Banner>
         )}
+        {laneTaken && (
+          <Banner role="alert" tone="warn" title={t('user.confirm.errors.laneTakenTitle')}>
+            <p>{t('user.confirm.errors.laneTakenBody')}</p>
+          </Banner>
+        )}
         {error?.code === 'QUOTA_EXHAUSTED' && (
           <Banner role="alert" tone="danger" title={t('user.confirm.errors.quotaExhaustedTitle')}>
             <p>{t('user.confirm.errors.quotaExhaustedBody')}</p>
           </Banner>
         )}
-        {create.isError && !slotTaken && error?.code !== 'QUOTA_EXHAUSTED' && (
+        {create.isError && !taken && error?.code !== 'QUOTA_EXHAUSTED' && (
           <Banner role="alert" tone="danger" title={error?.message ?? t('errors.generic')} />
         )}
 
@@ -237,6 +261,44 @@ export default function ConfirmPage() {
             </div>
             <span className="text-sm font-bold text-ink">{fmtTimeRange(start, end)}</span>
           </div>
+          {isPool && (
+            <div className="py-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-muted">{t('user.confirm.laneLabel')}</span>
+                {!laneId && freeLanes.length > 1 && (
+                  <span className="text-[11px] font-semibold text-warn-ink">{t('user.confirm.laneHint')}</span>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('user.confirm.laneAria')}>
+                {lanes.data!.map((l) => {
+                  const free = freeLanes.some((f) => f.resource_id === l.resource_id);
+                  const on = laneId === l.resource_id;
+                  return (
+                    <button
+                      key={l.resource_id}
+                      type="button"
+                      disabled={!free}
+                      aria-pressed={on}
+                      onClick={() => {
+                        create.reset();
+                        setChosenLane(l.resource_id);
+                      }}
+                      className={cn(
+                        'min-h-[44px] rounded-xl px-2 text-xs font-bold transition-all',
+                        on
+                          ? 'border-2 border-ink bg-sun text-onsun shadow-card'
+                          : free
+                            ? 'border border-line bg-surface text-ink hover:border-brand'
+                            : 'cursor-not-allowed border border-transparent bg-subtle text-muted/60 line-through',
+                      )}
+                    >
+                      {t('user.confirm.laneOption', { n: l.lane_number })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {maxCapacity > 1 && (
             <div className="flex items-center justify-between gap-3 pt-3">
               <div className="flex items-center gap-2.5 text-muted">
@@ -298,14 +360,25 @@ export default function ConfirmPage() {
           variant="accent"
           size="lg"
           loading={create.isPending}
-          disabled={error?.code === 'QUOTA_EXHAUSTED' || slotTaken}
+          disabled={error?.code === 'QUOTA_EXHAUSTED' || slotTaken || laneTaken || (isPool && !laneId) || lanes.isPending}
           onClick={() =>
-            create.mutate({
-              resource_id: resourceId,
-              start,
-              ...(sportId ? { sport_id: sportId } : {}),
-              ...(maxCapacity > 1 ? { participants_count: participants } : {}),
-            })
+            create.mutate(
+              {
+                resource_id: isPool ? laneId! : resourceId,
+                start,
+                ...(sportId ? { sport_id: sportId } : {}),
+                ...(maxCapacity > 1 ? { participants_count: Math.min(participants, maxCapacity) } : {}),
+              },
+              {
+                // Culoarul a fost luat între timp: reîncărcăm culoarele ca să alegi altul.
+                onError: () => {
+                  if (isPool) {
+                    setChosenLane(null);
+                    void lanes.refetch();
+                  }
+                },
+              },
+            )
           }
           className="w-full"
         >

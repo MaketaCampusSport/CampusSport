@@ -240,6 +240,18 @@ export type Slot = {
 export type ResourceAvailability = {
     resource_id: string;
     resource_name: string;
+    /**
+     * Grupul (bazinul) din care face parte culoarul; `null` pentru o resursă obișnuită.
+     */
+    parent_id?: string | null;
+    /**
+     * Numele grupului, ca aplicația să arate culoarele sub bazinul lor.
+     */
+    parent_name?: string | null;
+    /**
+     * Numărul culoarului în bazin; `null` pentru o resursă obișnuită.
+     */
+    lane_number?: number | null;
     slots: Array<Slot>;
 };
 
