@@ -142,7 +142,7 @@ export default function SearchPage() {
       <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-3">
 
         {(sports.data?.length ?? 0) > 1 && (
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
+          <div className="scrollbar-touch-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
             {sports.data!.map((s) => (
               <button
                 key={s.id}
@@ -160,7 +160,7 @@ export default function SearchPage() {
           </div>
         )}
 
-        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
+        <div className="scrollbar-touch-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
           {days.map((day) => {
             const isSelected = day.key === date;
             return (
