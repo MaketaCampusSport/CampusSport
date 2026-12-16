@@ -6,7 +6,7 @@ import { AppException } from '../../common/errors/app.exception';
 import { dayBounds } from '../../common/time';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
-import type { Resource } from '../../database/entities';
+import { Resource } from '../../database/entities';
 import type { QuotaCounters } from '../bookings/booking-rules';
 import { CatalogService } from '../catalog/catalog.service';
 import { QuotaService } from '../quota/quota.service';
@@ -68,7 +68,16 @@ export class AvailabilityService {
     query: { resource?: string; sport?: string },
     caller?: AuthUser,
   ): Promise<Resource[]> {
-    if (query.resource) return [await this.catalog.getResource(query.resource, caller)];
+    if (query.resource) {
+      const resource = await this.catalog.getResource(query.resource, caller);
+      // A pool is not bookable as a whole: asking for it returns the grids of its lanes.
+      const lanes = await this.dataSource.getRepository(Resource).find({
+        where: { parentId: resource.id, active: true },
+        relations: { sports: true },
+        order: { laneNumber: 'ASC' },
+      });
+      return lanes.length ? lanes : [resource];
+    }
     if (query.sport) {
       await this.catalog.getSport(query.sport);
       return this.catalog.findResources({ sportId: query.sport });

@@ -15,8 +15,10 @@ const HALL = { id: EXAMPLE_RESOURCES.sportsHall.id, name: 'Sala polivalentă' } 
 const DATE = '2026-11-12';
 const NOW = new Date('2026-11-12T10:00:00+02:00');
 
-function setup(rows: unknown[] = []) {
-  const db = scriptedDb([[/FROM occupancy o/, () => rows]]);
+function setup(rows: unknown[] = [], lanes: unknown[] = []) {
+  const db = scriptedDb([[/FROM occupancy o/, () => rows]], {
+    Resource: { find: jest.fn(async () => lanes) },
+  });
   const catalog = {
     getResource: jest.fn(async () => COURT),
     getSport: jest.fn(async () => ({ id: 'sport' })),
@@ -54,6 +56,12 @@ describe('AvailabilityService.getAvailability (FR-10, FR-11)', () => {
     expect(catalog.getResource).toHaveBeenCalledWith(COURT.id, TEST_USERS.student);
     expect(view).toEqual({ date: DATE, resources: [] });
     expect(grid.mock.calls[0][0].resources).toEqual([COURT]);
+  });
+
+  it('by resource: a pool returns the grids of its lanes instead of its own', async () => {
+    const { service } = setup([], [HALL, COURT]);
+    await service.getAvailability({ resource: 'pool', date: DATE }, TEST_USERS.student, NOW);
+    expect(grid.mock.calls[0][0].resources).toEqual([HALL, COURT]);
   });
 
   it('by sport: checks that the sport exists, then takes every compatible resource', async () => {
