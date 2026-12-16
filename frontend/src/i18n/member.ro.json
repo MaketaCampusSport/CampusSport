@@ -112,7 +112,13 @@
       "laneLabel": "Culoar",
       "laneHint": "Alege un culoar liber",
       "laneAria": "Alege culoarul",
-      "laneOption": "Culoar {{n}}"
+      "laneOption": "Culoar {{n}}",
+      "sheet": {
+        "title": "Slot ocupat",
+        "body": "Altcineva a confirmat {{day}}, {{time}} înaintea ta. Cota ta nu a fost consumată.",
+        "chooseOther": "Alege alt slot",
+        "backToSlots": "Înapoi la ore"
+      }
     },
     "qr": {
       "title": "Codul tău de acces",

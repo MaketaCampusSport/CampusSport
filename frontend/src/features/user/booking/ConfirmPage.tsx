@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, Users } from 'lucide-react';
+import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import QRCode from 'react-qr-code';
@@ -25,6 +25,7 @@ import {
   sportName,
 } from '../lib';
 import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, usePoolLanes, useQuota, useResource, useSports } from '../queries';
+import { BottomSheet } from '../components/BottomSheet';
 import { freeLanesAt } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
@@ -179,31 +180,50 @@ export default function ConfirmPage() {
       </header>
 
       <main className="flex-1 space-y-4 px-4 py-4">
-        {slotTaken && (
-          <Banner
-            role="alert"
-            tone="warn"
-            title={waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedTitle') : t('user.confirm.errors.slotTakenTitle')}
-          >
-            <p>{waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedBody') : t('user.confirm.errors.slotTakenBody')}</p>
-            {!waitlist.isSuccess && (
-              <Button
-                variant="primary"
-                size="sm"
-                loading={waitlist.isPending}
-                onClick={() => waitlist.mutate({ day: dayKey(offer.start), resource_id: offer.resource_id, start: offer.start, end: offer.end })}
-                className="mt-2.5"
-              >
-                {t('user.confirm.errors.joinWaitlist')}
-              </Button>
-            )}
-            {waitlist.isError && (
-              <p className="mt-2 text-xs font-semibold text-danger-ink">
-                {waitlist.error instanceof ApiError ? waitlist.error.message : t('errors.generic')}
-              </p>
-            )}
-          </Banner>
-        )}
+        {/* Figma 1.5: „Slot ocupat” urcă de jos; cota nu a fost consumată. */}
+        <BottomSheet
+          open={slotTaken}
+          onOpenChange={(open) => {
+            if (!open) back();
+          }}
+          icon={
+            waitlist.isSuccess ? (
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success-ink">
+                <Check size={28} strokeWidth={3} aria-hidden />
+              </span>
+            ) : (
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-danger-soft text-danger">
+                <X size={30} strokeWidth={2.5} aria-hidden />
+              </span>
+            )
+          }
+          title={waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedTitle') : t('user.confirm.sheet.title')}
+          description={
+            waitlist.isSuccess
+              ? t('user.confirm.errors.waitlistJoinedBody')
+              : t('user.confirm.sheet.body', { day: fmtDayLong(start, lang).toLowerCase(), time: fmtTime(start) })
+          }
+        >
+          {waitlist.isError && (
+            <p role="alert" className="text-xs font-semibold text-danger-ink">
+              {waitlist.error instanceof ApiError ? waitlist.error.message : t('errors.generic')}
+            </p>
+          )}
+          {!waitlist.isSuccess && (
+            <Button
+              variant="accent"
+              size="lg"
+              loading={waitlist.isPending}
+              onClick={() => waitlist.mutate({ day: dayKey(offer.start), resource_id: offer.resource_id, start: offer.start, end: offer.end })}
+              className="w-full"
+            >
+              {t('user.confirm.errors.joinWaitlist')}
+            </Button>
+          )}
+          <Button variant="outline" size="lg" onClick={back} className="w-full">
+            {waitlist.isSuccess ? t('user.confirm.sheet.backToSlots') : t('user.confirm.sheet.chooseOther')}
+          </Button>
+        </BottomSheet>
         {laneTaken && (
           <Banner role="alert" tone="warn" title={t('user.confirm.errors.laneTakenTitle')}>
             <p>{t('user.confirm.errors.laneTakenBody')}</p>

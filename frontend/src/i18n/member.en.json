@@ -110,7 +110,13 @@
       "laneLabel": "Lane",
       "laneHint": "Choose a free lane",
       "laneAria": "Choose the lane",
-      "laneOption": "Lane {{n}}"
+      "laneOption": "Lane {{n}}",
+      "sheet": {
+        "title": "Slot taken",
+        "body": "Someone else confirmed {{day}}, {{time}} just before you. Your quota was not used.",
+        "chooseOther": "Choose another slot",
+        "backToSlots": "Back to times"
+      }
     },
     "qr": {
       "title": "Your access code",

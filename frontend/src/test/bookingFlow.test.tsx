@@ -79,12 +79,16 @@ describe('Confirmarea rezervării (FR-11)', () => {
 
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Confirmă rezervarea' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Acest interval tocmai a fost ocupat');
-    expect(screen.getByRole('button', { name: 'Confirmă rezervarea' })).toBeDisabled();
+    // Figma 1.5: fereastra „Slot ocupat” urcă de jos, peste ecranul de confirmare.
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveTextContent('Slot ocupat');
+    expect(sheet).toHaveTextContent('Cota ta nu a fost consumată');
+    expect(within(sheet).getByRole('button', { name: 'Alege alt slot' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmă rezervarea', hidden: true })).toBeDisabled();
 
-    await user.click(within(alert).getByRole('button', { name: 'Intră pe lista de așteptare' }));
-    expect(await screen.findByText('Ești pe lista de așteptare')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Intră pe lista de așteptare' }));
+    expect(await within(sheet).findByText('Ești pe lista de așteptare')).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Înapoi la ore' })).toBeInTheDocument();
     expect(await client.me.waitlist()).toEqual([expect.objectContaining({ resource_id: resourceId, start: slot.start })]);
   });
 
