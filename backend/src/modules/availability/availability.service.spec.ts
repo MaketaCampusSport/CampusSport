@@ -64,6 +64,21 @@ describe('AvailabilityService.getAvailability (FR-10, FR-11)', () => {
     expect(grid.mock.calls[0][0].resources).toEqual([HALL, COURT]);
   });
 
+  it('looks up the pool names of the lanes in the grid, and nothing when there are no lanes', async () => {
+    const { service, db } = setup();
+    await service.gridFor([COURT], DATE, TEST_USERS.student, NOW);
+    expect(db.sql(/SELECT id, name FROM resources/)).toHaveLength(0);
+    const lanes = setup();
+    lanes.db.calls.length = 0;
+    await lanes.service.gridFor(
+      [{ ...COURT, parentId: 'pool-id', laneNumber: 1 }],
+      DATE,
+      TEST_USERS.student,
+      NOW,
+    );
+    expect(lanes.db.sql(/SELECT id, name FROM resources/)[0].params).toEqual([['pool-id']]);
+  });
+
   it('by sport: checks that the sport exists, then takes every compatible resource', async () => {
     const { service, catalog } = setup();
     await service.getAvailability({ sport: 'sport', date: DATE }, undefined, NOW);

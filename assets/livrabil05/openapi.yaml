@@ -2837,6 +2837,21 @@ components:
         resource_name:
           type: string
           example: Teren baschet 2
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Grupul (bazinul) din care face parte culoarul; `null` pentru o resursă obișnuită.
+        parent_name:
+          type: string
+          nullable: true
+          example: Bazin
+          description: Numele grupului, ca aplicația să arate culoarele sub bazinul lor.
+        lane_number:
+          type: integer
+          nullable: true
+          example: 2
+          description: Numărul culoarului în bazin; `null` pentru o resursă obișnuită.
         slots:
           type: array
           items:

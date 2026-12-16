@@ -47,9 +47,10 @@ export class AvailabilityService {
   ): Promise<ResourceAvailabilityView[]> {
     const zone = this.config.facilityTimezone;
     const { start, end } = dayBounds(date, zone);
-    const [occupancies, rules] = await Promise.all([
+    const [occupancies, rules, parentNames] = await Promise.all([
       this.loadOccupancies(resources, start, end),
       this.settings.rules(),
+      this.loadParentNames(resources),
     ]);
 
     let quota: QuotaCounters = { used: 0, refunded: 0 };
@@ -61,7 +62,18 @@ export class AvailabilityService {
       ]);
     }
 
-    return buildGrid({ resources, occupancies, date, zone, now, rules, caller, quota, activeBookings });
+    return buildGrid({
+      resources,
+      parentNames,
+      occupancies,
+      date,
+      zone,
+      now,
+      rules,
+      caller,
+      quota,
+      activeBookings,
+    });
   }
 
   private async resolveResources(
@@ -86,6 +98,17 @@ export class AvailabilityService {
       message_ro: 'Alege o resursă sau un sport.',
       message_en: 'Choose a resource or a sport.',
     });
+  }
+
+  /** Names of the pools whose lanes are in the grid, so the app can group the lanes under their pool. */
+  private async loadParentNames(resources: Resource[]): Promise<Map<string, string>> {
+    const ids = [...new Set(resources.map((r) => r.parentId).filter((id): id is string => !!id))];
+    if (!ids.length) return new Map();
+    const rows: { id: string; name: string }[] = await this.dataSource.query(
+      `SELECT id, name FROM resources WHERE id = ANY($1::uuid[])`,
+      [ids],
+    );
+    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   private async loadOccupancies(resources: Resource[], start: Date, end: Date): Promise<GridOccupancy[]> {

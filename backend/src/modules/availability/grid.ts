@@ -36,11 +36,17 @@ export interface SlotView {
 export interface ResourceAvailabilityView {
   resource_id: string;
   resource_name: string;
+  /** Pool lanes: the group (pool) the lane belongs to and its number; null for an ordinary resource. */
+  parent_id: string | null;
+  parent_name: string | null;
+  lane_number: number | null;
   slots: SlotView[];
 }
 
 export interface GridInput {
   resources: Resource[];
+  /** Names of the groups (pools) of the lanes in `resources`, by id. */
+  parentNames?: Map<string, string>;
   occupancies: GridOccupancy[];
   date: string;
   zone: string;
@@ -91,7 +97,15 @@ export function buildGrid(input: GridInput): ResourceAvailabilityView[] {
         }
         return view;
       });
-    return { resource_id: resource.id, resource_name: resource.name, slots };
+    const parentId = resource.parentId ?? null;
+    return {
+      resource_id: resource.id,
+      resource_name: resource.name,
+      parent_id: parentId,
+      parent_name: parentId ? (input.parentNames?.get(parentId) ?? null) : null,
+      lane_number: resource.laneNumber ?? null,
+      slots,
+    };
   });
 }
 
