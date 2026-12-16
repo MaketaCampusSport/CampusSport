@@ -24,8 +24,11 @@
       "backAria": "Back to sport selection",
       "selectDayAria": "Choose day",
       "chooseCourtAndTime": "Choose court and time",
+      "chooseTime": "Choose a time",
       "courtCount_one": "{{count}} court",
       "courtCount_other": "{{count}} courts",
+      "laneCount_one": "{{count}} lane",
+      "laneCount_other": "{{count}} lanes",
       "emptyTitle": "No courts available",
       "emptyBody": "There are no active resources for {{sport}} on this day.",
       "showMore": "More times",
@@ -37,7 +40,8 @@
         "myBooking": "My booking",
         "peClass": "PE class",
         "occupied": "Occupied",
-        "waitlist": "Waitlist"
+        "waitlist": "Waitlist",
+        "freeLanes": "Free · {{free}}/{{total}}"
       },
       "selectHint": "Select a free time slot to continue",
       "continue": "Continue",
@@ -73,7 +77,9 @@
         "waitlistJoinedTitle": "You're on the waitlist",
         "waitlistJoinedBody": "We'll notify you as soon as the slot frees up.",
         "quotaExhaustedTitle": "Monthly quota reached",
-        "quotaExhaustedBody": "You have used all your free entries for this month."
+        "quotaExhaustedBody": "You have used all your free entries for this month.",
+        "laneTakenTitle": "The lane you chose was just taken",
+        "laneTakenBody": "Choose another free lane below."
       },
       "success": {
         "badge": "03/03 BOOKING CONFIRMED",
@@ -89,7 +95,11 @@
         "addedToCalendar": "Added to calendar (.ics)",
         "done": "Done",
         "calendarFailed": "The calendar file could not be downloaded"
-      }
+      },
+      "laneLabel": "Lane",
+      "laneHint": "Choose a free lane",
+      "laneAria": "Choose the lane",
+      "laneOption": "Lane {{n}}"
     },
     "qr": {
       "title": "Your access code",

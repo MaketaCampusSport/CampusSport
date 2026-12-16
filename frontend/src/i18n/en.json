@@ -51,15 +51,6 @@
     "themeDark": "Dark",
     "logout": "Sign out"
   },
-  "equipment": {
-    "panouri": "Backboards",
-    "fileu": "Net",
-    "mingi": "Balls",
-    "rachete": "Rackets",
-    "vestiar": "Locker room",
-    "tribuna": "Stands",
-    "porti": "Goals"
-  },
   "weekdays": {
     "long": {
       "1": "Monday",

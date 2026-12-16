@@ -1,6 +1,18 @@
 import { DataSource } from 'typeorm';
 import { hashPassword } from '../../modules/auth/password';
-import { EXAMPLE_PASSWORD, EXAMPLE_RESOURCES, EXAMPLE_SPORTS, EXAMPLE_USERS } from './example-data';
+import {
+  EXAMPLE_PASSWORD,
+  EXAMPLE_POOL_RESOURCES,
+  EXAMPLE_POOL_SPORTS,
+  EXAMPLE_RESOURCES,
+  EXAMPLE_SPORTS,
+  EXAMPLE_USERS,
+} from './example-data';
+import type { ExampleResource } from './example-data';
+
+const ALL_SPORTS = [...Object.values(EXAMPLE_SPORTS), ...Object.values(EXAMPLE_POOL_SPORTS)];
+/** Groups before their lanes, because `parent_id` is a foreign key. */
+const ALL_RESOURCES: ExampleResource[] = [...Object.values(EXAMPLE_RESOURCES), ...EXAMPLE_POOL_RESOURCES];
 
 /**
  * Idempotent development seed: sports, resources and one user per role.
@@ -12,7 +24,7 @@ export async function seedDevelopmentData(
 ): Promise<{ sports: number; resources: number; users: number }> {
   const passwordHash = await hashPassword(EXAMPLE_PASSWORD);
   await ds.transaction(async (em) => {
-    for (const s of Object.values(EXAMPLE_SPORTS)) {
+    for (const s of ALL_SPORTS) {
       await em.query(
         `INSERT INTO sports (id, name_ro, name_en, icon, required_equipment) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (id) DO UPDATE SET name_ro = EXCLUDED.name_ro, name_en = EXCLUDED.name_en,
@@ -20,16 +32,16 @@ export async function seedDevelopmentData(
         [s.id, s.name_ro, s.name_en, s.icon, s.required_equipment],
       );
     }
-    for (const r of Object.values(EXAMPLE_RESOURCES)) {
+    for (const r of ALL_RESOURCES) {
       await em.query(
         `INSERT INTO resources (id, name, type, location, photo_url, capacity, equipment, opening_hours, slot_minutes,
-           external_access, external_access_windows, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           external_access, external_access_windows, active, parent_id, lane_number)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, type = EXCLUDED.type, location = EXCLUDED.location,
            photo_url = EXCLUDED.photo_url, capacity = EXCLUDED.capacity, equipment = EXCLUDED.equipment,
            opening_hours = EXCLUDED.opening_hours, slot_minutes = EXCLUDED.slot_minutes,
            external_access = EXCLUDED.external_access, external_access_windows = EXCLUDED.external_access_windows,
-           active = EXCLUDED.active`,
+           active = EXCLUDED.active, parent_id = EXCLUDED.parent_id, lane_number = EXCLUDED.lane_number`,
         [
           r.id,
           r.name,
@@ -43,6 +55,8 @@ export async function seedDevelopmentData(
           r.external_access,
           r.external_access_windows ? JSON.stringify(r.external_access_windows) : null,
           r.active,
+          r.parent_id ?? null,
+          r.lane_number ?? null,
         ],
       );
       for (const sportId of r.sport_ids) {
@@ -65,8 +79,8 @@ export async function seedDevelopmentData(
     }
   });
   return {
-    sports: Object.keys(EXAMPLE_SPORTS).length,
-    resources: Object.keys(EXAMPLE_RESOURCES).length,
+    sports: ALL_SPORTS.length,
+    resources: ALL_RESOURCES.length,
     users: Object.keys(EXAMPLE_USERS).length,
   };
 }

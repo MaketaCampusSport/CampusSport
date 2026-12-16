@@ -36,6 +36,9 @@ export interface ExampleResource {
   external_access: ExternalAccess;
   external_access_windows: WeeklyHours | null;
   active: boolean;
+  /** Set on a lane: the group (the pool) it belongs to, and its number in it. */
+  parent_id?: string | null;
+  lane_number?: number | null;
 }
 
 const WEEKDAY_HOURS = [{ open: '07:00', close: '22:00' }];
@@ -95,28 +98,28 @@ export const EXAMPLE_SPORTS = {
     name_ro: 'Baschet',
     name_en: 'Basketball',
     icon: 'basketball',
-    required_equipment: ['panou'],
+    required_equipment: ['panou-baschet'],
   },
   tennis: {
     id: '9c3d5e7f-1a2b-4c4d-8e6f-0a1b2c3d4e5f',
     name_ro: 'Tenis',
     name_en: 'Tennis',
     icon: 'tennis',
-    required_equipment: ['fileu tenis'],
+    required_equipment: ['fileu-tenis'],
   },
   football: {
     id: '1d2e3f40-5a6b-4c7d-9e8f-a0b1c2d3e4f5',
     name_ro: 'Fotbal',
     name_en: 'Football',
     icon: 'football',
-    required_equipment: ['porți fotbal'],
+    required_equipment: ['porti-fotbal'],
   },
   volleyball: {
     id: '6e7f8091-a2b3-4c4d-8e5f-6a7b8c9d0e1f',
     name_ro: 'Volei',
     name_en: 'Volleyball',
     icon: 'volleyball',
-    required_equipment: ['fileu volei'],
+    required_equipment: ['fileu-volei'],
   },
 } satisfies Record<string, ExampleSport>;
 
@@ -128,7 +131,7 @@ export const EXAMPLE_RESOURCES = {
     location: '47.0245,28.8322',
     photo_url: 'https://campussport.example/media/teren-baschet-2.jpg',
     capacity: 10,
-    equipment: ['panou', 'minge baschet', 'vestiar'],
+    equipment: ['panou-baschet', 'mingi', 'vestiar'],
     sport_ids: [EXAMPLE_SPORTS.basketball.id],
     opening_hours: STANDARD_HOURS,
     slot_minutes: 60,
@@ -143,7 +146,7 @@ export const EXAMPLE_RESOURCES = {
     location: '47.0249,28.8317',
     photo_url: null,
     capacity: 30,
-    equipment: ['panou', 'fileu volei', 'vestiar'],
+    equipment: ['panou-baschet', 'fileu-volei', 'vestiar'],
     sport_ids: [EXAMPLE_SPORTS.basketball.id, EXAMPLE_SPORTS.volleyball.id],
     opening_hours: STANDARD_HOURS,
     slot_minutes: 90,
@@ -158,7 +161,7 @@ export const EXAMPLE_RESOURCES = {
     location: '47.0241,28.8329',
     photo_url: null,
     capacity: 4,
-    equipment: ['fileu tenis', 'rachete'],
+    equipment: ['fileu-tenis', 'rachete'],
     sport_ids: [EXAMPLE_SPORTS.tennis.id],
     opening_hours: STANDARD_HOURS,
     slot_minutes: 60,
@@ -189,7 +192,7 @@ export const EXAMPLE_RESOURCES = {
     location: '47.0252,28.8340',
     photo_url: null,
     capacity: 22,
-    equipment: ['porți fotbal', 'vestiar'],
+    equipment: ['porti-fotbal', 'vestiar'],
     sport_ids: [EXAMPLE_SPORTS.football.id],
     opening_hours: STANDARD_HOURS,
     slot_minutes: 90,
@@ -219,3 +222,78 @@ export const EXAMPLE_BLOCK_CREATE = {
   reason: 'Avarie',
   end: null,
 } as const;
+
+/** Sports added for v1.0 (swimming and the gym); kept apart so the unit tests keep their original four. */
+export const EXAMPLE_POOL_SPORTS = {
+  swimming: {
+    id: 'a7c1e5b3-2d4f-4a60-8b91-3c5d7e9f0a12',
+    name_ro: 'Înot',
+    name_en: 'Swimming',
+    icon: 'swimming',
+    required_equipment: ['culoar'],
+  },
+  fitness: {
+    id: 'b8d2f6c4-3e50-4b71-9ca2-4d6e8f0a1b23',
+    name_ro: 'Fitness',
+    name_en: 'Fitness',
+    icon: 'fitness',
+    required_equipment: ['aparate-fitness'],
+  },
+} satisfies Record<string, ExampleSport>;
+
+const POOL_ID = 'd9e3a7b5-4f61-4c82-8db3-5e7f9a1b2c34';
+const POOL_LOCATION = '47.0247,28.8335';
+
+/**
+ * The pool and its four lanes (a lane is a resource whose `parent_id` is the pool), plus the gym.
+ * The group comes first because the lanes reference it. Users book lanes, never the group itself.
+ */
+export const EXAMPLE_POOL_RESOURCES: ExampleResource[] = [
+  {
+    id: POOL_ID,
+    name: 'Bazin',
+    type: 'bazin',
+    location: POOL_LOCATION,
+    photo_url: null,
+    capacity: 24,
+    equipment: ['vestiar'],
+    sport_ids: [],
+    opening_hours: STANDARD_HOURS,
+    slot_minutes: 60,
+    external_access: 'leftover',
+    external_access_windows: null,
+    active: true,
+  },
+  ...[1, 2, 3, 4].map((lane): ExampleResource => ({
+    id: `e${lane}f4b8c6-5072-4d93-9ec4-6f8a0b2c3d4${lane}`,
+    name: `Bazin · Culoar ${lane}`,
+    type: 'culoar',
+    location: POOL_LOCATION,
+    photo_url: null,
+    capacity: 6,
+    equipment: ['culoar', 'vestiar'],
+    sport_ids: [EXAMPLE_POOL_SPORTS.swimming.id],
+    opening_hours: STANDARD_HOURS,
+    slot_minutes: 60,
+    external_access: 'leftover',
+    external_access_windows: null,
+    active: true,
+    parent_id: POOL_ID,
+    lane_number: lane,
+  })),
+  {
+    id: 'f0a5c9d7-6183-4ea4-8fd5-7a9b1c3d4e55',
+    name: 'Sala fitness',
+    type: 'sală',
+    location: '47.0250,28.8322',
+    photo_url: null,
+    capacity: 20,
+    equipment: ['aparate-fitness', 'vestiar'],
+    sport_ids: [EXAMPLE_POOL_SPORTS.fitness.id],
+    opening_hours: STANDARD_HOURS,
+    slot_minutes: 60,
+    external_access: 'leftover',
+    external_access_windows: null,
+    active: true,
+  },
+];

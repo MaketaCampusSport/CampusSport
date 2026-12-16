@@ -105,6 +105,15 @@ describe('WaitlistService.join, validation (FR-13, FR-30)', () => {
     });
   });
 
+  it('a pool can be subscribed to as a whole at one time (any of its lanes will do)', async () => {
+    const pool = { ...COURT, id: 'pool-id', name: 'Bazin' } as Resource;
+    const { waitlist } = setup({ resource: pool });
+    await expect(waitlist.join(student, { ...slotDto, resource_id: 'pool-id' }, NOW)).resolves.toMatchObject({
+      resource_id: 'pool-id',
+      status: 'waiting',
+    });
+  });
+
   it('an inactive or unknown resource is NOT_FOUND', async () => {
     await expect(
       setup({ resource: { ...COURT, active: false } as Resource }).waitlist.join(student, slotDto, NOW),
@@ -264,6 +273,32 @@ describe('WaitlistService worker side (SDD 7.2)', () => {
     const { waitlist, db } = setup({ resource: { ...COURT, active: false } as Resource });
     await expect(waitlist.offerFreedPeriod(COURT.id, { start: START, end: END }, NOW)).resolves.toEqual([]);
     expect(db.calls).toHaveLength(0);
+  });
+
+  it('a freed lane is also offered to whoever waits for its whole pool at that time', async () => {
+    const lane = {
+      ...COURT,
+      id: 'lane-2',
+      name: 'Bazin · Culoar 2',
+      parentId: 'pool-id',
+      laneNumber: 2,
+    } as Resource;
+    const { waitlist, db } = setup({
+      resource: lane,
+      handlers: [[/FROM waitlist w JOIN users/, () => [{ id: 'w-pool', user_id: student.id }]]],
+    });
+    await waitlist.offerFreedPeriod(lane.id, { start: START, end: END }, NOW);
+    const [candidates] = db.sql(/FROM waitlist w JOIN users/);
+    expect(candidates.params[0]).toEqual(['lane-2', 'pool-id']);
+    const [offer] = db.sql(/SET status = 'offered'/);
+    expect(offer.params[0]).toEqual(['w-pool']);
+    expect(offer.params[3]).toBe('lane-2'); // the offer is for the lane that freed up
+  });
+
+  it('an ordinary resource only serves its own waiting entries', async () => {
+    const { waitlist, db } = setup();
+    await waitlist.offerFreedPeriod(COURT.id, { start: START, end: END }, NOW);
+    expect(db.sql(/FROM waitlist w JOIN users/)[0].params[0]).toEqual([COURT.id]);
   });
 
   it('slotsWithin keeps future grid slots inside the period, across days', () => {

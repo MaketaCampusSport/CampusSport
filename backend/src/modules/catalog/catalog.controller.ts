@@ -5,6 +5,7 @@ import { CurrentUser, Public, Roles } from '../../common/auth/decorators';
 import { UuidParamPipe } from '../../common/http/uuid.pipe';
 import { CatalogService } from './catalog.service';
 import {
+  EquipmentResponse,
   ListResourcesQueryDto,
   ResourceCreateDto,
   ResourcePatchDto,
@@ -25,6 +26,14 @@ export class CatalogController {
   @ApiOkResponse({ type: [SportResponse] })
   listSports(): Promise<SportResponse[]> {
     return this.catalog.listSports();
+  }
+
+  @Public()
+  @Get('equipment')
+  @ApiOperation({ operationId: 'listEquipment', summary: 'Catalogul dotărilor' })
+  @ApiOkResponse({ type: [EquipmentResponse] })
+  listEquipment(): Promise<EquipmentResponse[]> {
+    return this.catalog.listEquipment();
   }
 
   @Public()

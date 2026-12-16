@@ -123,12 +123,18 @@ export type Sport = {
     readonly id: string;
 } & SportInput;
 
+export type Equipment = {
+    code: string;
+    name_ro: string;
+    name_en: string;
+};
+
 export type SportInput = {
     name_ro: string;
     name_en: string;
     icon: string;
     /**
-     * Dotările pe care trebuie să le aibă o resursă pentru acest sport.
+     * Codurile dotărilor (din `GET /equipment`) pe care trebuie să le aibă o resursă pentru acest sport.
      */
     required_equipment: Array<string>;
 };
@@ -167,7 +173,7 @@ export type ResourceInput = {
     photo_url?: string | null;
     capacity?: number;
     /**
-     * Dotări și echipament disponibil (ex. mingi, rachete, vestiar).
+     * Codurile dotărilor disponibile, din `GET /equipment` (ex. mingi, rachete, vestiar).
      */
     equipment?: Array<string>;
     /**
@@ -185,6 +191,14 @@ export type ResourceInput = {
      */
     external_access_windows?: WeeklyHours;
     active?: boolean;
+    /**
+     * Grupul (ex. bazinul) din care face parte culoarul. Se trimite împreună cu `lane_number`; ambele lipsesc pentru o resursă obișnuită sau pentru grupul însuși.
+     */
+    parent_id?: string | null;
+    /**
+     * Numărul culoarului în grup, unic în grup.
+     */
+    lane_number?: number | null;
 };
 
 export type Resource = {
@@ -226,6 +240,18 @@ export type Slot = {
 export type ResourceAvailability = {
     resource_id: string;
     resource_name: string;
+    /**
+     * Grupul (bazinul) din care face parte culoarul; `null` pentru o resursă obișnuită.
+     */
+    parent_id?: string | null;
+    /**
+     * Numele grupului, ca aplicația să arate culoarele sub bazinul lor.
+     */
+    parent_name?: string | null;
+    /**
+     * Numărul culoarului în bazin; `null` pentru o resursă obișnuită.
+     */
+    lane_number?: number | null;
     slots: Array<Slot>;
 };
 
@@ -1323,6 +1349,22 @@ export type ListSportsResponses = {
 };
 
 export type ListSportsResponse = ListSportsResponses[keyof ListSportsResponses];
+
+export type ListEquipmentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/equipment';
+};
+
+export type ListEquipmentResponses = {
+    /**
+     * Dotările, în ordinea de afișare.
+     */
+    200: Array<Equipment>;
+};
+
+export type ListEquipmentResponse = ListEquipmentResponses[keyof ListEquipmentResponses];
 
 export type ListResourcesData = {
     body?: never;

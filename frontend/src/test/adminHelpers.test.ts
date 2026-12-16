@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
-import type { AuditEntry, Block, Resource, Settings, Slot, Sport } from '@/api/generated';
+import type { AuditEntry, Block, Equipment, Resource, Settings, Slot, Sport } from '@/api/generated';
 import { ApiError } from '@/api/http';
 import { summary, toneOf } from '@/features/admin/audit/AuditPage';
 import { deliveryComplete } from '@/features/admin/blocks/queries';
@@ -10,11 +10,12 @@ import { errorMessage, isNotImplemented } from '@/features/admin/shared/errors';
 import {
   activeBlockByResource,
   activeResources,
+  equipmentName,
   equipmentOptions,
+  knownEquipment,
   resourceName,
   sportName,
 } from '@/features/admin/shared/queries';
-import { EQUIPMENT_IDS } from '@/lib/validators';
 
 const block = (id: string, resource_id: string, kind: Block['kind']) => ({ id, resource_id, kind }) as Block;
 const resource = (id: string, name: string, active?: boolean) => ({ id, name, active }) as Resource;
@@ -61,12 +62,25 @@ describe('resurse și sporturi', () => {
     expect(sportName(sport, 'ro')).toBe('Baschet');
   });
 
-  it('equipmentOptions: cele cunoscute, cele în plus și cele cerute de sporturi, fără dubluri', () => {
-    const sports = [{ required_equipment: ['panou', 'fileu'] }, { required_equipment: ['fileu', 'trambulină'] }] as Sport[];
-    const options = equipmentOptions(sports, ['vestiar', 'cronometru']);
-    expect(options.slice(0, EQUIPMENT_IDS.length)).toEqual([...EQUIPMENT_IDS]);
-    expect(options).toEqual(expect.arrayContaining(['cronometru', 'trambulină', 'fileu', 'panou']));
-    expect(new Set(options).size).toBe(options.length);
+  const catalog: Equipment[] = [
+    { code: 'panou-baschet', name_ro: 'Panou baschet', name_en: 'Basketball hoop' },
+    { code: 'vestiar', name_ro: 'Vestiar', name_en: 'Locker room' },
+  ];
+
+  it('equipmentOptions: exact catalogul din baza de date, în ordinea lui', () => {
+    expect(equipmentOptions(catalog)).toEqual(['panou-baschet', 'vestiar']);
+    expect(equipmentOptions(undefined)).toEqual([]);
+  });
+
+  it('equipmentName: numele din catalog în limba curentă; codul dacă nu e în catalog', () => {
+    expect(equipmentName(catalog, 'panou-baschet', 'ro')).toBe('Panou baschet');
+    expect(equipmentName(catalog, 'panou-baschet', 'en-GB')).toBe('Basketball hoop');
+    expect(equipmentName(catalog, 'trambulina', 'ro')).toBe('trambulina');
+  });
+
+  it('knownEquipment: dotările vechi dispar la salvare; fără catalog încărcat lista rămâne neatinsă', () => {
+    expect(knownEquipment(catalog, ['vestiar', 'panouri', 'panou-baschet'])).toEqual(['vestiar', 'panou-baschet']);
+    expect(knownEquipment(undefined, ['panouri'])).toEqual(['panouri']);
   });
 });
 

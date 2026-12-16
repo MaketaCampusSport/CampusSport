@@ -24,9 +24,13 @@
       "backAria": "Înapoi la alegerea sportului",
       "selectDayAria": "Alege ziua",
       "chooseCourtAndTime": "Alege terenul și ora",
+      "chooseTime": "Alege ora",
       "courtCount_one": "{{count}} teren",
       "courtCount_few": "{{count}} terenuri",
       "courtCount_other": "{{count}} de terenuri",
+      "laneCount_one": "{{count}} culoar",
+      "laneCount_few": "{{count}} culoare",
+      "laneCount_other": "{{count}} de culoare",
       "emptyTitle": "Niciun teren disponibil",
       "emptyBody": "Nu există resurse active pentru {{sport}} în această zi.",
       "showMore": "Mai multe ore",
@@ -38,7 +42,8 @@
         "myBooking": "Rezervarea mea",
         "peClass": "Curs EF",
         "occupied": "Ocupat",
-        "waitlist": "Listă de așteptare"
+        "waitlist": "Listă de așteptare",
+        "freeLanes": "Liber · {{free}}/{{total}}"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
       "continue": "Continuă",
@@ -74,7 +79,9 @@
         "waitlistJoinedTitle": "Ești pe lista de așteptare",
         "waitlistJoinedBody": "Vei primi o notificare dacă locul devine disponibil.",
         "quotaExhaustedTitle": "Cota lunară a fost epuizată",
-        "quotaExhaustedBody": "Ai folosit toate intrările gratuite din această lună."
+        "quotaExhaustedBody": "Ai folosit toate intrările gratuite din această lună.",
+        "laneTakenTitle": "Culoarul ales tocmai a fost ocupat",
+        "laneTakenBody": "Alege alt culoar liber de mai jos."
       },
       "success": {
         "badge": "03/03 REZERVARE CONFIRMATĂ",
@@ -90,7 +97,11 @@
         "addedToCalendar": "Adăugat în calendar (.ics)",
         "done": "Gata",
         "calendarFailed": "Calendarul nu a putut fi descărcat"
-      }
+      },
+      "laneLabel": "Culoar",
+      "laneHint": "Alege un culoar liber",
+      "laneAria": "Alege culoarul",
+      "laneOption": "Culoar {{n}}"
     },
     "qr": {
       "title": "Codul tău de acces",

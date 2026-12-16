@@ -13,8 +13,11 @@ export const OTHER_ADMIN = { id: 'u-admin-2', fullName: 'Dan Rusu', email: 'dan.
 export const iso = (d: Date): string => formatISO(d);
 
 /** Resursă completă (în contract toate câmpurile `ResourceInput` sunt opționale). */
-export type MockResource = Required<Omit<ResourceInput, 'photo_url' | 'external_access_windows'>> & {
+export type MockResource = Required<Omit<ResourceInput, 'photo_url' | 'external_access_windows' | 'parent_id' | 'lane_number'>> & {
   id: string;
+  /** Culoarele (grup + număr) nu sunt încă în datele demo. */
+  parent_id?: string | null;
+  lane_number?: number | null;
   photo_url: string | null;
   external_access_windows?: WeeklyHours;
 };

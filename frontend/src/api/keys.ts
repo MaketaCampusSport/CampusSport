@@ -4,6 +4,7 @@ import type { ListAuditLogData, ListBlocksData, ListBookingsData, ListUsersData 
 export const keys = {
   session: ['session'] as const,
   sports: ['sports'] as const,
+  equipment: ['equipment'] as const,
   resources: ['resources'] as const,
   dashboard: (date: string) => ['dashboard', date] as const,
   dashboardAll: ['dashboard'] as const,

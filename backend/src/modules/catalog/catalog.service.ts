@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { AuthUser } from '../../common/auth/auth.types';
 import { AppException } from '../../common/errors/app.exception';
 import { Resource, Sport } from '../../database/entities';
@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { invalidRanges } from '../availability/slots';
 import { SettingsService } from '../settings/settings.service';
 import {
+  EquipmentResponse,
   ResourceCreateDto,
   ResourcePatchDto,
   ResourceResponse,
@@ -23,6 +24,14 @@ function validationError(fields: Record<string, string[]>): AppException {
 }
 
 /** SDD module "Catalog": sports, resources, equipment, opening hours (FR-04, FR-06 – FR-08, FR-39). */
+/** Every pool gets this many lanes when it is created (v1.0 decision). */
+export const POOL_LANES = 4;
+
+/** A resource whose type is a swimming pool ("bazin", case and spaces ignored). */
+export function isPoolType(type: string | null | undefined): boolean {
+  return (type ?? '').trim().toLowerCase() === 'bazin';
+}
+
 @Injectable()
 export class CatalogService {
   constructor(
@@ -46,8 +55,14 @@ export class CatalogService {
     return sport;
   }
 
+  /** The equipment catalog, in display order (`GET /equipment`). */
+  listEquipment(): Promise<EquipmentResponse[]> {
+    return this.dataSource.query(`SELECT code, name_ro, name_en FROM equipment ORDER BY position, code`);
+  }
+
   async createSport(actor: AuthUser, dto: SportInputDto): Promise<SportResponse> {
     return this.dataSource.transaction(async (em) => {
+      await this.checkEquipment(em, 'required_equipment', dto.required_equipment);
       const sport = await em.getRepository(Sport).save({
         nameRo: dto.name_ro,
         nameEn: dto.name_en,
@@ -74,6 +89,7 @@ export class CatalogService {
       const repo = em.getRepository(Sport);
       const sport = await repo.findOneBy({ id });
       if (!sport) throw new AppException('NOT_FOUND');
+      await this.checkEquipment(em, 'required_equipment', dto.required_equipment);
       const before = toSportResponse(sport);
       Object.assign(sport, {
         nameRo: dto.name_ro,
@@ -151,23 +167,58 @@ export class CatalogService {
     );
     return this.dataSource.transaction(async (em) => {
       const sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
+      await this.checkLane(em, null, dto.parent_id ?? null, dto.lane_number ?? null);
+      await this.checkEquipment(em, 'equipment', dto.equipment ?? []);
+      // A new pool is a group: its sports go to the lanes created with it, the pool itself is not bookable.
+      const pool = isPoolType(dto.type) && !dto.parent_id;
       const repo = em.getRepository(Resource);
+      const common = {
+        location: dto.location,
+        photoUrl: dto.photo_url ?? null,
+        openingHours: dto.opening_hours as WeeklyHours,
+        slotMinutes: dto.slot_minutes ?? rules.default_slot_minutes,
+        externalAccess,
+        externalAccessWindows: (dto.external_access_windows as WeeklyHours | null | undefined) ?? null,
+        active: dto.active ?? true,
+      };
       const saved = await repo.save(
         repo.create({
+          ...common,
           name: dto.name,
           type: dto.type,
-          location: dto.location,
-          photoUrl: dto.photo_url ?? null,
           capacity: dto.capacity,
           equipment: dto.equipment ?? [],
-          openingHours: dto.opening_hours as WeeklyHours,
-          slotMinutes: dto.slot_minutes ?? rules.default_slot_minutes,
-          externalAccess,
-          externalAccessWindows: (dto.external_access_windows as WeeklyHours | null | undefined) ?? null,
-          active: dto.active ?? true,
-          sports,
+          parentId: dto.parent_id ?? null,
+          laneNumber: dto.lane_number ?? null,
+          sports: pool ? [] : sports,
         }),
       );
+      if (pool) {
+        for (let n = 1; n <= POOL_LANES; n++) {
+          const lane = await repo.save(
+            repo.create({
+              ...common,
+              name: `${dto.name} · Culoar ${n}`,
+              type: 'culoar',
+              capacity: Math.max(1, Math.ceil(dto.capacity / POOL_LANES)),
+              equipment: ['culoar'],
+              parentId: saved.id,
+              laneNumber: n,
+              sports,
+            }),
+          );
+          await this.audit.record(
+            {
+              actorId: actor.id,
+              action: 'resource.create',
+              entity: 'resource',
+              entityId: lane.id,
+              after: { ...toResourceResponse(lane) },
+            },
+            em,
+          );
+        }
+      }
       const after = toResourceResponse(saved);
       await this.audit.record(
         {
@@ -204,12 +255,20 @@ export class CatalogService {
       if (dto.external_access_windows !== undefined)
         patch.externalAccessWindows = dto.external_access_windows as WeeklyHours | null;
       if (dto.active !== undefined) patch.active = dto.active;
+      if (dto.parent_id !== undefined) patch.parentId = dto.parent_id;
+      if (dto.lane_number !== undefined) patch.laneNumber = dto.lane_number;
       Object.assign(resource, patch);
       this.checkSchedules(resource.openingHours, resource.externalAccess, resource.externalAccessWindows);
+      if (dto.parent_id !== undefined || dto.lane_number !== undefined)
+        await this.checkLane(em, id, resource.parentId ?? null, resource.laneNumber ?? null);
+      if (dto.equipment !== undefined) await this.checkEquipment(em, 'equipment', dto.equipment);
       if (dto.sport_ids !== undefined)
         resource.sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
 
       const after = toResourceResponse(await repo.save(resource));
+      // Switching a pool off switches its lanes off too.
+      if (dto.active === false)
+        await em.query(`UPDATE resources SET active = false WHERE parent_id = $1`, [id]);
       await this.audit.record(
         {
           actorId: actor.id,
@@ -223,6 +282,53 @@ export class CatalogService {
       );
       return after;
     });
+  }
+
+  /**
+   * A lane belongs to a group (never to another lane) and its number is free in that group.
+   * `parent_id` and `lane_number` go together; both null means a normal resource or a group.
+   */
+  private async checkLane(
+    em: EntityManager,
+    selfId: string | null,
+    parentId: string | null,
+    laneNumber: number | null,
+  ): Promise<void> {
+    const fields: Record<string, string[]> = {};
+    if ((parentId === null) !== (laneNumber === null)) {
+      fields.lane_number = ['parent_id and lane_number must be sent together'];
+    } else if (parentId !== null && laneNumber !== null) {
+      const parents: { id: string; parent_id: string | null }[] = await em.query(
+        `SELECT id, parent_id FROM resources WHERE id = $1`,
+        [parentId],
+      );
+      if (!parents.length) fields.parent_id = ['unknown resource'];
+      else if (parentId === selfId) fields.parent_id = ['a resource cannot be its own group'];
+      else if (parents[0].parent_id !== null) fields.parent_id = ['a lane cannot be a group'];
+      const taken: unknown[] = await em.query(
+        `SELECT 1 FROM resources WHERE parent_id = $1 AND lane_number = $2 AND ($3::uuid IS NULL OR id <> $3::uuid)`,
+        [parentId, laneNumber, selfId],
+      );
+      if (taken.length) fields.lane_number = ['lane number already used in this group'];
+      if (selfId) {
+        const children: unknown[] = await em.query(`SELECT 1 FROM resources WHERE parent_id = $1 LIMIT 1`, [
+          selfId,
+        ]);
+        if (children.length) fields.parent_id = ['a group that has lanes cannot become a lane'];
+      }
+    }
+    if (Object.keys(fields).length) throw validationError(fields);
+  }
+
+  /** Every code must exist in the equipment catalog; the unknown ones are named in the 422. */
+  private async checkEquipment(em: EntityManager, field: string, codes: string[]): Promise<void> {
+    if (!codes.length) return;
+    const known: { code: string }[] = await em.query(
+      `SELECT code FROM equipment WHERE code = ANY($1::text[])`,
+      [codes],
+    );
+    const unknown = [...new Set(codes)].filter((c) => !known.some((k) => k.code === c));
+    if (unknown.length) throw validationError({ [field]: [`unknown equipment: ${unknown.join(', ')}`] });
   }
 
   private async loadSports(repo: Repository<Sport>, ids: string[]): Promise<Sport[]> {

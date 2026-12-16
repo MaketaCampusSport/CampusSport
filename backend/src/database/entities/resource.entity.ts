@@ -49,6 +49,13 @@ export class Resource {
   @Column({ type: 'boolean' })
   active: boolean;
 
+  /** The group (e.g. the pool) when this resource is one of its lanes. */
+  @Column({ name: 'parent_id', type: 'uuid', nullable: true })
+  parentId?: string | null;
+
+  @Column({ name: 'lane_number', type: 'integer', nullable: true })
+  laneNumber?: number | null;
+
   @ManyToMany(() => Sport)
   @JoinTable({
     name: 'resource_sports',

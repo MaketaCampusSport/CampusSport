@@ -18,6 +18,7 @@ import type {
   CheckInResult,
   Dashboard,
   DeliveryStatus,
+  Equipment,
   EventCreate,
   GetAvailabilityData,
   GetMonthlyReportData,
@@ -114,6 +115,8 @@ export const client = {
 
   catalog: {
     sports: (signal?: AbortSignal) => http.get<Sport[]>('/sports', undefined, signal),
+    /** Catalogul fix al dotărilor (cod + nume RO/EN), în ordinea de afișare. */
+    equipment: (signal?: AbortSignal) => http.get<Equipment[]>('/equipment', undefined, signal),
     resources: (q: ListResourcesData['query'] = {}, signal?: AbortSignal) =>
       http.get<Resource[]>('/resources', q, signal),
     resource: (id: string, signal?: AbortSignal) => http.get<Resource>(`/resources/${enc(id)}`, undefined, signal),

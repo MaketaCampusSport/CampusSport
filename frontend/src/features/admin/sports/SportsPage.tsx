@@ -14,7 +14,7 @@ import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { toast } from '@/stores/toastStore';
 import { errorMessage } from '../shared/errors';
-import { equipmentOptions, sportName, useSports } from '../shared/queries';
+import { equipmentName, equipmentOptions, knownEquipment, sportName, useEquipment, useSports } from '../shared/queries';
 
 interface FormState {
   nameRo: string;
@@ -35,6 +35,7 @@ export default function SportsPage() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const sports = useSports();
+  const catalog = useEquipment().data;
   const [editing, setEditing] = useState<Sport | 'new' | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [submitted, setSubmitted] = useState(false);
@@ -81,7 +82,7 @@ export default function SportsPage() {
   function submit() {
     setSubmitted(true);
     if (errors.nameRo || errors.nameEn || errors.icon) return;
-    save.mutate({ name_ro: form.nameRo.trim(), name_en: form.nameEn.trim(), icon: form.icon.trim(), required_equipment: form.equipment });
+    save.mutate({ name_ro: form.nameRo.trim(), name_en: form.nameEn.trim(), icon: form.icon.trim(), required_equipment: knownEquipment(catalog, form.equipment) });
   }
 
   const list = sports.data ?? [];
@@ -131,7 +132,7 @@ export default function SportsPage() {
                       <span className="flex flex-wrap gap-1.5">
                         {s.required_equipment.map((e) => (
                           <Badge key={e} tone="neutral">
-                            {t(`equipment.${e}`, { defaultValue: e })}
+                            {equipmentName(catalog, e, i18n.language)}
                           </Badge>
                         ))}
                       </span>
@@ -202,12 +203,12 @@ export default function SportsPage() {
             <legend className="mb-1 text-sm font-semibold text-ink">{t('sports.fields.equipment')}</legend>
             <p className="mb-2 text-sm text-muted">{t('sports.hint.equipment')}</p>
             <div className="grid grid-cols-2 gap-2">
-              {equipmentOptions(list, form.equipment).map((id) => (
+              {equipmentOptions(catalog).map((id) => (
                 <CheckboxField
                   key={id}
                   checked={form.equipment.includes(id)}
                   onCheckedChange={(on) => toggleEquipment(id, on)}
-                  label={t(`equipment.${id}`, { defaultValue: id })}
+                  label={equipmentName(catalog, id, i18n.language)}
                 />
               ))}
             </div>

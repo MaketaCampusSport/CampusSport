@@ -233,12 +233,69 @@ describe('BlocksService', () => {
       ],
     );
     await blocks.remove(TEST_USERS.admin, 'b', NOW);
-    expect(sql(/SET period = tstzrange\(lower\(period\), \$2/)[0].params).toEqual(['b', NOW]);
+    expect(sql(/SET period = tstzrange\(lower\(period\), \$2/)[0].params).toEqual([['b'], NOW]);
     expect(events.periodFreed).toHaveBeenCalledWith(
       block.resource_id,
       NOW,
       new Date(NOW.getTime() + 14 * 86_400_000),
     );
+  });
+
+  it('a block on a pool is also created on each of its lanes and reports their cancelled bookings', async () => {
+    const lanes = ['lane-1', 'lane-2', 'lane-3', 'lane-4'];
+    const { blocks, sql } = service(
+      [studentBooking],
+      [[/SELECT l\.id FROM resources l/, () => lanes.map((id) => ({ id }))]],
+    );
+    const result = await blocks.create(TEST_USERS.admin, { ...EXAMPLE_BLOCK_CREATE }, NOW);
+    // one block on the pool itself + one per lane
+    expect(sql(/INSERT INTO occupancy/)).toHaveLength(5);
+    expect(sql(/INSERT INTO occupancy/).map((c) => c.params[0])).toEqual([
+      EXAMPLE_BLOCK_CREATE.resource_id,
+      ...lanes,
+    ]);
+    expect(result.block.id).toBe('new-block');
+    expect(events.slotsChanged).toHaveBeenCalledWith(
+      [EXAMPLE_BLOCK_CREATE.resource_id, ...lanes].map((resourceId) =>
+        expect.objectContaining({ resourceId }),
+      ),
+    );
+  });
+
+  it('remove: ending a block on a pool ends the identical blocks of its lanes too', async () => {
+    const block = {
+      id: 'pool-block',
+      resource_id: 'pool',
+      kind: 'emergency',
+      start: new Date('2026-11-12T10:00:00+02:00'),
+      end: null,
+      reason: 'Avarie',
+      recurrence_id: null,
+      created_by: TEST_USERS.admin.id,
+    };
+    const { blocks, sql } = service(
+      [],
+      [
+        [
+          /FROM occupancy WHERE id = \$1 AND kind <> 'booking' AND status = 'active' FOR UPDATE/,
+          () => [block],
+        ],
+        [
+          /JOIN resources r ON r\.id = o\.resource_id/,
+          () => [
+            { id: 'b1', resource_id: 'lane-1' },
+            { id: 'b2', resource_id: 'lane-2' },
+          ],
+        ],
+      ],
+    );
+    await blocks.remove(TEST_USERS.admin, 'pool-block', NOW);
+    expect(sql(/SET period = tstzrange\(lower\(period\), \$2/)[0].params).toEqual([
+      ['pool-block', 'b1', 'b2'],
+      NOW,
+    ]);
+    const freed = events.periodFreed.mock.calls.map((c) => c[0]);
+    expect(freed).toEqual(['pool', 'lane-1', 'lane-2']);
   });
 
   it('remove: a future block is cancelled; unknown -> 404', async () => {

@@ -70,6 +70,7 @@ export class WaitlistService {
       const start = new Date(dto.start);
       const end = new Date(dto.end);
       const resource = await this.dataSource.getRepository(Resource).findOneBy({ id: dto.resource_id });
+      // A pool (group) is accepted too: the offer comes for whichever of its lanes frees up first.
       if (!resource || !resource.active) throw new AppException('NOT_FOUND');
       const lookup = findSlot(resource.openingHours, resource.slotMinutes, start, this.zone);
       if ('error' in lookup || lookup.slot.end.getTime() !== end.getTime())
@@ -262,11 +263,18 @@ export class WaitlistService {
       `SELECT w.id, w.user_id FROM waitlist w JOIN users u ON u.id = w.user_id
        WHERE w.status = 'waiting' AND w.day = $4
          AND (u.status = 'active' OR u.suspended_until <= now())
-         AND ((w.resource_id = $1 AND w.period = tstzrange($2, $3, '[)'))
+         AND ((w.resource_id = ANY($1::uuid[]) AND w.period = tstzrange($2, $3, '[)'))
               OR (w.resource_id IS NULL AND w.sport_id = ANY($5::uuid[])))
        ORDER BY w.priority, w.created_at
        FOR UPDATE OF w SKIP LOCKED`,
-      [resource.id, slot.start, slot.end, dayOf(slot.start, this.zone), sportIds],
+      [
+        // a freed lane also serves whoever waits for the whole pool at that time
+        [resource.id, resource.parentId].filter((id): id is string => !!id),
+        slot.start,
+        slot.end,
+        dayOf(slot.start, this.zone),
+        sportIds,
+      ],
     );
     if (!candidates.length) return null;
 

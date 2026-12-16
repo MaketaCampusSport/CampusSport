@@ -71,6 +71,7 @@ export class BookingsService {
     if ('error' in lookup) throw new AppException(lookup.error);
     const slot = lookup.slot;
     this.validateInput(dto, resource);
+    await this.assertNotGroup(resource.id);
 
     const month = monthOf(slot.start, this.zone);
     let displaced: CancelledBooking[];
@@ -132,6 +133,19 @@ export class BookingsService {
     );
     const row = (await this.loadRow(bookingId))!;
     return toBookingResponse(row, this.zone, { qrToken: this.qrFor(row), confirmation: true });
+  }
+
+  /** A group (the pool) is booked through its lanes, never as a whole. */
+  private async assertNotGroup(resourceId: string): Promise<void> {
+    const lanes: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM resources WHERE parent_id = $1 LIMIT 1`,
+      [resourceId],
+    );
+    if (lanes.length) {
+      throw new AppException('VALIDATION_FAILED', {
+        details: { fields: { resource_id: ['this resource is a group: choose one of its lanes'] } },
+      });
+    }
   }
 
   private validateInput(dto: BookingCreateDto, resource: Resource): void {

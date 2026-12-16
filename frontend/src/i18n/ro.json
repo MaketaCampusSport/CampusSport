@@ -51,15 +51,6 @@
     "themeDark": "Întunecat",
     "logout": "Deconectare"
   },
-  "equipment": {
-    "panouri": "Panouri",
-    "fileu": "Fileu",
-    "mingi": "Mingi",
-    "rachete": "Rachete",
-    "vestiar": "Vestiar",
-    "tribuna": "Tribună",
-    "porti": "Porți"
-  },
   "weekdays": {
     "long": {
       "1": "Luni",

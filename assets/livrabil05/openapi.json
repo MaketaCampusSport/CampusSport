@@ -951,6 +951,36 @@
         }
       }
     },
+    "/equipment": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "listEquipment",
+        "summary": "Catalogul dotărilor",
+        "description": "Lista fixă a dotărilor; `equipment` la resurse și `required_equipment` la sporturi acceptă doar coduri de aici.",
+        "x-min-role": "public",
+        "x-srs": [
+          "FR-39"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dotările, în ordinea de afișare.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Equipment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/resources": {
       "get": {
         "tags": [
@@ -3938,6 +3968,28 @@
           }
         ]
       },
+      "Equipment": {
+        "type": "object",
+        "required": [
+          "code",
+          "name_ro",
+          "name_en"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "panou-baschet"
+          },
+          "name_ro": {
+            "type": "string",
+            "example": "Panou baschet"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Basketball hoop"
+          }
+        }
+      },
       "SportInput": {
         "type": "object",
         "required": [
@@ -3961,12 +4013,12 @@
           },
           "required_equipment": {
             "type": "array",
-            "description": "Dotările pe care trebuie să le aibă o resursă pentru acest sport.",
+            "description": "Codurile dotărilor (din `GET /equipment`) pe care trebuie să le aibă o resursă pentru acest sport.",
             "items": {
               "type": "string"
             },
             "example": [
-              "panou"
+              "panou-baschet"
             ]
           }
         }
@@ -4090,13 +4142,13 @@
           },
           "equipment": {
             "type": "array",
-            "description": "Dotări și echipament disponibil (ex. mingi, rachete, vestiar).",
+            "description": "Codurile dotărilor disponibile, din `GET /equipment` (ex. mingi, rachete, vestiar).",
             "items": {
               "type": "string"
             },
             "example": [
-              "panou",
-              "minge baschet",
+              "panou-baschet",
+              "mingi",
               "vestiar"
             ]
           },
@@ -4131,6 +4183,19 @@
           "active": {
             "type": "boolean",
             "example": true
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Grupul (ex. bazinul) din care face parte culoarul. Se trimite împreună cu `lane_number`; ambele lipsesc pentru o resursă obișnuită sau pentru grupul însuși."
+          },
+          "lane_number": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Numărul culoarului în grup, unic în grup.",
+            "example": 1
           }
         }
       },
@@ -4228,6 +4293,24 @@
           "resource_name": {
             "type": "string",
             "example": "Teren baschet 2"
+          },
+          "parent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Grupul (bazinul) din care face parte culoarul; `null` pentru o resursă obișnuită."
+          },
+          "parent_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Bazin",
+            "description": "Numele grupului, ca aplicația să arate culoarele sub bazinul lor."
+          },
+          "lane_number": {
+            "type": "integer",
+            "nullable": true,
+            "example": 2,
+            "description": "Numărul culoarului în bazin; `null` pentru o resursă obișnuită."
           },
           "slots": {
             "type": "array",

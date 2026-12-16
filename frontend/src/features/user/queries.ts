@@ -11,6 +11,8 @@ export const memberKeys = {
   resource: (id: string) => ['member', 'resource', id] as const,
   availability: (sport: string, date: string) => ['member', 'availability', sport, date] as const,
   availabilityAll: ['member', 'availability'] as const,
+  /** Culoarele unui bazin într-o zi (sub `availabilityAll`, ca să se reîmprospăteze după o rezervare). */
+  poolLanes: (poolId: string, date: string) => ['member', 'availability', 'pool', poolId, date] as const,
   quota: ['member', 'quota'] as const,
   bookings: (scope: 'upcoming' | 'history') => ['member', 'bookings', scope] as const,
   bookingsAll: ['member', 'bookings'] as const,
@@ -87,6 +89,19 @@ function useInvalidateBookings() {
     void qc.invalidateQueries({ queryKey: memberKeys.quota });
     void qc.invalidateQueries({ queryKey: memberKeys.waitlist });
   };
+}
+
+/**
+ * Grila resursei într-o zi. Pentru un bazin, serverul întoarce grilele culoarelor lui
+ * (`parent_id` = bazinul); pentru o resursă obișnuită, doar grila ei.
+ */
+export function usePoolLanes(resourceId: string | undefined, date: string | undefined) {
+  return useQuery({
+    queryKey: memberKeys.poolLanes(resourceId ?? '', date ?? ''),
+    queryFn: ({ signal }) => client.availability.get({ resource: resourceId!, date: date! }, signal),
+    enabled: Boolean(resourceId && date),
+    select: (data) => (data.resources ?? []).filter((r) => r.parent_id === resourceId),
+  });
 }
 
 export function useCreateBooking() {

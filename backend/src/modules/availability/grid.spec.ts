@@ -91,6 +91,13 @@ describe('buildGrid', () => {
     expect(at('07')).toMatchObject({ status: 'free', bookable: false }); // already started
   });
 
+  it('an ordinary resource has no pool; a lane names its pool and its number', () => {
+    expect(grid().resource).toMatchObject({ parent_id: null, parent_name: null, lane_number: null });
+    const lane = { ...court, parentId: 'pool-id', laneNumber: 3 };
+    const { resource } = grid({ resources: [lane], parentNames: new Map([['pool-id', 'Bazin']]) });
+    expect(resource).toMatchObject({ parent_id: 'pool-id', parent_name: 'Bazin', lane_number: 3 });
+  });
+
   it('owner sees "mine" with booking_id; others see occupied + waitlist', () => {
     expect(grid({ caller: TEST_USERS.student }).at('18')).toEqual({
       start: '2026-11-12T18:00:00+02:00',
