@@ -11,6 +11,7 @@ const memberPages: RouteObject[] = [
   { path: 'search', lazy: async () => ({ Component: (await import('@/features/user/booking/SearchPage')).default }) },
   { path: 'book/:resourceId', lazy: async () => ({ Component: (await import('@/features/user/booking/ConfirmPage')).default }) },
   { path: 'bookings', lazy: async () => ({ Component: (await import('@/features/user/bookings/MyBookingsPage')).default }) },
+  { path: 'bookings/:bookingId/qr', lazy: async () => ({ Component: (await import('@/features/user/bookings/QrPage')).default }) },
   { path: 'profile', lazy: async () => ({ Component: (await import('@/features/user/profile/ProfilePage')).default }) },
 ];
 

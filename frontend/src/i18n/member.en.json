@@ -125,7 +125,12 @@
       "window": "Check-in: {{window}}",
       "hint": "Show the QR code to the staff at the entrance (-10/+15 min around the booking time).",
       "next": "Next booking",
-      "openAria": "Open the QR code for {{name}}"
+      "openAria": "Open the QR code for {{name}}",
+      "activeBooking": "Active booking",
+      "codeLabel": "Code: {{code}}",
+      "windowBody": "Entry from 10 min before until 15 min after the booking starts (−10/+15 min).",
+      "help": "Show the QR code to the staff at the entrance. Turn up the screen brightness. If it cannot be scanned, give them {{code}}.",
+      "backToBooking": "Back to booking"
     },
     "bookings": {
       "eyebrow": "My schedule",
@@ -133,7 +138,7 @@
       "upcoming": "Upcoming",
       "history": "History",
       "status": {
-        "active": "Active",
+        "active": "Confirmed",
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
@@ -145,14 +150,15 @@
       },
       "cancelReason": "Reason: {{reason}}",
       "checkedIn": "Checked in ✓",
-      "showQr": "QR code",
+      "showQr": "Show QR code",
       "calendar": "Calendar (.ics)",
       "cancel": "Cancel",
       "cancelTitle": "Cancel this booking?",
       "cancelBody": "The entry is refunded if you cancel at least 2 hours before.",
       "cancelConfirm": "Yes, cancel",
       "cancelledRefunded": "Booking cancelled. The entry was refunded.",
-      "cancelledNoRefund": "Booking cancelled. The entry is no longer refundable."
+      "cancelledNoRefund": "Booking cancelled. The entry is no longer refundable.",
+      "qrTip": "Have your QR code ready at the entrance. See you on the court!"
     },
     "waitlist": {
       "title": "Waitlists",

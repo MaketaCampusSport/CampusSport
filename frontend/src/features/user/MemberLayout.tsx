@@ -49,7 +49,7 @@ export function ScreenHeader({ title, tagline, action }: { title: string; taglin
     <header className="bg-navy px-4 pb-6 pt-5 text-white">
       <BrandBar right={tagline} />
       <div className="mt-3 flex items-end justify-between gap-3">
-        <h1 className="heading min-w-0 truncate text-[32px] uppercase leading-none tracking-wide text-white">{title}</h1>
+        <h1 className="heading min-w-0 break-words text-[32px] uppercase leading-[0.95] tracking-wide text-white">{title}</h1>
         {action}
       </div>
     </header>

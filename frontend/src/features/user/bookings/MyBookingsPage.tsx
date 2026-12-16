@@ -1,20 +1,21 @@
-import { CalendarPlus, QrCode, X } from 'lucide-react';
+import { QrCode, ScanLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Booking, WaitlistEntry } from '@/api/generated';
 import { ApiError } from '@/api/http';
-import { Badge, type BadgeTone } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Modal } from '@/components/ui/Modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toastStore';
-import { QrPassModal } from '../components/QrTicketCard';
+import { useNavigate } from 'react-router';
+import { cn } from '@/lib/cn';
 import { bookingCode, fmtDayLong, fmtTime, fmtTimeRange, isUpcoming, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
+import { useBookingSports } from './sports';
 import {
-  downloadBookingCalendar,
   useAcceptOffer,
   useCancelBooking,
   useLeaveWaitlist,
@@ -22,65 +23,64 @@ import {
   useMyWaitlist,
 } from '../queries';
 
-const STATUS_TONE: Record<Booking['status'], BadgeTone> = {
-  active: 'brand',
-  completed: 'success',
-  cancelled: 'neutral',
-  no_show: 'danger',
+const STATUS_PILL: Record<Booking['status'], string> = {
+  active: 'bg-sun text-onsun',
+  completed: 'bg-brand-soft text-brand-text',
+  cancelled: 'bg-danger-soft text-danger-ink',
+  no_show: 'bg-danger-soft text-danger-ink',
 };
 
 function errorMessage(err: unknown, fallback: string) {
   return err instanceof ApiError ? err.message : fallback;
 }
 
-function BookingRow({ booking, onCancel }: { booking: Booking; onCancel?: (b: Booking) => void }) {
+function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: string; onCancel?: (b: Booking) => void }) {
   const { t, i18n } = useTranslation();
   const lang = langOf(i18n.language);
-  const [qrOpen, setQrOpen] = useState(false);
+  const navigate = useNavigate();
   const upcoming = isUpcoming(booking);
   const code = bookingCode(booking);
 
   return (
     <li>
-      <Card className="border border-line/60 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-ink">{booking.resource_name}</p>
-            <p className="mt-0.5 text-xs font-medium capitalize text-muted">
-              {fmtDayLong(booking.start, lang)} · {fmtTimeRange(booking.start, booking.end)}
-            </p>
-            <p className="mt-0.5 font-mono text-[11px] text-muted">{code}</p>
-          </div>
-          <Badge tone={STATUS_TONE[booking.status]}>{t(`user.bookings.status.${booking.status}`)}</Badge>
+      {/* Figma 2.5: sportul, starea, terenul, data, codul, „Anulează” și „Vezi codul QR”. */}
+      <Card className={cn('border p-4', upcoming ? 'border-brand' : 'border-line/60')}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="heading truncate text-lg uppercase tracking-wide text-brand-text">{sport || '\u00a0'}</span>
+          <span
+            className={cn(
+              'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+              booking.status === 'active' ? 'bg-sun text-onsun' : STATUS_PILL[booking.status],
+            )}
+          >
+            {t(`user.bookings.status.${booking.status}`)}
+          </span>
         </div>
+        <p className="heading mt-1 text-2xl normal-case leading-tight text-ink">{booking.resource_name}</p>
+        <p className="mt-0.5 text-sm font-medium capitalize text-muted">
+          {fmtDayLong(booking.start, lang)} | {fmtTime(booking.start)}
+        </p>
         {booking.status === 'cancelled' && booking.cancel_reason && (
           <p className="mt-2 text-xs text-muted">{t('user.bookings.cancelReason', { reason: booking.cancel_reason })}</p>
         )}
         {booking.checked_in_at && <p className="mt-2 text-xs font-semibold text-success-ink">{t('user.bookings.checkedIn')}</p>}
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-muted">
+            <QrCode size={16} className="text-brand-text" aria-hidden />
+            {code}
+          </span>
+          {upcoming && onCancel && (
+            <Button size="sm" variant="danger" onClick={() => onCancel(booking)} className="rounded-full px-5">
+              {t('user.bookings.cancel')}
+            </Button>
+          )}
+        </div>
         {upcoming && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="accent" leftIcon={<QrCode size={16} aria-hidden />} onClick={() => setQrOpen(true)}>
-              {t('user.bookings.showQr')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              leftIcon={<CalendarPlus size={16} aria-hidden />}
-              onClick={() =>
-                downloadBookingCalendar(booking.id, code).catch(() => toast.error(t('user.confirm.success.calendarFailed')))
-              }
-            >
-              {t('user.bookings.calendar')}
-            </Button>
-            {onCancel && (
-              <Button size="sm" variant="ghost" leftIcon={<X size={16} aria-hidden />} onClick={() => onCancel(booking)}>
-                {t('user.bookings.cancel')}
-              </Button>
-            )}
-          </div>
+          <Button variant="accent" size="lg" onClick={() => navigate(`/user/bookings/${booking.id}/qr`)} className="mt-3 w-full">
+            {t('user.bookings.showQr')}
+          </Button>
         )}
       </Card>
-      {upcoming && <QrPassModal booking={booking} open={qrOpen} onOpenChange={setQrOpen} />}
     </li>
   );
 }
@@ -88,6 +88,7 @@ function BookingRow({ booking, onCancel }: { booking: Booking; onCancel?: (b: Bo
 function BookingList({ scope }: { scope: 'upcoming' | 'history' }) {
   const { t } = useTranslation();
   const bookings = useMyBookings(scope);
+  const sportOf = useBookingSports();
   const cancel = useCancelBooking();
   const [toCancel, setToCancel] = useState<Booking | null>(null);
 
@@ -111,9 +112,15 @@ function BookingList({ scope }: { scope: 'upcoming' | 'history' }) {
     <>
       <ul className="space-y-3">
         {items.map((b) => (
-          <BookingRow key={b.id} booking={b} onCancel={scope === 'upcoming' ? setToCancel : undefined} />
+          <BookingRow key={b.id} booking={b} sport={sportOf(b)} onCancel={scope === 'upcoming' ? setToCancel : undefined} />
         ))}
       </ul>
+      {scope === 'upcoming' && (
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-soft p-4 text-sm text-ink/80">
+          <ScanLine size={22} className="shrink-0 text-brand-text" aria-hidden />
+          <p>{t('user.bookings.qrTip')}</p>
+        </div>
+      )}
       <Modal
         open={!!toCancel}
         onOpenChange={(o) => {
@@ -228,20 +235,27 @@ function WaitlistSection() {
   );
 }
 
+/** Taburile galbene din Figma („Viitoare 2” / „Istoric”). */
+const TAB =
+  'flex-1 rounded-full data-[state=active]:!bg-sun data-[state=active]:!text-onsun data-[state=active]:shadow-card';
+
 /** Rezervările mele (FR-12, FR-13) și lista de așteptare (FR-27). */
 export default function MyBookingsPage() {
   const { t } = useTranslation();
+  const upcoming = useMyBookings('upcoming');
+  const upcomingCount = (upcoming.data?.items ?? []).filter(isUpcoming).length;
   return (
     <div className="flex-1 pb-6">
       <ScreenHeader title={t('user.bookings.title')} />
-      <div className="px-4 pt-2">
+      <div className="px-4 pt-4">
         <WaitlistSection />
         <Tabs defaultValue="upcoming">
-          <TabsList className="mb-4 w-full">
-            <TabsTrigger value="upcoming" className="flex-1">
+          <TabsList className="mb-4 w-full rounded-full bg-subtle p-1.5 shadow-none">
+            <TabsTrigger value="upcoming" className={TAB}>
               {t('user.bookings.upcoming')}
+              {upcomingCount > 0 && <span className="ml-1.5 text-xs font-extrabold">{upcomingCount}</span>}
             </TabsTrigger>
-            <TabsTrigger value="history" className="flex-1">
+            <TabsTrigger value="history" className={TAB}>
               {t('user.bookings.history')}
             </TabsTrigger>
           </TabsList>

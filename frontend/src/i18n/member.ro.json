@@ -127,7 +127,12 @@
       "window": "Check-in: {{window}}",
       "hint": "Arată codul QR personalului de la intrare (-10/+15 min față de ora rezervării).",
       "next": "Următoarea rezervare",
-      "openAria": "Deschide codul QR pentru {{name}}"
+      "openAria": "Deschide codul QR pentru {{name}}",
+      "activeBooking": "Rezervarea activă",
+      "codeLabel": "Cod: {{code}}",
+      "windowBody": "Acces cu 10 min înainte și până la 15 min după începerea rezervării (−10/+15 min).",
+      "help": "Arată codul QR personalului de la intrare. Mărește luminozitatea ecranului. Dacă nu poate fi scanat, comunică {{code}}.",
+      "backToBooking": "Înapoi la rezervare"
     },
     "bookings": {
       "eyebrow": "Programul meu",
@@ -135,7 +140,7 @@
       "upcoming": "Viitoare",
       "history": "Istoric",
       "status": {
-        "active": "Activă",
+        "active": "Confirmată",
         "completed": "Încheiată",
         "cancelled": "Anulată",
         "no_show": "Neprezentare"
@@ -147,14 +152,15 @@
       },
       "cancelReason": "Motiv: {{reason}}",
       "checkedIn": "Check-in făcut ✓",
-      "showQr": "Cod QR",
+      "showQr": "Vezi codul QR",
       "calendar": "Calendar (.ics)",
       "cancel": "Anulează",
       "cancelTitle": "Anulezi rezervarea?",
       "cancelBody": "Intrarea se restituie dacă anulezi cu cel puțin 2 ore înainte.",
       "cancelConfirm": "Da, anulează",
       "cancelledRefunded": "Rezervare anulată. Intrarea a fost restituită.",
-      "cancelledNoRefund": "Rezervare anulată. Intrarea nu se mai restituie."
+      "cancelledNoRefund": "Rezervare anulată. Intrarea nu se mai restituie.",
+      "qrTip": "Pregătește codul QR la intrarea în sală. Ne vedem pe teren!"
     },
     "waitlist": {
       "title": "Liste de așteptare",
