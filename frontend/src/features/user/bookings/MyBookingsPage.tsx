@@ -233,7 +233,7 @@ export default function MyBookingsPage() {
   const { t } = useTranslation();
   return (
     <div className="flex-1 pb-6">
-      <ScreenHeader eyebrow={t('user.bookings.eyebrow')} title={t('user.bookings.title')} />
+      <ScreenHeader title={t('user.bookings.title')} />
       <div className="px-4 pt-2">
         <WaitlistSection />
         <Tabs defaultValue="upcoming">

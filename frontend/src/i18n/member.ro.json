@@ -7,6 +7,9 @@
       "bookings": "Rezervări",
       "profile": "Profil"
     },
+    "brand": {
+      "tagline": "E timpul pentru sport"
+    },
     "home": {
       "greeting": "Salut, {{name}}",
       "subtitle": "CE SPORT JOCI AZI?",
@@ -114,7 +117,7 @@
     },
     "bookings": {
       "eyebrow": "Programul meu",
-      "title": "Rezervări",
+      "title": "Rezervările mele",
       "upcoming": "Viitoare",
       "history": "Istoric",
       "status": {
@@ -155,7 +158,7 @@
     },
     "profile": {
       "eyebrow": "Contul meu",
-      "title": "Profil",
+      "title": "Profilul meu",
       "quotaTitle": "Cota lunii",
       "quotaBody": "{{remaining}} din {{limit}} intrări rămase ({{refunded}} restituite).",
       "notificationsTitle": "Notificări",

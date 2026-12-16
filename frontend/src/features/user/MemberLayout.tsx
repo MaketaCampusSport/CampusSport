@@ -1,4 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { BottomNav } from '@/components/BottomNav';
 import { Spinner } from '@/components/ui/feedback';
@@ -25,15 +27,31 @@ export function MemberLayout() {
   );
 }
 
-/** Antetul comun al ecranelor din aplicație. */
-export function ScreenHeader({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: ReactNode }) {
+/** Bara de sus din Figma: „↗ CampusSport” în stânga, un mesaj scurt (galben) în dreapta. */
+export function BrandBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+  const { t } = useTranslation();
   return (
-    <header className="flex items-end justify-between gap-3 px-4 pb-2 pt-6">
-      <div className="min-w-0">
-        {eyebrow && <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{eyebrow}</p>}
-        <h1 className="heading mt-0.5 truncate text-3xl leading-tight text-ink">{title}</h1>
+    <div className="flex items-center justify-between gap-3">
+      {left ?? (
+        <span className="flex items-center gap-1.5 text-sm font-bold text-white">
+          <ArrowUpRight size={18} strokeWidth={2.5} className="text-sun" aria-hidden />
+          CampusSport
+        </span>
+      )}
+      <span className="text-right text-[10px] font-bold uppercase tracking-wider text-sun">{right ?? t('user.brand.tagline')}</span>
+    </div>
+  );
+}
+
+/** Antetul închis comun al ecranelor din aplicație (Figma: „Rezervările mele”, „Profilul meu”). */
+export function ScreenHeader({ title, tagline, action }: { title: string; tagline?: string; action?: ReactNode }) {
+  return (
+    <header className="bg-navy px-4 pb-6 pt-5 text-white">
+      <BrandBar right={tagline} />
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <h1 className="heading min-w-0 truncate text-[32px] uppercase leading-none tracking-wide text-white">{title}</h1>
+        {action}
       </div>
-      {action}
     </header>
   );
 }

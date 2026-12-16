@@ -115,7 +115,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex-1 pb-6">
-      <ScreenHeader eyebrow={t('user.profile.eyebrow')} title={t('user.profile.title')} />
+      <ScreenHeader title={t('user.profile.title')} />
       <div className="space-y-4 px-4 pt-2">
         <Card className="flex items-center gap-3 border border-line/60 p-4">
           <Avatar name={user.full_name} src={user.avatar_url} tone="accent" size="md" />

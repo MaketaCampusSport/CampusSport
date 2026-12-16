@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { Slot } from '@/api/generated';
@@ -99,23 +99,25 @@ export default function SearchPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-4">
+      <div className="bg-navy px-4 pb-5 pt-4 text-white">
         <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-sun">{t('user.availability.stepTitle')}</span>
           <Link
             to="/user"
             aria-label={t('user.availability.backAria')}
-            className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle"
+            className="-mr-1 flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-sm font-bold text-white hover:text-sun"
           >
-            <ChevronLeft size={22} strokeWidth={2.5} aria-hidden />
+            <ArrowLeft size={18} strokeWidth={2.5} aria-hidden />
+            CampusSport
           </Link>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-brand-text">{t('user.availability.stepTitle')}</span>
-          <span className="w-11" aria-hidden />
         </div>
+        <h1 className="heading mt-1 text-[34px] uppercase leading-none tracking-wide text-white">{title}</h1>
+      </div>
 
-        <h1 className="heading mt-1 text-3xl uppercase tracking-wide text-ink">{title}</h1>
+      <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-3">
 
         {(sports.data?.length ?? 0) > 1 && (
-          <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
             {sports.data!.map((s) => (
               <button
                 key={s.id}
@@ -124,7 +126,7 @@ export default function SearchPage() {
                 onClick={() => update({ sport: s.id })}
                 className={cn(
                   'h-9 shrink-0 rounded-full px-3.5 text-xs font-bold transition-colors',
-                  s.id === sportId ? 'bg-ink text-surface' : 'bg-subtle text-ink hover:bg-line/60',
+                  s.id === sportId ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:border-brand',
                 )}
               >
                 {sportName(s, lang)}
@@ -145,10 +147,10 @@ export default function SearchPage() {
                 onClick={() => update({ date: day.key })}
                 className={cn(
                   'flex min-h-[60px] min-w-[58px] shrink-0 flex-col items-center justify-center rounded-2xl px-2.5 py-2 transition-all',
-                  isSelected ? 'bg-brand text-white shadow-card' : 'bg-subtle text-ink hover:bg-line/60',
+                  isSelected ? 'bg-sun text-onsun shadow-card' : 'bg-subtle text-ink hover:bg-line/60',
                 )}
               >
-                <span className={cn('text-[10px] font-bold uppercase tracking-wider', isSelected ? 'text-white/90' : 'text-muted')}>
+                <span className={cn('text-[10px] font-bold uppercase tracking-wider', isSelected ? 'text-onsun/80' : 'text-muted')}>
                   {fmtWeekdayShort(day.noon, lang)}
                 </span>
                 <span className="heading mt-0.5 text-xl leading-tight">{fmtDayNumber(day.noon)}</span>

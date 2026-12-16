@@ -7,6 +7,9 @@
       "bookings": "Bookings",
       "profile": "Profile"
     },
+    "brand": {
+      "tagline": "Time for sport"
+    },
     "home": {
       "greeting": "Hi, {{name}}",
       "subtitle": "WHAT SPORT ARE YOU PLAYING TODAY?",
@@ -112,7 +115,7 @@
     },
     "bookings": {
       "eyebrow": "My schedule",
-      "title": "Bookings",
+      "title": "My bookings",
       "upcoming": "Upcoming",
       "history": "History",
       "status": {
@@ -153,7 +156,7 @@
     },
     "profile": {
       "eyebrow": "My account",
-      "title": "Profile",
+      "title": "My profile",
       "quotaTitle": "This month's quota",
       "quotaBody": "{{remaining}} of {{limit}} entries left ({{refunded}} refunded).",
       "notificationsTitle": "Notifications",

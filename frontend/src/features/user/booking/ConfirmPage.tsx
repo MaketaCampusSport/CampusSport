@@ -27,13 +27,12 @@ import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, usePoolLane
 import { freeLanesAt } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
-function SuccessScreen({ booking, sportLabel }: { booking: Booking; sportLabel: string }) {
+function SuccessScreen({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const [calendar, setCalendar] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const code = bookingCode(booking);
-  const message = lang === 'en' ? booking.message_en : booking.message_ro;
 
   async function addToCalendar() {
     setCalendar('busy');
@@ -46,53 +45,40 @@ function SuccessScreen({ booking, sportLabel }: { booking: Booking; sportLabel: 
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3.5">
-        <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest text-success-ink">
-          {t('user.confirm.success.badge')}
-        </span>
-        <span className="font-mono text-xs font-bold text-muted">{code}</span>
-      </header>
-
-      <main className="flex flex-1 flex-col items-center justify-center space-y-5 px-4 py-5 text-center">
-        <Card className="flex flex-col items-center border border-line/60 p-5">
-          <div className="rounded-2xl bg-white p-2">
-            {booking.qr_token && (
-              <QRCode value={booking.qr_token} size={192} fgColor="#1A2238" bgColor="#FFFFFF" aria-label={t('user.qr.aria', { code })} />
-            )}
-          </div>
-          <span className="mt-2.5 font-mono text-xs font-bold text-ink">{code}</span>
-        </Card>
-
-        <div>
-          <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-sun text-onsun">
-            <Check size={18} strokeWidth={3} aria-hidden />
-          </div>
-          <h1 className="heading text-4xl uppercase leading-none tracking-wide text-ink">{t('user.confirm.success.headline')}</h1>
-          <p className="mt-1.5 text-sm font-medium text-muted">
-            {t('user.confirm.success.subtitlePrefix')} <span className="font-bold lowercase text-ink">{fmtDayLong(booking.start, lang)}</span>{' '}
-            {t('user.confirm.success.subtitleAt')} <span className="font-bold text-ink">{fmtTime(booking.start)}</span>{' '}
-            {t('user.confirm.success.subtitleOn')} <span className="font-bold text-ink">{booking.resource_name}</span>
-          </p>
-          {message && <p className="mt-1 text-xs font-semibold text-success-ink">{message}</p>}
+    <div className="flex flex-1 flex-col bg-surface">
+      {/* Figma 1.4: bifa, „GATA!”, unde te așteptăm, codul QR, apoi teren · dată · oră. */}
+      <main className="flex flex-1 flex-col items-center px-4 pb-5 pt-8 text-center">
+        <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-sun text-onsun">
+          <Check size={26} strokeWidth={3} aria-hidden />
         </div>
+        <h1 className="heading mt-4 text-5xl uppercase leading-none tracking-wide text-ink">{t('user.confirm.success.headline')}</h1>
+        <p className="mt-3 text-sm font-medium text-ink">
+          {t('user.confirm.success.subtitlePrefix')} <span className="lowercase">{fmtDayLong(booking.start, lang)}</span>{' '}
+          {t('user.confirm.success.subtitleAt')} {fmtTime(booking.start)} {t('user.confirm.success.subtitleOn')} {booking.resource_name}
+        </p>
 
-        <Card className="grid w-full grid-cols-3 divide-x divide-line border border-line/60 p-4">
-          {[
-            [t('user.confirm.success.courtCol'), sportLabel || booking.resource_name],
-            [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
-            [t('user.confirm.success.timeCol'), fmtTimeRange(booking.start, booking.end)],
-          ].map(([label, value]) => (
-            <div key={label} className="px-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
-              <p className="mt-1 truncate text-xs font-extrabold capitalize text-ink">{value}</p>
-            </div>
-          ))}
-        </Card>
-
-        <p className="text-xs font-medium text-muted">
+        <div className="mt-5 rounded-2xl bg-white p-2">
+          {booking.qr_token && (
+            <QRCode value={booking.qr_token} size={184} fgColor="#0E1726" bgColor="#FFFFFF" aria-label={t('user.qr.aria', { code })} />
+          )}
+        </div>
+        <p className="mt-2 text-xs font-medium text-muted">
           {t('user.confirm.success.checkInNote')} <span className="font-bold text-ink">{checkInWindow(booking.start)}</span>
         </p>
+        <span className="mt-1 font-mono text-[11px] font-bold text-muted">{code}</span>
+
+        <div className="mt-5 grid w-full grid-cols-[1.3fr_1fr_auto] gap-3 border-t border-dashed border-line pt-4 text-left">
+          {[
+            [t('user.confirm.success.courtCol'), booking.resource_name],
+            [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
+            [t('user.confirm.success.timeCol'), fmtTime(booking.start)],
+          ].map(([label, value], i) => (
+            <div key={label} className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
+              <p className={cn('mt-0.5 truncate text-sm font-extrabold text-ink', i === 1 && 'capitalize')}>{value}</p>
+            </div>
+          ))}
+        </div>
       </main>
 
       <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">
@@ -157,7 +143,7 @@ export default function ConfirmPage() {
   const maxCapacity = Math.max(1, (isPool ? lane.data?.capacity : resource.data?.capacity) ?? 1);
   const back = () => navigate(`/user/search?${new URLSearchParams({ ...(sportId ? { sport: sportId } : {}), date: dayKey(start) })}`);
 
-  if (create.data) return <SuccessScreen booking={create.data} sportLabel={sportLabel} />;
+  if (create.data) return <SuccessScreen booking={create.data} />;
 
   const error = create.error instanceof ApiError ? create.error : null;
   const taken = error?.code === 'SLOT_TAKEN' || error?.code === 'SLOT_BLOCKED';
