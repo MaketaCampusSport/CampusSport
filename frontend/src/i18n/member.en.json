@@ -44,13 +44,21 @@
         "peClass": "PE class",
         "occupied": "Occupied",
         "waitlist": "Waitlist",
-        "freeLanes": "Free · {{free}}/{{total}}"
+        "freeLanes": "Free · {{free}}/{{total}}",
+        "occupiedWaitlist": "Taken · waitlist",
+        "unavailable": "Unavailable"
       },
       "selectHint": "Select a free time slot to continue",
       "continue": "Continue",
       "sportAria": "Choose the sport",
       "closed": "Closed on this day.",
-      "alreadyOnWaitlist": "You are already on the waitlist for this slot."
+      "alreadyOnWaitlist": "You are already on the waitlist for this slot.",
+      "blocked": {
+        "title": "You cannot book right now",
+        "activeLimit": "You already have {{count}} active bookings, the limit allowed. Cancel one to book another.",
+        "quota": "You have used your monthly quota: you can only book slots still free in the last 24 h, or join the waitlist.",
+        "window": "The free times are outside your booking window."
+      }
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRM",

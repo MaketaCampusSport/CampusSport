@@ -46,13 +46,21 @@
         "peClass": "Curs EF",
         "occupied": "Ocupat",
         "waitlist": "Listă de așteptare",
-        "freeLanes": "Liber · {{free}}/{{total}}"
+        "freeLanes": "Liber · {{free}}/{{total}}",
+        "occupiedWaitlist": "Ocupat · listă",
+        "unavailable": "Indisponibil"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
       "continue": "Continuă",
       "sportAria": "Alege sportul",
       "closed": "Închis în această zi.",
-      "alreadyOnWaitlist": "Ești deja pe lista de așteptare pentru acest slot."
+      "alreadyOnWaitlist": "Ești deja pe lista de așteptare pentru acest slot.",
+      "blocked": {
+        "title": "Nu poți rezerva acum",
+        "activeLimit": "Ai deja {{count}} rezervări active, cât permite limita. Anulează una ca să poți rezerva alta.",
+        "quota": "Ți-ai folosit cota lunară: poți rezerva doar locuri rămase libere în ultimele 24 h sau poți intra pe lista de așteptare.",
+        "window": "Orele libere sunt în afara ferestrei tale de rezervare."
+      }
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRMĂ",

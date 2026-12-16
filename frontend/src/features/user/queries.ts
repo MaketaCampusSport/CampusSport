@@ -38,6 +38,16 @@ export function useResource(id: string | undefined) {
 }
 
 /** Cota lunară există doar pentru studenți (FR-26; `GET /me/quota` are x-min-role student). */
+/** Resursele compatibile cu un sport (poză, tip, locație pentru cardurile din căutare). */
+export function useSportResources(sportId: string) {
+  return useQuery({
+    queryKey: [...memberKeys.sports, 'resources', sportId] as const,
+    queryFn: ({ signal }) => client.catalog.resources({ sport: sportId }, signal),
+    enabled: Boolean(sportId),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useQuota() {
   const role = useSession((s) => s.user?.role);
   return useQuery({ queryKey: memberKeys.quota, queryFn: () => client.me.quota(), enabled: role === 'student' });

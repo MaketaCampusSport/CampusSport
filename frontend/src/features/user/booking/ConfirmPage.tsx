@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, ShieldCheck, Users } from 'lucide-react';
+import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import QRCode from 'react-qr-code';
@@ -19,6 +19,7 @@ import {
   fmtTime,
   fmtTimeRange,
   langOf,
+  placeLabel,
   sportGradient,
   sportImage,
   sportName,
@@ -227,7 +228,7 @@ export default function ConfirmPage() {
           <div className="absolute bottom-3.5 left-4 right-4 text-white">
             <h2 className="heading text-2xl uppercase leading-tight tracking-wide text-white">{resource.data?.name ?? '…'}</h2>
             <p className="mt-0.5 text-xs font-medium text-white/90">
-              {[sportLabel, resource.data?.location].filter(Boolean).join(' · ')}
+              {[sportLabel, placeLabel(resource.data?.location)].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
@@ -235,14 +236,18 @@ export default function ConfirmPage() {
         <Card aria-label={t('user.confirm.detailsAria')} className="divide-y divide-line border border-line/60 p-4">
           <div className="flex items-center justify-between gap-3 pb-3">
             <div className="flex items-center gap-2.5 text-muted">
-              <Calendar size={17} className="shrink-0 text-brand-text" aria-hidden />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Calendar size={17} className="text-brand-text" aria-hidden />
+              </span>
               <span className="text-xs font-semibold">{t('user.confirm.dateLabel')}</span>
             </div>
             <span className="text-sm font-bold capitalize text-ink">{fmtDayLong(start, lang)}</span>
           </div>
           <div className="flex items-center justify-between gap-3 py-3">
             <div className="flex items-center gap-2.5 text-muted">
-              <Clock size={17} className="shrink-0 text-brand-text" aria-hidden />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Clock size={17} className="text-brand-text" aria-hidden />
+              </span>
               <span className="text-xs font-semibold">{t('user.confirm.timeLabel')}</span>
             </div>
             <span className="text-sm font-bold text-ink">{fmtTimeRange(start, end)}</span>
@@ -288,7 +293,9 @@ export default function ConfirmPage() {
           {maxCapacity > 1 && (
             <div className="flex items-center justify-between gap-3 pt-3">
               <div className="flex items-center gap-2.5 text-muted">
-                <Users size={17} className="shrink-0 text-brand-text" aria-hidden />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Users size={17} className="text-brand-text" aria-hidden />
+              </span>
                 <div>
                   <span className="block text-xs font-semibold">{t('user.confirm.participantsLabel')}</span>
                   <span className="block text-[11px] text-muted/80">{t('user.confirm.participantsHint', { max: maxCapacity })}</span>
@@ -319,26 +326,36 @@ export default function ConfirmPage() {
           )}
         </Card>
 
-        <Card aria-label={t('user.confirm.policiesAria')} className="space-y-3 border border-line/60 p-4">
-          {role === 'student' && quota.data && (
-            <div className="flex items-center justify-between rounded-xl bg-brand-soft px-3.5 py-2.5">
-              <span className="text-xs font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
-              <span className="text-xs font-extrabold text-brand-text">
+        {role === 'student' && quota.data && (
+          <Card aria-label={t('user.confirm.policiesAria')} className="border border-line/60 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
+              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold text-brand-text">
                 {t('user.confirm.quotaRemaining', { remaining: Math.max(0, quota.data.remaining - 1), total: quota.data.limit })}
               </span>
             </div>
-          )}
-          <div className="space-y-2 text-xs text-muted">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="shrink-0 text-success" aria-hidden />
-              <span>{t('user.confirm.freeCancelRule', { hours: FREE_CANCEL_HOURS })}</span>
+            {/* Figma 1.3: intrările folosite (albastru), cea de acum (galben), cele rămase (gri). */}
+            <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, quota.data.limit)}, minmax(0, 1fr))` }} aria-hidden>
+              {Array.from({ length: quota.data.limit }).map((_, i) => {
+                const used = quota.data.limit - quota.data.remaining;
+                return (
+                  <span
+                    key={i}
+                    className={cn('h-2 rounded-full', i < used ? 'bg-brand' : i === used && quota.data.remaining > 0 ? 'bg-sun' : 'bg-line')}
+                  />
+                );
+              })}
             </div>
-            <div className="flex items-center gap-2">
-              <Info size={16} className="shrink-0 text-brand-text" aria-hidden />
-              <span>{t('user.confirm.checkInRule', { window: checkInWindow(start) })}</span>
-            </div>
+          </Card>
+        )}
+
+        <div className="flex gap-2.5 rounded-2xl bg-warn-soft px-4 py-3 text-warn-ink">
+          <Info size={17} className="mt-0.5 shrink-0" aria-hidden />
+          <div className="text-xs">
+            <p className="font-bold">{t('user.confirm.freeCancelRule', { hours: FREE_CANCEL_HOURS })}</p>
+            <p className="mt-0.5 font-medium">{t('user.confirm.checkInRule', { window: checkInWindow(start) })}</p>
           </div>
-        </Card>
+        </div>
       </main>
 
       <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">
