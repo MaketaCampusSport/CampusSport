@@ -951,6 +951,36 @@
         }
       }
     },
+    "/equipment": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "listEquipment",
+        "summary": "Catalogul dotărilor",
+        "description": "Lista fixă a dotărilor; `equipment` la resurse și `required_equipment` la sporturi acceptă doar coduri de aici.",
+        "x-min-role": "public",
+        "x-srs": [
+          "FR-39"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dotările, în ordinea de afișare.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Equipment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/resources": {
       "get": {
         "tags": [
@@ -3938,6 +3968,28 @@
           }
         ]
       },
+      "Equipment": {
+        "type": "object",
+        "required": [
+          "code",
+          "name_ro",
+          "name_en"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "panou-baschet"
+          },
+          "name_ro": {
+            "type": "string",
+            "example": "Panou baschet"
+          },
+          "name_en": {
+            "type": "string",
+            "example": "Basketball hoop"
+          }
+        }
+      },
       "SportInput": {
         "type": "object",
         "required": [
@@ -3961,12 +4013,12 @@
           },
           "required_equipment": {
             "type": "array",
-            "description": "Dotările pe care trebuie să le aibă o resursă pentru acest sport.",
+            "description": "Codurile dotărilor (din `GET /equipment`) pe care trebuie să le aibă o resursă pentru acest sport.",
             "items": {
               "type": "string"
             },
             "example": [
-              "panou"
+              "panou-baschet"
             ]
           }
         }
@@ -4090,13 +4142,13 @@
           },
           "equipment": {
             "type": "array",
-            "description": "Dotări și echipament disponibil (ex. mingi, rachete, vestiar).",
+            "description": "Codurile dotărilor disponibile, din `GET /equipment` (ex. mingi, rachete, vestiar).",
             "items": {
               "type": "string"
             },
             "example": [
-              "panou",
-              "minge baschet",
+              "panou-baschet",
+              "mingi",
               "vestiar"
             ]
           },

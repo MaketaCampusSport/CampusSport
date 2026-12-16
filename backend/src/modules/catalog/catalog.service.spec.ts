@@ -251,14 +251,70 @@ describe('CatalogService.updateResource, switching a pool off', () => {
   });
 });
 
+/** The equipment catalog knows every code except the ones listed as unknown. */
+const equipmentCatalog = (unknown: string[] = []): SqlHandler => [
+  /FROM equipment WHERE code = ANY/,
+  (params) => (params[0] as string[]).filter((c) => !unknown.includes(c)).map((code) => ({ code })),
+];
+
+describe('CatalogService equipment catalog', () => {
+  it('lists the catalog in display order', async () => {
+    const rows = [{ code: 'panou-baschet', name_ro: 'Panou baschet', name_en: 'Basketball hoop' }];
+    const { service, sql } = setup(COURT, [[/FROM equipment ORDER BY position/, () => rows]]);
+    expect(await service.listEquipment()).toEqual(rows);
+    expect(sql(/FROM equipment/)).toHaveLength(1);
+  });
+
+  it('a resource with equipment missing from the catalog is a 422 naming it', async () => {
+    const { service, resources } = setup(COURT, [equipmentCatalog(['trambulina'])]);
+    await expect(
+      service.createResource(admin, { ...createDto, equipment: ['vestiar', 'trambulina'] } as never),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      body: { details: { fields: { equipment: ['unknown equipment: trambulina'] } } },
+    });
+    expect(resources.save).not.toHaveBeenCalled();
+    await expect(
+      service.updateResource(admin, COURT.id, { equipment: ['trambulina'] } as never),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it('known equipment is accepted; a patch without equipment does not look it up', async () => {
+    const ok = setup(COURT, [equipmentCatalog()]);
+    await ok.service.createResource(admin, { ...createDto, equipment: ['vestiar', 'mingi'] } as never);
+    expect(ok.resources.save).toHaveBeenCalledWith(
+      expect.objectContaining({ equipment: ['vestiar', 'mingi'] }),
+    );
+    const patch = setup(COURT, [equipmentCatalog()]);
+    await patch.service.updateResource(admin, COURT.id, { capacity: 12 } as never);
+    expect(patch.sql(/FROM equipment/)).toHaveLength(0);
+  });
+
+  it('a sport requiring equipment missing from the catalog is a 422', async () => {
+    const { service } = setup(COURT, [equipmentCatalog(['panou'])]);
+    const dto = {
+      name_ro: 'Baschet',
+      name_en: 'Basketball',
+      icon: 'basketball',
+      required_equipment: ['panou'],
+    };
+    await expect(service.createSport(admin, dto)).rejects.toMatchObject({
+      body: { details: { fields: { required_equipment: ['unknown equipment: panou'] } } },
+    });
+    await expect(service.updateSport(admin, BASKETBALL.id, dto)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+  });
+});
+
 describe('CatalogService sports (FR-04)', () => {
   it('updateSport audits the old and new names', async () => {
-    const { service, audit } = setup();
+    const { service, audit } = setup(COURT, [equipmentCatalog()]);
     const dto = {
       name_ro: 'Baschet 3x3',
       name_en: 'Basketball 3x3',
       icon: 'basketball',
-      required_equipment: ['panou'],
+      required_equipment: ['panou-baschet'],
     };
     const updatedSport = await service.updateSport(admin, BASKETBALL.id, dto);
     expect(updatedSport).toMatchObject({ name_ro: 'Baschet 3x3' });

@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { invalidRanges } from '../availability/slots';
 import { SettingsService } from '../settings/settings.service';
 import {
+  EquipmentResponse,
   ResourceCreateDto,
   ResourcePatchDto,
   ResourceResponse,
@@ -54,8 +55,14 @@ export class CatalogService {
     return sport;
   }
 
+  /** The equipment catalog, in display order (`GET /equipment`). */
+  listEquipment(): Promise<EquipmentResponse[]> {
+    return this.dataSource.query(`SELECT code, name_ro, name_en FROM equipment ORDER BY position, code`);
+  }
+
   async createSport(actor: AuthUser, dto: SportInputDto): Promise<SportResponse> {
     return this.dataSource.transaction(async (em) => {
+      await this.checkEquipment(em, 'required_equipment', dto.required_equipment);
       const sport = await em.getRepository(Sport).save({
         nameRo: dto.name_ro,
         nameEn: dto.name_en,
@@ -82,6 +89,7 @@ export class CatalogService {
       const repo = em.getRepository(Sport);
       const sport = await repo.findOneBy({ id });
       if (!sport) throw new AppException('NOT_FOUND');
+      await this.checkEquipment(em, 'required_equipment', dto.required_equipment);
       const before = toSportResponse(sport);
       Object.assign(sport, {
         nameRo: dto.name_ro,
@@ -160,6 +168,7 @@ export class CatalogService {
     return this.dataSource.transaction(async (em) => {
       const sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
       await this.checkLane(em, null, dto.parent_id ?? null, dto.lane_number ?? null);
+      await this.checkEquipment(em, 'equipment', dto.equipment ?? []);
       // A new pool is a group: its sports go to the lanes created with it, the pool itself is not bookable.
       const pool = isPoolType(dto.type) && !dto.parent_id;
       const repo = em.getRepository(Resource);
@@ -252,6 +261,7 @@ export class CatalogService {
       this.checkSchedules(resource.openingHours, resource.externalAccess, resource.externalAccessWindows);
       if (dto.parent_id !== undefined || dto.lane_number !== undefined)
         await this.checkLane(em, id, resource.parentId ?? null, resource.laneNumber ?? null);
+      if (dto.equipment !== undefined) await this.checkEquipment(em, 'equipment', dto.equipment);
       if (dto.sport_ids !== undefined)
         resource.sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
 
@@ -308,6 +318,17 @@ export class CatalogService {
       }
     }
     if (Object.keys(fields).length) throw validationError(fields);
+  }
+
+  /** Every code must exist in the equipment catalog; the unknown ones are named in the 422. */
+  private async checkEquipment(em: EntityManager, field: string, codes: string[]): Promise<void> {
+    if (!codes.length) return;
+    const known: { code: string }[] = await em.query(
+      `SELECT code FROM equipment WHERE code = ANY($1::text[])`,
+      [codes],
+    );
+    const unknown = [...new Set(codes)].filter((c) => !known.some((k) => k.code === c));
+    if (unknown.length) throw validationError({ [field]: [`unknown equipment: ${unknown.join(', ')}`] });
   }
 
   private async loadSports(repo: Repository<Sport>, ids: string[]): Promise<Sport[]> {

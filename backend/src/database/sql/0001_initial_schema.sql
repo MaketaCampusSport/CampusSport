@@ -43,6 +43,28 @@ CREATE TABLE user_avatars (
     CONSTRAINT user_avatars_size_ck CHECK (octet_length(data) <= 2097152)
 );
 
+-- Catalogul dotărilor (v1.0): resources.equipment și sports.required_equipment conțin doar coduri de aici.
+CREATE TABLE equipment (
+    code     text PRIMARY KEY,
+    name_ro  text NOT NULL,
+    name_en  text NOT NULL,
+    position integer NOT NULL
+);
+
+INSERT INTO equipment (code, name_ro, name_en, position) VALUES
+    ('panou-baschet', 'Panou baschet', 'Basketball hoop', 1),
+    ('fileu-volei', 'Fileu volei', 'Volleyball net', 2),
+    ('fileu-tenis', 'Fileu tenis', 'Tennis net', 3),
+    ('porti-fotbal', 'Porți fotbal', 'Football goals', 4),
+    ('mingi', 'Mingi', 'Balls', 5),
+    ('rachete', 'Rachete', 'Rackets', 6),
+    ('vestiar', 'Vestiar', 'Locker room', 7),
+    ('dus', 'Duș', 'Shower', 8),
+    ('tribuna', 'Tribună', 'Stands', 9),
+    ('culoar', 'Culoar', 'Lane', 10),
+    ('aparate-fitness', 'Aparate fitness', 'Fitness equipment', 11),
+    ('nocturna', 'Nocturnă', 'Floodlights', 12);
+
 CREATE TABLE sports (
     id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     name_ro            text NOT NULL,

@@ -304,3 +304,10 @@ export class ListResourcesQueryDto {
   @IsBoolean()
   include_inactive?: boolean;
 }
+
+/** One entry of the equipment catalog (`GET /equipment`). */
+export class EquipmentResponse {
+  @ApiProperty({ example: 'panou-baschet' }) code: string;
+  @ApiProperty({ example: 'Panou baschet' }) name_ro: string;
+  @ApiProperty({ example: 'Basketball hoop' }) name_en: string;
+}

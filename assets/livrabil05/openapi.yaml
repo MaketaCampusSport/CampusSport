@@ -807,6 +807,24 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Sport'
+  /equipment:
+    get:
+      tags: [Catalog]
+      operationId: listEquipment
+      summary: Catalogul dotărilor
+      description: Lista fixă a dotărilor; `equipment` la resurse și `required_equipment` la sporturi acceptă doar coduri de aici.
+      x-min-role: public
+      x-srs: [FR-39]
+      security: []
+      responses:
+        '200':
+          description: Dotările, în ordinea de afișare.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Equipment'
   /resources:
     get:
       tags: [Catalog]
@@ -2611,6 +2629,19 @@ components:
               readOnly: true
               example: 5b1a8e02-6c7d-4f31-b2a9-0e4d7c9f1a26
         - $ref: '#/components/schemas/SportInput'
+    Equipment:
+      type: object
+      required: [code, name_ro, name_en]
+      properties:
+        code:
+          type: string
+          example: panou-baschet
+        name_ro:
+          type: string
+          example: Panou baschet
+        name_en:
+          type: string
+          example: Basketball hoop
     SportInput:
       type: object
       required: [name_ro, name_en, icon, required_equipment]
@@ -2626,10 +2657,10 @@ components:
           example: basketball
         required_equipment:
           type: array
-          description: Dotările pe care trebuie să le aibă o resursă pentru acest sport.
+          description: Codurile dotărilor (din `GET /equipment`) pe care trebuie să le aibă o resursă pentru acest sport.
           items:
             type: string
-          example: [panou]
+          example: [panou-baschet]
     ExternalAccess:
       type: string
       description: |
@@ -2710,10 +2741,10 @@ components:
           example: 10
         equipment:
           type: array
-          description: Dotări și echipament disponibil (ex. mingi, rachete, vestiar).
+          description: Codurile dotărilor disponibile, din `GET /equipment` (ex. mingi, rachete, vestiar).
           items:
             type: string
-          example: [panou, minge baschet, vestiar]
+          example: [panou-baschet, mingi, vestiar]
         sport_ids:
           type: array
           description: Sporturile permise pe resursă.
