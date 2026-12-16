@@ -217,6 +217,9 @@ export class CatalogService {
         resource.sports = await this.loadSports(em.getRepository(Sport), dto.sport_ids);
 
       const after = toResourceResponse(await repo.save(resource));
+      // Switching a pool off switches its lanes off too.
+      if (dto.active === false)
+        await em.query(`UPDATE resources SET active = false WHERE parent_id = $1`, [id]);
       await this.audit.record(
         {
           actorId: actor.id,

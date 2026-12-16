@@ -72,7 +72,7 @@ function setup(stored: Resource = COURT, handlers: SqlHandler[] = []) {
     settings as never,
     audit as never,
   );
-  return { service, resources, sports, audit, builder };
+  return { service, resources, sports, audit, builder, sql: db.sql };
 }
 
 const createDto = {
@@ -234,6 +234,20 @@ describe('CatalogService.updateResource (FR-07, FR-08)', () => {
       }),
       expect.anything(),
     );
+  });
+});
+
+describe('CatalogService.updateResource, switching a pool off', () => {
+  it('deactivating a resource also deactivates its lanes; other patches do not touch them', async () => {
+    const off = setup();
+    await off.service.updateResource(admin, COURT.id, { active: false } as never);
+    expect(off.sql(/UPDATE resources SET active = false WHERE parent_id = \$1/)[0].params).toEqual([
+      COURT.id,
+    ]);
+
+    const other = setup();
+    await other.service.updateResource(admin, COURT.id, { capacity: 12 } as never);
+    expect(other.sql(/UPDATE resources SET active = false/)).toHaveLength(0);
   });
 });
 
