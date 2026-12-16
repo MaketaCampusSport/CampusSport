@@ -62,28 +62,32 @@ export default function HomePage() {
   const next = (upcoming.data?.items ?? []).filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start))[0];
   const firstName = user?.full_name.split(' ')[0] ?? '';
 
+  const isStudent = user?.role === 'student';
+
   return (
-    <div className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-5">
-      <header className="flex items-center justify-between pt-1">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{t('user.home.subtitle')}</p>
-          <h1 className="heading mt-0.5 text-3xl leading-tight text-ink">
-            {t('user.home.greeting', { name: firstName })}
-          </h1>
+    <div className="flex flex-1 flex-col">
+      {/* Antetul închis din Figma (1.1 Start): avatar, întrebarea, salutul; cota se suprapune peste marginea lui. */}
+      <header className={cn('bg-navy px-4 pt-7 text-white', isStudent ? 'pb-14' : 'pb-7')}>
+        <div className="flex items-center gap-4">
+          <Link
+            to="/user/profile"
+            aria-label={t('user.home.myProfile')}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun"
+          >
+            <Avatar name={user?.full_name ?? ''} src={user?.avatar_url} tone="accent" size="md" className="h-12 w-12 text-base" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="heading text-[28px] uppercase leading-none tracking-wide text-white">{t('user.home.subtitle')}</h1>
+            <p className="mt-1.5 text-sm font-medium text-white/70">{t('user.home.greeting', { name: firstName })}</p>
+          </div>
         </div>
-        <Link
-          to="/user/profile"
-          aria-label={t('user.home.myProfile')}
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <Avatar name={user?.full_name ?? ''} src={user?.avatar_url} tone="accent" size="md" />
-        </Link>
       </header>
 
-      {user?.role === 'student' && <QuotaCard />}
+      <div className={cn('flex flex-col gap-4 px-4 pb-4', isStudent ? '-mt-9' : 'pt-4')}>
+      {isStudent && <QuotaCard />}
 
-      <section aria-labelledby="choose-sport" className="my-auto">
-        <h2 id="choose-sport" className="mb-2 text-xs font-extrabold uppercase tracking-wider text-muted">
+      <section aria-labelledby="choose-sport">
+        <h2 id="choose-sport" className="sr-only">
           {t('user.home.chooseSport')}
         </h2>
         {sports.isPending ? (
@@ -137,6 +141,7 @@ export default function HomePage() {
           </Card>
         )
       )}
+      </div>
     </div>
   );
 }
