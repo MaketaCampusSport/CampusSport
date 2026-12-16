@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, ShieldCheck, Users } from 'lucide-react';
+import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import QRCode from 'react-qr-code';
@@ -19,21 +19,22 @@ import {
   fmtTime,
   fmtTimeRange,
   langOf,
+  placeLabel,
   sportGradient,
   sportImage,
   sportName,
 } from '../lib';
 import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, usePoolLanes, useQuota, useResource, useSports } from '../queries';
+import { BottomSheet } from '../components/BottomSheet';
 import { freeLanesAt } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
-function SuccessScreen({ booking, sportLabel }: { booking: Booking; sportLabel: string }) {
+function SuccessScreen({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const [calendar, setCalendar] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const code = bookingCode(booking);
-  const message = lang === 'en' ? booking.message_en : booking.message_ro;
 
   async function addToCalendar() {
     setCalendar('busy');
@@ -46,53 +47,40 @@ function SuccessScreen({ booking, sportLabel }: { booking: Booking; sportLabel: 
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3.5">
-        <span className="rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest text-success-ink">
-          {t('user.confirm.success.badge')}
-        </span>
-        <span className="font-mono text-xs font-bold text-muted">{code}</span>
-      </header>
-
-      <main className="flex flex-1 flex-col items-center justify-center space-y-5 px-4 py-5 text-center">
-        <Card className="flex flex-col items-center border border-line/60 p-5">
-          <div className="rounded-2xl bg-white p-2">
-            {booking.qr_token && (
-              <QRCode value={booking.qr_token} size={192} fgColor="#1A2238" bgColor="#FFFFFF" aria-label={t('user.qr.aria', { code })} />
-            )}
-          </div>
-          <span className="mt-2.5 font-mono text-xs font-bold text-ink">{code}</span>
-        </Card>
-
-        <div>
-          <div className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-sun text-onsun">
-            <Check size={18} strokeWidth={3} aria-hidden />
-          </div>
-          <h1 className="heading text-4xl uppercase leading-none tracking-wide text-ink">{t('user.confirm.success.headline')}</h1>
-          <p className="mt-1.5 text-sm font-medium text-muted">
-            {t('user.confirm.success.subtitlePrefix')} <span className="font-bold lowercase text-ink">{fmtDayLong(booking.start, lang)}</span>{' '}
-            {t('user.confirm.success.subtitleAt')} <span className="font-bold text-ink">{fmtTime(booking.start)}</span>{' '}
-            {t('user.confirm.success.subtitleOn')} <span className="font-bold text-ink">{booking.resource_name}</span>
-          </p>
-          {message && <p className="mt-1 text-xs font-semibold text-success-ink">{message}</p>}
+    <div className="flex flex-1 flex-col bg-surface">
+      {/* Figma 1.4: bifa, „GATA!”, unde te așteptăm, codul QR, apoi teren · dată · oră. */}
+      <main className="flex flex-1 flex-col items-center px-4 pb-5 pt-8 text-center">
+        <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-sun text-onsun">
+          <Check size={26} strokeWidth={3} aria-hidden />
         </div>
+        <h1 className="heading mt-4 text-5xl uppercase leading-none tracking-wide text-ink">{t('user.confirm.success.headline')}</h1>
+        <p className="mt-3 text-sm font-medium text-ink">
+          {t('user.confirm.success.subtitlePrefix')} <span className="lowercase">{fmtDayLong(booking.start, lang)}</span>{' '}
+          {t('user.confirm.success.subtitleAt')} {fmtTime(booking.start)} {t('user.confirm.success.subtitleOn')} {booking.resource_name}
+        </p>
 
-        <Card className="grid w-full grid-cols-3 divide-x divide-line border border-line/60 p-4">
-          {[
-            [t('user.confirm.success.courtCol'), sportLabel || booking.resource_name],
-            [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
-            [t('user.confirm.success.timeCol'), fmtTimeRange(booking.start, booking.end)],
-          ].map(([label, value]) => (
-            <div key={label} className="px-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
-              <p className="mt-1 truncate text-xs font-extrabold capitalize text-ink">{value}</p>
-            </div>
-          ))}
-        </Card>
-
-        <p className="text-xs font-medium text-muted">
+        <div className="mt-5 rounded-2xl bg-white p-2">
+          {booking.qr_token && (
+            <QRCode value={booking.qr_token} size={184} fgColor="#0E1726" bgColor="#FFFFFF" aria-label={t('user.qr.aria', { code })} />
+          )}
+        </div>
+        <p className="mt-2 text-xs font-medium text-muted">
           {t('user.confirm.success.checkInNote')} <span className="font-bold text-ink">{checkInWindow(booking.start)}</span>
         </p>
+        <span className="mt-1 font-mono text-[11px] font-bold text-muted">{code}</span>
+
+        <div className="mt-5 grid w-full grid-cols-[1.3fr_1fr_auto] gap-3 border-t border-dashed border-line pt-4 text-left">
+          {[
+            [t('user.confirm.success.courtCol'), booking.resource_name],
+            [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
+            [t('user.confirm.success.timeCol'), fmtTime(booking.start)],
+          ].map(([label, value], i) => (
+            <div key={label} className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
+              <p className={cn('mt-0.5 truncate text-sm font-extrabold text-ink', i === 1 && 'capitalize')}>{value}</p>
+            </div>
+          ))}
+        </div>
       </main>
 
       <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">
@@ -157,7 +145,7 @@ export default function ConfirmPage() {
   const maxCapacity = Math.max(1, (isPool ? lane.data?.capacity : resource.data?.capacity) ?? 1);
   const back = () => navigate(`/user/search?${new URLSearchParams({ ...(sportId ? { sport: sportId } : {}), date: dayKey(start) })}`);
 
-  if (create.data) return <SuccessScreen booking={create.data} sportLabel={sportLabel} />;
+  if (create.data) return <SuccessScreen booking={create.data} />;
 
   const error = create.error instanceof ApiError ? create.error : null;
   const taken = error?.code === 'SLOT_TAKEN' || error?.code === 'SLOT_BLOCKED';
@@ -192,31 +180,50 @@ export default function ConfirmPage() {
       </header>
 
       <main className="flex-1 space-y-4 px-4 py-4">
-        {slotTaken && (
-          <Banner
-            role="alert"
-            tone="warn"
-            title={waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedTitle') : t('user.confirm.errors.slotTakenTitle')}
-          >
-            <p>{waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedBody') : t('user.confirm.errors.slotTakenBody')}</p>
-            {!waitlist.isSuccess && (
-              <Button
-                variant="primary"
-                size="sm"
-                loading={waitlist.isPending}
-                onClick={() => waitlist.mutate({ day: dayKey(offer.start), resource_id: offer.resource_id, start: offer.start, end: offer.end })}
-                className="mt-2.5"
-              >
-                {t('user.confirm.errors.joinWaitlist')}
-              </Button>
-            )}
-            {waitlist.isError && (
-              <p className="mt-2 text-xs font-semibold text-danger-ink">
-                {waitlist.error instanceof ApiError ? waitlist.error.message : t('errors.generic')}
-              </p>
-            )}
-          </Banner>
-        )}
+        {/* Figma 1.5: „Slot ocupat” urcă de jos; cota nu a fost consumată. */}
+        <BottomSheet
+          open={slotTaken}
+          onOpenChange={(open) => {
+            if (!open) back();
+          }}
+          icon={
+            waitlist.isSuccess ? (
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success-ink">
+                <Check size={28} strokeWidth={3} aria-hidden />
+              </span>
+            ) : (
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-danger-soft text-danger">
+                <X size={30} strokeWidth={2.5} aria-hidden />
+              </span>
+            )
+          }
+          title={waitlist.isSuccess ? t('user.confirm.errors.waitlistJoinedTitle') : t('user.confirm.sheet.title')}
+          description={
+            waitlist.isSuccess
+              ? t('user.confirm.errors.waitlistJoinedBody')
+              : t('user.confirm.sheet.body', { day: fmtDayLong(start, lang).toLowerCase(), time: fmtTime(start) })
+          }
+        >
+          {waitlist.isError && (
+            <p role="alert" className="text-xs font-semibold text-danger-ink">
+              {waitlist.error instanceof ApiError ? waitlist.error.message : t('errors.generic')}
+            </p>
+          )}
+          {!waitlist.isSuccess && (
+            <Button
+              variant="accent"
+              size="lg"
+              loading={waitlist.isPending}
+              onClick={() => waitlist.mutate({ day: dayKey(offer.start), resource_id: offer.resource_id, start: offer.start, end: offer.end })}
+              className="w-full"
+            >
+              {t('user.confirm.errors.joinWaitlist')}
+            </Button>
+          )}
+          <Button variant="outline" size="lg" onClick={back} className="w-full">
+            {waitlist.isSuccess ? t('user.confirm.sheet.backToSlots') : t('user.confirm.sheet.chooseOther')}
+          </Button>
+        </BottomSheet>
         {laneTaken && (
           <Banner role="alert" tone="warn" title={t('user.confirm.errors.laneTakenTitle')}>
             <p>{t('user.confirm.errors.laneTakenBody')}</p>
@@ -241,7 +248,7 @@ export default function ConfirmPage() {
           <div className="absolute bottom-3.5 left-4 right-4 text-white">
             <h2 className="heading text-2xl uppercase leading-tight tracking-wide text-white">{resource.data?.name ?? '…'}</h2>
             <p className="mt-0.5 text-xs font-medium text-white/90">
-              {[sportLabel, resource.data?.location].filter(Boolean).join(' · ')}
+              {[sportLabel, placeLabel(resource.data?.location)].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
@@ -249,14 +256,18 @@ export default function ConfirmPage() {
         <Card aria-label={t('user.confirm.detailsAria')} className="divide-y divide-line border border-line/60 p-4">
           <div className="flex items-center justify-between gap-3 pb-3">
             <div className="flex items-center gap-2.5 text-muted">
-              <Calendar size={17} className="shrink-0 text-brand-text" aria-hidden />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Calendar size={17} className="text-brand-text" aria-hidden />
+              </span>
               <span className="text-xs font-semibold">{t('user.confirm.dateLabel')}</span>
             </div>
             <span className="text-sm font-bold capitalize text-ink">{fmtDayLong(start, lang)}</span>
           </div>
           <div className="flex items-center justify-between gap-3 py-3">
             <div className="flex items-center gap-2.5 text-muted">
-              <Clock size={17} className="shrink-0 text-brand-text" aria-hidden />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Clock size={17} className="text-brand-text" aria-hidden />
+              </span>
               <span className="text-xs font-semibold">{t('user.confirm.timeLabel')}</span>
             </div>
             <span className="text-sm font-bold text-ink">{fmtTimeRange(start, end)}</span>
@@ -302,7 +313,9 @@ export default function ConfirmPage() {
           {maxCapacity > 1 && (
             <div className="flex items-center justify-between gap-3 pt-3">
               <div className="flex items-center gap-2.5 text-muted">
-                <Users size={17} className="shrink-0 text-brand-text" aria-hidden />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft">
+                <Users size={17} className="text-brand-text" aria-hidden />
+              </span>
                 <div>
                   <span className="block text-xs font-semibold">{t('user.confirm.participantsLabel')}</span>
                   <span className="block text-[11px] text-muted/80">{t('user.confirm.participantsHint', { max: maxCapacity })}</span>
@@ -333,26 +346,36 @@ export default function ConfirmPage() {
           )}
         </Card>
 
-        <Card aria-label={t('user.confirm.policiesAria')} className="space-y-3 border border-line/60 p-4">
-          {role === 'student' && quota.data && (
-            <div className="flex items-center justify-between rounded-xl bg-brand-soft px-3.5 py-2.5">
-              <span className="text-xs font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
-              <span className="text-xs font-extrabold text-brand-text">
+        {role === 'student' && quota.data && (
+          <Card aria-label={t('user.confirm.policiesAria')} className="border border-line/60 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
+              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold text-brand-text">
                 {t('user.confirm.quotaRemaining', { remaining: Math.max(0, quota.data.remaining - 1), total: quota.data.limit })}
               </span>
             </div>
-          )}
-          <div className="space-y-2 text-xs text-muted">
-            <div className="flex items-center gap-2">
-              <ShieldCheck size={16} className="shrink-0 text-success" aria-hidden />
-              <span>{t('user.confirm.freeCancelRule', { hours: FREE_CANCEL_HOURS })}</span>
+            {/* Figma 1.3: intrările folosite (albastru), cea de acum (galben), cele rămase (gri). */}
+            <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, quota.data.limit)}, minmax(0, 1fr))` }} aria-hidden>
+              {Array.from({ length: quota.data.limit }).map((_, i) => {
+                const used = quota.data.limit - quota.data.remaining;
+                return (
+                  <span
+                    key={i}
+                    className={cn('h-2 rounded-full', i < used ? 'bg-brand' : i === used && quota.data.remaining > 0 ? 'bg-sun' : 'bg-line')}
+                  />
+                );
+              })}
             </div>
-            <div className="flex items-center gap-2">
-              <Info size={16} className="shrink-0 text-brand-text" aria-hidden />
-              <span>{t('user.confirm.checkInRule', { window: checkInWindow(start) })}</span>
-            </div>
+          </Card>
+        )}
+
+        <div className="flex gap-2.5 rounded-2xl bg-warn-soft px-4 py-3 text-warn-ink">
+          <Info size={17} className="mt-0.5 shrink-0" aria-hidden />
+          <div className="text-xs">
+            <p className="font-bold">{t('user.confirm.freeCancelRule', { hours: FREE_CANCEL_HOURS })}</p>
+            <p className="mt-0.5 font-medium">{t('user.confirm.checkInRule', { window: checkInWindow(start) })}</p>
           </div>
-        </Card>
+        </div>
       </main>
 
       <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">

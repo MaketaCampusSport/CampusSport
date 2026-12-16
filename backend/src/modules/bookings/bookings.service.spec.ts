@@ -407,8 +407,8 @@ describe('BookingsService.checkIn', () => {
 });
 
 describe('BookingsService.myQuota', () => {
-  it('returns the Quota example for November', async () => {
-    const { service } = setup({ quota: { used: 3, refunded: 1 } });
+  it('returns the Quota example for November, with the active bookings and their limit (BR-02)', async () => {
+    const { service } = setup({ quota: { used: 3, refunded: 1 }, active: 1 });
     expect(await service.myQuota(TEST_USERS.student, NOW)).toEqual({
       month: '2026-11-01',
       limit: 4,
@@ -416,6 +416,8 @@ describe('BookingsService.myQuota', () => {
       refunded: 1,
       remaining: 2,
       over_quota_last_24h_only: false,
+      active_bookings: 1,
+      max_active_bookings: 2,
     });
   });
 });

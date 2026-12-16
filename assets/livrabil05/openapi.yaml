@@ -3025,7 +3025,7 @@ components:
           enum: [member, external]
     Quota:
       type: object
-      required: [month, limit, used, refunded, remaining]
+      required: [month, limit, used, refunded, remaining, active_bookings, max_active_bookings]
       properties:
         month:
           type: string
@@ -3050,6 +3050,14 @@ components:
           type: boolean
           description: Cota este epuizată; se pot rezerva doar sloturile rămase libere în ultimele 24 h.
           example: false
+        active_bookings:
+          type: integer
+          description: Rezervări viitoare active acum (BR-02).
+          example: 1
+        max_active_bookings:
+          type: integer
+          description: Câte rezervări viitoare active poate avea simultan un student (BR-02, FR-29).
+          example: 2
     WaitlistJoin:
       type: object
       required: [day]

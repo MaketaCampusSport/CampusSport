@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { Slot } from '@/api/generated';
@@ -8,19 +8,25 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
-import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, nextDays, sportName } from '../lib';
-import { useAvailability, useJoinWaitlist, useSports } from '../queries';
+import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, nextDays, placeLabel, sportImage, sportName } from '../lib';
+import { useSession } from '@/auth/sessionStore';
+import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports } from '../queries';
 import { groupLanes, type PoolSlot } from './lanes';
 
-/** Cum se afișează un slot (FR-09). `waitlist` = ocupat, dar te poți înscrie pe lista de așteptare (FR-27). */
-export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'unavailable';
+/**
+ * Cum se afișează un slot (FR-09). `waitlist` = ocupat, dar te poți înscrie pe lista de așteptare (FR-27);
+ * `occupied` = luat de altcineva sau blocat; `unavailable` = liber, dar tu nu îl poți rezerva acum
+ * (limita de rezervări active, cota, fereastra de rezervare sau ora a trecut).
+ */
+export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'occupied' | 'unavailable';
 
 export function slotView(s: Slot): SlotView {
   if (s.status === 'mine') return 'mine';
   if (s.status === 'free') return s.bookable ? 'free' : 'unavailable';
-  if (s.status === 'blocked') return s.block_kind === 'pe_class' ? 'pe_class' : 'unavailable';
-  return s.waitlist_available ? 'waitlist' : 'unavailable';
+  if (s.status === 'blocked') return s.block_kind === 'pe_class' ? 'pe_class' : 'occupied';
+  return s.waitlist_available ? 'waitlist' : 'occupied';
 }
+
 
 const DAYS_SHOWN = 7;
 const COLLAPSED = 6;
@@ -40,6 +46,10 @@ export default function SearchPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const availability = useAvailability(sportId, date);
   const waitlist = useJoinWaitlist();
+  const catalog = useSportResources(sportId);
+  const role = useSession((s) => s.user?.role);
+  const quota = useQuota();
+  const [thumbFailed, setThumbFailed] = useState<Record<string, boolean>>({});
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
   const resources = useMemo(() => groupLanes(availability.data?.resources ?? []), [availability.data]);
@@ -48,6 +58,19 @@ export default function SearchPage() {
 
   const sport = sports.data?.find((s) => s.id === sportId);
   const title = sportName(sport, lang) || t('user.nav.search');
+
+  // Orele libere există, dar niciuna nu poate fi rezervată de tine: spunem de ce (FR-28, FR-29).
+  const allSlots = resources.flatMap((r) => r.slots);
+  const blockedForMe = allSlots.some((s) => slotView(s) === 'unavailable' && s.start > new Date().toISOString()) && !allSlots.some((s) => slotView(s) === 'free');
+  // Cota și limita de rezervări active sunt reguli ale studenților (FR-28, FR-29); limita vine de la server.
+  const studentQuota = role === 'student' ? quota.data : undefined;
+  const whyBlocked = !blockedForMe
+    ? null
+    : studentQuota && studentQuota.remaining <= 0
+      ? t('user.availability.blocked.quota')
+      : studentQuota && studentQuota.active_bookings >= studentQuota.max_active_bookings
+        ? t('user.availability.blocked.activeLimit', { count: studentQuota.active_bookings })
+        : t('user.availability.blocked.window');
 
   function update(next: { sport?: string; date?: string }) {
     const p = new URLSearchParams(params);
@@ -78,13 +101,15 @@ export default function SearchPage() {
       case 'free':
         return { box: 'border border-line bg-surface text-ink hover:border-brand', label: t('user.availability.slot.free'), tone: 'font-medium text-muted' };
       case 'waitlist':
-        return { box: 'border border-dashed border-brand/50 bg-surface text-ink hover:border-brand', label: t('user.availability.slot.waitlist'), tone: 'font-semibold text-brand-text' };
+        return { box: 'border border-danger bg-danger text-white hover:brightness-110', label: t('user.availability.slot.occupiedWaitlist'), tone: 'font-semibold text-white/90' };
+      case 'occupied':
+        return { box: 'border border-danger/40 bg-danger/80 text-white', label: t('user.availability.slot.occupied'), tone: 'font-medium text-white/85' };
       case 'mine':
         return { box: 'border border-brand bg-brand text-white', label: t('user.availability.slot.myBooking'), tone: 'font-semibold text-white/90' };
       case 'pe_class':
         return { box: 'border border-warn-ink/20 bg-warn-soft text-warn-ink', label: t('user.availability.slot.peClass'), tone: 'font-semibold text-warn-ink' };
       default:
-        return { box: 'border border-transparent bg-subtle text-muted/60', label: t('user.availability.slot.occupied'), tone: 'font-medium text-muted/60' };
+        return { box: 'border border-transparent bg-subtle text-muted/70', label: t('user.availability.slot.unavailable'), tone: 'font-medium text-muted/70' };
     }
   };
 
@@ -99,23 +124,25 @@ export default function SearchPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-4">
+      <div className="bg-navy px-4 pb-5 pt-4 text-white">
         <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-sun">{t('user.availability.stepTitle')}</span>
           <Link
             to="/user"
             aria-label={t('user.availability.backAria')}
-            className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle"
+            className="-mr-1 flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-sm font-bold text-white hover:text-sun"
           >
-            <ChevronLeft size={22} strokeWidth={2.5} aria-hidden />
+            <ArrowLeft size={18} strokeWidth={2.5} aria-hidden />
+            CampusSport
           </Link>
-          <span className="text-[11px] font-bold uppercase tracking-widest text-brand-text">{t('user.availability.stepTitle')}</span>
-          <span className="w-11" aria-hidden />
         </div>
+        <h1 className="heading mt-1 text-[34px] uppercase leading-none tracking-wide text-white">{title}</h1>
+      </div>
 
-        <h1 className="heading mt-1 text-3xl uppercase tracking-wide text-ink">{title}</h1>
+      <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-3">
 
         {(sports.data?.length ?? 0) > 1 && (
-          <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
+          <div className="scrollbar-touch-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
             {sports.data!.map((s) => (
               <button
                 key={s.id}
@@ -124,7 +151,7 @@ export default function SearchPage() {
                 onClick={() => update({ sport: s.id })}
                 className={cn(
                   'h-9 shrink-0 rounded-full px-3.5 text-xs font-bold transition-colors',
-                  s.id === sportId ? 'bg-ink text-surface' : 'bg-subtle text-ink hover:bg-line/60',
+                  s.id === sportId ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:border-brand',
                 )}
               >
                 {sportName(s, lang)}
@@ -133,7 +160,7 @@ export default function SearchPage() {
           </div>
         )}
 
-        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
+        <div className="scrollbar-touch-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
           {days.map((day) => {
             const isSelected = day.key === date;
             return (
@@ -145,10 +172,10 @@ export default function SearchPage() {
                 onClick={() => update({ date: day.key })}
                 className={cn(
                   'flex min-h-[60px] min-w-[58px] shrink-0 flex-col items-center justify-center rounded-2xl px-2.5 py-2 transition-all',
-                  isSelected ? 'bg-brand text-white shadow-card' : 'bg-subtle text-ink hover:bg-line/60',
+                  isSelected ? 'bg-sun text-onsun shadow-card' : 'bg-subtle text-ink hover:bg-line/60',
                 )}
               >
-                <span className={cn('text-[10px] font-bold uppercase tracking-wider', isSelected ? 'text-white/90' : 'text-muted')}>
+                <span className={cn('text-[10px] font-bold uppercase tracking-wider', isSelected ? 'text-onsun/80' : 'text-muted')}>
                   {fmtWeekdayShort(day.noon, lang)}
                 </span>
                 <span className="heading mt-0.5 text-xl leading-tight">{fmtDayNumber(day.noon)}</span>
@@ -172,6 +199,11 @@ export default function SearchPage() {
           )}
         </div>
 
+        {whyBlocked && (
+          <Banner tone="warn" title={t('user.availability.blocked.title')} role="status">
+            {whyBlocked}
+          </Banner>
+        )}
         {waitlist.isSuccess && (
           <Banner tone="success" title={t('user.confirm.errors.waitlistJoinedTitle')} role="status">
             {t('user.confirm.errors.waitlistJoinedBody')}
@@ -205,19 +237,36 @@ export default function SearchPage() {
           resources.map((resource) => {
             const isExpanded = !!expanded[resource.resource_id];
             const slots = isExpanded ? resource.slots : resource.slots.slice(0, COLLAPSED);
+            // Pentru un bazin, poza și tipul vin de la primul culoar.
+            const info = catalog.data?.find((r) => r.id === (resource.lanes?.[0]?.resource_id ?? resource.resource_id));
+            const thumb = info?.photo_url && !thumbFailed[resource.resource_id] ? info.photo_url : sportImage(sport?.icon);
+            const subtitle = resource.lanes
+              ? t('user.availability.laneCount', { count: resource.lanes.length })
+              : [info?.type, placeLabel(info?.location)].filter(Boolean).join(' · ');
+            const hasSelection = selected?.resourceId === resource.resource_id;
             return (
-              <Card key={resource.resource_id} aria-label={resource.resource_name} className="border border-line/60 p-4">
-                <div className="mb-3 flex items-start justify-between gap-2">
-                  <h3 className="text-base font-bold leading-tight text-ink">{resource.resource_name}</h3>
-                  {resource.slots.length > COLLAPSED && (
-                    <button
-                      type="button"
-                      onClick={() => setExpanded((p) => ({ ...p, [resource.resource_id]: !p[resource.resource_id] }))}
-                      className="min-h-[36px] shrink-0 px-1 text-xs font-bold text-brand-text hover:underline"
-                    >
-                      {isExpanded ? t('user.availability.showLess') : t('user.availability.showMore')}
-                    </button>
-                  )}
+              <Card
+                key={resource.resource_id}
+                aria-label={resource.resource_name}
+                className={cn('border p-4 transition-colors', hasSelection ? 'border-brand ring-1 ring-brand' : 'border-line/60')}
+              >
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-navy">
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt=""
+                        loading="lazy"
+                        onError={() => setThumbFailed((p) => ({ ...p, [resource.resource_id]: true }))}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="heading truncate text-xl normal-case leading-tight text-ink">{resource.resource_name}</h3>
+                    {subtitle && <p className="truncate text-xs font-medium capitalize text-muted">{subtitle}</p>}
+                  </div>
+                  {hasSelection && <CheckCircle2 size={22} className="shrink-0 text-brand" aria-hidden />}
                 </div>
                 {resource.slots.length === 0 ? (
                   <p className="text-xs text-muted">{t('user.availability.closed')}</p>
@@ -253,6 +302,17 @@ export default function SearchPage() {
                         </button>
                       );
                     })}
+                  </div>
+                )}
+                {resource.slots.length > COLLAPSED && (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((p) => ({ ...p, [resource.resource_id]: !p[resource.resource_id] }))}
+                      className="min-h-[36px] px-1 text-xs font-bold text-muted hover:text-brand-text"
+                    >
+                      {isExpanded ? t('user.availability.showLess') : `${t('user.availability.showMore')} →`}
+                    </button>
                   </div>
                 )}
               </Card>

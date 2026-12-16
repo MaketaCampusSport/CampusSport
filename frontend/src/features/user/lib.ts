@@ -83,3 +83,9 @@ export const sportGradient = (icon: string | undefined) =>
 export const bookingCode = (b: Pick<Booking, 'id'>) => `#${b.id.slice(0, 8).toUpperCase()}`;
 
 export const isUpcoming = (b: Pick<Booking, 'status' | 'end'>) => b.status === 'active' && new Date(b.end) > new Date();
+
+/** Locația de pe card: textul introdus de admin, dar nu coordonatele pentru hartă. */
+export function placeLabel(location: string | undefined): string {
+  if (!location || /^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(location)) return '';
+  return location;
+}

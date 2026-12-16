@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, QrCode } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import QRCode from 'react-qr-code';
 import { client } from '@/api/client';
 import type { Booking } from '@/api/generated';
@@ -63,7 +63,8 @@ export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking;
 export default function QrTicketCard({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
   const lang = langOf(i18n.language);
-  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const open = () => navigate(`/user/bookings/${booking.id}/qr`);
 
   return (
     <>
@@ -75,20 +76,19 @@ export default function QrTicketCard({ booking }: { booking: Booking }) {
 
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={open}
           aria-label={t('user.qr.openAria', { name: booking.resource_name })}
           className="flex h-12 w-12 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl bg-sun text-onsun shadow-card transition-colors hover:bg-sun-hover active:scale-95"
         >
           <QrCode size={24} strokeWidth={2.25} aria-hidden />
         </button>
 
-        <button type="button" onClick={() => setOpen(true)} className="min-w-0 flex-1 py-0.5 text-left">
+        <button type="button" onClick={open} className="min-w-0 flex-1 py-0.5 text-left">
           <p className="text-[11px] font-medium leading-tight text-muted">{t('user.qr.next')}</p>
           <p className="mt-0.5 truncate text-sm font-bold text-ink">{booking.resource_name}</p>
           <p className="mt-0.5 text-xs font-medium text-muted">{fmtTimeRange(booking.start, booking.end)}</p>
         </button>
       </Card>
-      <QrPassModal booking={booking} open={open} onOpenChange={setOpen} />
     </>
   );
 }

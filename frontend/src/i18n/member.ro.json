@@ -7,6 +7,9 @@
       "bookings": "Rezervări",
       "profile": "Profil"
     },
+    "brand": {
+      "tagline": "E timpul pentru sport"
+    },
     "home": {
       "greeting": "Salut, {{name}}",
       "subtitle": "CE SPORT JOCI AZI?",
@@ -17,7 +20,8 @@
       "chooseSport": "Alege sportul",
       "lastMinuteOnly": "Cota e epuizată: poți rezerva doar sloturi rămase libere în ultimele 24 h.",
       "noUpcomingTitle": "Nicio rezervare viitoare",
-      "noUpcomingBody": "Alege un sport de mai sus și rezervă un teren."
+      "noUpcomingBody": "Alege un sport de mai sus și rezervă un teren.",
+      "activeBookings": "Rezervări active: {{active}} din {{max}}"
     },
     "availability": {
       "stepTitle": "01/03 TEREN + ORĂ",
@@ -43,13 +47,21 @@
         "peClass": "Curs EF",
         "occupied": "Ocupat",
         "waitlist": "Listă de așteptare",
-        "freeLanes": "Liber · {{free}}/{{total}}"
+        "freeLanes": "Liber · {{free}}/{{total}}",
+        "occupiedWaitlist": "Ocupat · listă",
+        "unavailable": "Indisponibil"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
       "continue": "Continuă",
       "sportAria": "Alege sportul",
       "closed": "Închis în această zi.",
-      "alreadyOnWaitlist": "Ești deja pe lista de așteptare pentru acest slot."
+      "alreadyOnWaitlist": "Ești deja pe lista de așteptare pentru acest slot.",
+      "blocked": {
+        "title": "Nu poți rezerva acum",
+        "activeLimit": "Ai deja {{count}} rezervări active, cât permite limita. Anulează una ca să poți rezerva alta.",
+        "quota": "Ți-ai folosit cota lunară: poți rezerva doar locuri rămase libere în ultimele 24 h sau poți intra pe lista de așteptare.",
+        "window": "Orele libere sunt în afara ferestrei tale de rezervare."
+      }
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRMĂ",
@@ -101,7 +113,13 @@
       "laneLabel": "Culoar",
       "laneHint": "Alege un culoar liber",
       "laneAria": "Alege culoarul",
-      "laneOption": "Culoar {{n}}"
+      "laneOption": "Culoar {{n}}",
+      "sheet": {
+        "title": "Slot ocupat",
+        "body": "Altcineva a confirmat {{day}}, {{time}} înaintea ta. Cota ta nu a fost consumată.",
+        "chooseOther": "Alege alt slot",
+        "backToSlots": "Înapoi la ore"
+      }
     },
     "qr": {
       "title": "Codul tău de acces",
@@ -110,15 +128,20 @@
       "window": "Check-in: {{window}}",
       "hint": "Arată codul QR personalului de la intrare (-10/+15 min față de ora rezervării).",
       "next": "Următoarea rezervare",
-      "openAria": "Deschide codul QR pentru {{name}}"
+      "openAria": "Deschide codul QR pentru {{name}}",
+      "activeBooking": "Rezervarea activă",
+      "codeLabel": "Cod: {{code}}",
+      "windowBody": "Acces cu 10 min înainte și până la 15 min după începerea rezervării (−10/+15 min).",
+      "help": "Arată codul QR personalului de la intrare. Mărește luminozitatea ecranului. Dacă nu poate fi scanat, comunică {{code}}.",
+      "backToBooking": "Înapoi la rezervare"
     },
     "bookings": {
       "eyebrow": "Programul meu",
-      "title": "Rezervări",
+      "title": "Rezervările mele",
       "upcoming": "Viitoare",
       "history": "Istoric",
       "status": {
-        "active": "Activă",
+        "active": "Confirmată",
         "completed": "Încheiată",
         "cancelled": "Anulată",
         "no_show": "Neprezentare"
@@ -130,14 +153,15 @@
       },
       "cancelReason": "Motiv: {{reason}}",
       "checkedIn": "Check-in făcut ✓",
-      "showQr": "Cod QR",
+      "showQr": "Vezi codul QR",
       "calendar": "Calendar (.ics)",
       "cancel": "Anulează",
       "cancelTitle": "Anulezi rezervarea?",
       "cancelBody": "Intrarea se restituie dacă anulezi cu cel puțin 2 ore înainte.",
       "cancelConfirm": "Da, anulează",
       "cancelledRefunded": "Rezervare anulată. Intrarea a fost restituită.",
-      "cancelledNoRefund": "Rezervare anulată. Intrarea nu se mai restituie."
+      "cancelledNoRefund": "Rezervare anulată. Intrarea nu se mai restituie.",
+      "qrTip": "Pregătește codul QR la intrarea în sală. Ne vedem pe teren!"
     },
     "waitlist": {
       "title": "Liste de așteptare",
@@ -148,18 +172,49 @@
       "accepted": "Locul este al tău! Rezervarea a fost creată.",
       "status": {
         "waiting": "În așteptare",
-        "offered": "Loc oferit",
-        "accepted": "Acceptat",
-        "expired": "Expirat"
+        "offered": "Ofertă activă",
+        "accepted": "Loc obținut",
+        "expired": "Expirată"
+      },
+      "pageTitle": "Lista de așteptare",
+      "tagline": "Te anunțăm noi",
+      "active": "Active",
+      "history": "Istoric",
+      "anyResource": "Orice teren disponibil",
+      "anyTime": "Orice oră",
+      "expiresIn": "Expiră în {{time}}",
+      "everyoneAtOnce": "Toți simultan",
+      "waitingNote": "Te anunțăm când se eliberează",
+      "confirmSpot": "Confirmă locul",
+      "wantSpot": "Vreau locul",
+      "noThanks": "Nu, mulțumesc",
+      "rule": "Primul care confirmă primește locul. Fiecare ofertă e valabilă 10 minute, apoi trece la următorul din listă.",
+      "emptyActive": "Nu ești pe nicio listă de așteptare",
+      "emptyHistory": "Încă nu ai istoric",
+      "link_one": "Lista de așteptare · {{count}} activă",
+      "link_few": "Lista de așteptare · {{count}} active",
+      "link_other": "Lista de așteptare · {{count}} active",
+      "offersLink_one": "Ai o ofertă de loc eliberat",
+      "offersLink_few": "Ai {{count}} oferte de loc eliberat",
+      "offersLink_other": "Ai {{count}} de oferte de loc eliberat",
+      "yours": {
+        "title": "Locul e al tău!",
+        "checkIn": "Check-in între {{window}}",
+        "toBookings": "Vezi rezervările mele"
+      },
+      "taken": {
+        "title": "Locul a fost luat",
+        "body": "Altcineva a confirmat primul. Rămâi pe listă și te anunțăm la următorul loc liber.",
+        "stay": "Rămân pe listă"
       }
     },
     "profile": {
       "eyebrow": "Contul meu",
-      "title": "Profil",
+      "title": "Profilul meu",
       "quotaTitle": "Cota lunii",
       "quotaBody": "{{remaining}} din {{limit}} intrări rămase ({{refunded}} restituite).",
       "notificationsTitle": "Notificări",
-      "notificationsBody": "Unde primești confirmări, anulări și oferte de pe lista de așteptare.",
+      "notificationsBody": "Confirmări, mementouri și locuri eliberate.",
       "channel": {
         "push": "Notificări push",
         "email": "Email",
@@ -177,7 +232,35 @@
       "deleted": "Contul a fost șters.",
       "photoTitle": "Fotografia de profil",
       "photoSaved": "Fotografia a fost salvată.",
-      "photoRemoved": "Fotografia a fost ștearsă."
+      "photoRemoved": "Fotografia a fost ștearsă.",
+      "accountOf": {
+        "student": "Student · Cont universitar",
+        "teacher": "Cadru didactic · Cont universitar",
+        "external": "Extern · Cont extern",
+        "admin": "Administrator"
+      },
+      "userData": "Date utilizator",
+      "subscription": "Abonamentul tău",
+      "remaining": "{{remaining}} din {{limit}} intrări rămase",
+      "renews": "Se reînnoiește la {{date}}.",
+      "history": "Istoric rezervări",
+      "historyCount_one": "Toate rezervările · {{count}} în total",
+      "historyCount_few": "Toate rezervările · {{count}} în total",
+      "historyCount_other": "Toate rezervările · {{count}} în total",
+      "filterStatus": "Filtrează după stare",
+      "filterMonth": "Filtrează după lună",
+      "allStatuses": "Toate stările",
+      "allMonths": "Toate lunile",
+      "historyEmpty": "Nicio rezervare pentru filtrul ales.",
+      "shown": "Afișate {{from}}–{{to}} din {{total}} rezervări",
+      "pagesAria": "Pagini",
+      "prevPage": "Pagina anterioară",
+      "nextPage": "Pagina următoare",
+      "pageOf": "Pagina {{page}} din {{pages}}",
+      "on": "Activate",
+      "off": "Dezactivate",
+      "logout": "Deconectare",
+      "settings": "Setări"
     }
   },
   "login": {

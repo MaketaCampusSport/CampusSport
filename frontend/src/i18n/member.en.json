@@ -7,6 +7,9 @@
       "bookings": "Bookings",
       "profile": "Profile"
     },
+    "brand": {
+      "tagline": "Time for sport"
+    },
     "home": {
       "greeting": "Hi, {{name}}",
       "subtitle": "WHAT SPORT ARE YOU PLAYING TODAY?",
@@ -17,7 +20,8 @@
       "chooseSport": "Choose a sport",
       "lastMinuteOnly": "Quota used up: you can only book slots still free in the last 24 h.",
       "noUpcomingTitle": "No upcoming bookings",
-      "noUpcomingBody": "Pick a sport above and book a court."
+      "noUpcomingBody": "Pick a sport above and book a court.",
+      "activeBookings": "Active bookings: {{active}} of {{max}}"
     },
     "availability": {
       "stepTitle": "01/03 COURT + TIME",
@@ -41,13 +45,21 @@
         "peClass": "PE class",
         "occupied": "Occupied",
         "waitlist": "Waitlist",
-        "freeLanes": "Free · {{free}}/{{total}}"
+        "freeLanes": "Free · {{free}}/{{total}}",
+        "occupiedWaitlist": "Taken · waitlist",
+        "unavailable": "Unavailable"
       },
       "selectHint": "Select a free time slot to continue",
       "continue": "Continue",
       "sportAria": "Choose the sport",
       "closed": "Closed on this day.",
-      "alreadyOnWaitlist": "You are already on the waitlist for this slot."
+      "alreadyOnWaitlist": "You are already on the waitlist for this slot.",
+      "blocked": {
+        "title": "You cannot book right now",
+        "activeLimit": "You already have {{count}} active bookings, the limit allowed. Cancel one to book another.",
+        "quota": "You have used your monthly quota: you can only book slots still free in the last 24 h, or join the waitlist.",
+        "window": "The free times are outside your booking window."
+      }
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRM",
@@ -99,7 +111,13 @@
       "laneLabel": "Lane",
       "laneHint": "Choose a free lane",
       "laneAria": "Choose the lane",
-      "laneOption": "Lane {{n}}"
+      "laneOption": "Lane {{n}}",
+      "sheet": {
+        "title": "Slot taken",
+        "body": "Someone else confirmed {{day}}, {{time}} just before you. Your quota was not used.",
+        "chooseOther": "Choose another slot",
+        "backToSlots": "Back to times"
+      }
     },
     "qr": {
       "title": "Your access code",
@@ -108,15 +126,20 @@
       "window": "Check-in: {{window}}",
       "hint": "Show the QR code to the staff at the entrance (-10/+15 min around the booking time).",
       "next": "Next booking",
-      "openAria": "Open the QR code for {{name}}"
+      "openAria": "Open the QR code for {{name}}",
+      "activeBooking": "Active booking",
+      "codeLabel": "Code: {{code}}",
+      "windowBody": "Entry from 10 min before until 15 min after the booking starts (−10/+15 min).",
+      "help": "Show the QR code to the staff at the entrance. Turn up the screen brightness. If it cannot be scanned, give them {{code}}.",
+      "backToBooking": "Back to booking"
     },
     "bookings": {
       "eyebrow": "My schedule",
-      "title": "Bookings",
+      "title": "My bookings",
       "upcoming": "Upcoming",
       "history": "History",
       "status": {
-        "active": "Active",
+        "active": "Confirmed",
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
@@ -128,14 +151,15 @@
       },
       "cancelReason": "Reason: {{reason}}",
       "checkedIn": "Checked in ✓",
-      "showQr": "QR code",
+      "showQr": "Show QR code",
       "calendar": "Calendar (.ics)",
       "cancel": "Cancel",
       "cancelTitle": "Cancel this booking?",
       "cancelBody": "The entry is refunded if you cancel at least 2 hours before.",
       "cancelConfirm": "Yes, cancel",
       "cancelledRefunded": "Booking cancelled. The entry was refunded.",
-      "cancelledNoRefund": "Booking cancelled. The entry is no longer refundable."
+      "cancelledNoRefund": "Booking cancelled. The entry is no longer refundable.",
+      "qrTip": "Have your QR code ready at the entrance. See you on the court!"
     },
     "waitlist": {
       "title": "Waitlists",
@@ -146,18 +170,47 @@
       "accepted": "The slot is yours! The booking was created.",
       "status": {
         "waiting": "Waiting",
-        "offered": "Slot offered",
-        "accepted": "Accepted",
+        "offered": "Offer active",
+        "accepted": "Spot taken",
         "expired": "Expired"
+      },
+      "pageTitle": "Waitlist",
+      "tagline": "We will let you know",
+      "active": "Active",
+      "history": "History",
+      "anyResource": "Any available court",
+      "anyTime": "Any time",
+      "expiresIn": "Expires in {{time}}",
+      "everyoneAtOnce": "Everyone at once",
+      "waitingNote": "We will tell you when a spot frees up",
+      "confirmSpot": "Confirm the spot",
+      "wantSpot": "I want the spot",
+      "noThanks": "No, thanks",
+      "rule": "The first to confirm gets the spot. Each offer is valid for 10 minutes, then it goes to the next person.",
+      "emptyActive": "You are not on any waitlist",
+      "emptyHistory": "No history yet",
+      "link_one": "Waitlist · {{count}} active",
+      "link_other": "Waitlist · {{count}} active",
+      "offersLink_one": "You have a freed spot offer",
+      "offersLink_other": "You have {{count}} freed spot offers",
+      "yours": {
+        "title": "The spot is yours!",
+        "checkIn": "Check-in between {{window}}",
+        "toBookings": "See my bookings"
+      },
+      "taken": {
+        "title": "The spot was taken",
+        "body": "Someone else confirmed first. Stay on the list and we will tell you about the next free spot.",
+        "stay": "Stay on the list"
       }
     },
     "profile": {
       "eyebrow": "My account",
-      "title": "Profile",
+      "title": "My profile",
       "quotaTitle": "This month's quota",
       "quotaBody": "{{remaining}} of {{limit}} entries left ({{refunded}} refunded).",
       "notificationsTitle": "Notifications",
-      "notificationsBody": "Where you get confirmations, cancellations and waitlist offers.",
+      "notificationsBody": "Confirmations, reminders and freed spots.",
       "channel": {
         "push": "Push notifications",
         "email": "Email",
@@ -175,7 +228,34 @@
       "deleted": "Your account was deleted.",
       "photoTitle": "Profile photo",
       "photoSaved": "Your photo was saved.",
-      "photoRemoved": "Your photo was removed."
+      "photoRemoved": "Your photo was removed.",
+      "accountOf": {
+        "student": "Student · University account",
+        "teacher": "Teacher · University account",
+        "external": "External · Guest account",
+        "admin": "Administrator"
+      },
+      "userData": "User details",
+      "subscription": "Your plan",
+      "remaining": "{{remaining}} of {{limit}} entries left",
+      "renews": "Renews on {{date}}.",
+      "history": "Booking history",
+      "historyCount_one": "All bookings · {{count}} in total",
+      "historyCount_other": "All bookings · {{count}} in total",
+      "filterStatus": "Filter by status",
+      "filterMonth": "Filter by month",
+      "allStatuses": "All statuses",
+      "allMonths": "All months",
+      "historyEmpty": "No bookings for this filter.",
+      "shown": "Showing {{from}}–{{to}} of {{total}} bookings",
+      "pagesAria": "Pages",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "pageOf": "Page {{page}} of {{pages}}",
+      "on": "On",
+      "off": "Off",
+      "logout": "Sign out",
+      "settings": "Settings"
     }
   },
   "login": {

@@ -358,6 +358,14 @@ export type Quota = {
      * Cota este epuizată; se pot rezerva doar sloturile rămase libere în ultimele 24 h.
      */
     over_quota_last_24h_only?: boolean;
+    /**
+     * Rezervări viitoare active acum (BR-02).
+     */
+    active_bookings: number;
+    /**
+     * Câte rezervări viitoare active poate avea simultan un student (BR-02, FR-29).
+     */
+    max_active_bookings: number;
 };
 
 export type WaitlistJoin = {

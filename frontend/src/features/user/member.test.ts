@@ -8,6 +8,7 @@ import { server } from '@/mocks/node';
 import { setCurrentUser } from '@/mocks/session';
 import { signInAs } from '@/test/session';
 import { slotView } from './booking/SearchPage';
+import { placeLabel } from './lib';
 import { checkInWindow, dayKey, fmtTime } from './lib';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -33,10 +34,19 @@ describe('grila de disponibilitate (FR-09)', () => {
     expect(slotView(slot({}))).toBe('free');
     expect(slotView(slot({ bookable: false }))).toBe('unavailable');
     expect(slotView(slot({ status: 'occupied', bookable: false, waitlist_available: true }))).toBe('waitlist');
-    expect(slotView(slot({ status: 'occupied', bookable: false }))).toBe('unavailable');
+    expect(slotView(slot({ status: 'occupied', bookable: false }))).toBe('occupied');
     expect(slotView(slot({ status: 'mine', bookable: false }))).toBe('mine');
     expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'pe_class' }))).toBe('pe_class');
-    expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'emergency' }))).toBe('unavailable');
+    expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'emergency' }))).toBe('occupied');
+  });
+});
+
+describe('cardul resursei', () => {
+  it('placeLabel ascunde coordonatele și păstrează textul scris de admin', () => {
+    expect(placeLabel('47.0245,28.8322')).toBe('');
+    expect(placeLabel(' -12.5 , 44 ')).toBe('');
+    expect(placeLabel('Corp B, parter')).toBe('Corp B, parter');
+    expect(placeLabel(undefined)).toBe('');
   });
 });
 

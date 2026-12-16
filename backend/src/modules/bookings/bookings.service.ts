@@ -379,7 +379,17 @@ export class BookingsService {
 
   async myQuota(user: AuthUser, now = new Date()): Promise<QuotaResponse> {
     const month = monthOf(now, this.zone);
-    const [counters, rules] = await Promise.all([this.quota.counters(user.id, month), this.settings.rules()]);
-    return { month, ...quotaView(counters, rules.monthly_quota) };
+    const [counters, rules, active] = await Promise.all([
+      this.quota.counters(user.id, month),
+      this.settings.rules(),
+      this.quota.activeBookings(user.id, now),
+    ]);
+    // BR-02: the app shows "active bookings: 1 of 2" next to the monthly quota.
+    return {
+      month,
+      ...quotaView(counters, rules.monthly_quota),
+      active_bookings: active,
+      max_active_bookings: rules.max_active_bookings,
+    };
   }
 }

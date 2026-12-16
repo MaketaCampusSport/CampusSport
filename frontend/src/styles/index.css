@@ -89,3 +89,17 @@
     transform: translateY(0);
   }
 }
+@layer utilities {
+  /*
+   * Rândurile care se derulează orizontal (sporturi, zile): pe PC bara de derulare ajută,
+   * pe telefon (ecran tactil) se derulează cu degetul, deci o ascundem.
+   */
+  @media (pointer: coarse) {
+    .scrollbar-touch-none {
+      scrollbar-width: none;
+    }
+    .scrollbar-touch-none::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}

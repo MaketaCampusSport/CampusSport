@@ -57,7 +57,16 @@ function quotaOf(user: User) {
   const used = mine.length;
   const back = mine.filter((b) => refunded.has(b.id)).length;
   const limit = db.settings.monthly_quota;
-  return { month: `${month}-01`, limit, used, refunded: back, remaining: Math.max(0, limit - (used - back)) };
+  const active = db.bookings.filter((b) => b.user_id === user.id && b.status === 'active' && Date.parse(b.end) > now.getTime()).length;
+  return {
+    month: `${month}-01`,
+    limit,
+    used,
+    refunded: back,
+    remaining: Math.max(0, limit - (used - back)),
+    active_bookings: active,
+    max_active_bookings: db.settings.max_active_bookings,
+  };
 }
 
 export const memberHandlers = [

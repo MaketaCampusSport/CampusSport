@@ -115,9 +115,10 @@ describe('checkBookingRules (SDD 7.1)', () => {
     expect(checkBookingRules(input({ quota: exhausted, user: TEST_USERS.teacher }))).toBeNull();
   });
 
-  it('ACTIVE_LIMIT_REACHED at 2 active bookings (BR-02), not for admins', () => {
+  it('ACTIVE_LIMIT_REACHED at 2 active bookings (BR-02), for students only (FR-29)', () => {
     expect(checkBookingRules(input({ activeBookings: 2 }))).toBe('ACTIVE_LIMIT_REACHED');
     expect(checkBookingRules(input({ activeBookings: 1 }))).toBeNull();
     expect(checkBookingRules(input({ activeBookings: 5, user: TEST_USERS.admin }))).toBeNull();
+    expect(checkBookingRules(input({ activeBookings: 5, user: TEST_USERS.teacher }))).toBeNull();
   });
 });

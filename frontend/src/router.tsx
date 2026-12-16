@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, useParams, type RouteObject } from 'react-router';
 import { HomeRedirect, RequireAdmin, RequireMember } from '@/auth/guards';
 import { MemberLayout } from '@/features/user/MemberLayout';
 import { AdminLayout } from './app/layout/AdminLayout';
@@ -11,8 +11,16 @@ const memberPages: RouteObject[] = [
   { path: 'search', lazy: async () => ({ Component: (await import('@/features/user/booking/SearchPage')).default }) },
   { path: 'book/:resourceId', lazy: async () => ({ Component: (await import('@/features/user/booking/ConfirmPage')).default }) },
   { path: 'bookings', lazy: async () => ({ Component: (await import('@/features/user/bookings/MyBookingsPage')).default }) },
+  { path: 'bookings/:bookingId/qr', lazy: async () => ({ Component: (await import('@/features/user/bookings/QrPage')).default }) },
+  { path: 'waitlist', lazy: async () => ({ Component: (await import('@/features/user/waitlist/WaitlistPage')).default }) },
+  { path: 'waitlist/:entryId', lazy: async () => ({ Component: (await import('@/features/user/waitlist/WaitlistPage')).default }) },
   { path: 'profile', lazy: async () => ({ Component: (await import('@/features/user/profile/ProfilePage')).default }) },
 ];
+
+function WaitlistRedirect() {
+  const { entryId } = useParams();
+  return <Navigate to={`/user/waitlist/${entryId ?? ''}`} replace />;
+}
 
 export const router = createBrowserRouter([
   { path: '/', element: <HomeRedirect />, errorElement: <RouteErrorPage /> },
@@ -49,5 +57,9 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
     children: [{ element: <AdminLayout />, children: adminPages }],
   },
+  // Linkurile din notificările serverului (push / email) folosesc adresele scurte ale PWA-ului.
+  { path: '/start', element: <Navigate to="/user" replace /> },
+  { path: '/bookings', element: <Navigate to="/user/bookings" replace /> },
+  { path: '/waitlist/:entryId', element: <WaitlistRedirect /> },
   { path: '*', element: <NotFoundPage /> },
 ]);

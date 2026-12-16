@@ -93,7 +93,8 @@ export function checkBookingRules(input: RuleInput): ErrorCode | null {
     return 'QUOTA_EXHAUSTED';
   }
 
-  if (user.role !== 'admin' && input.activeBookings >= rules.max_active_bookings)
+  // FR-29 / BR-02: the limit of simultaneous future bookings is a student rule.
+  if (user.role === 'student' && input.activeBookings >= rules.max_active_bookings)
     return 'ACTIVE_LIMIT_REACHED';
   return null;
 }
