@@ -127,4 +127,11 @@ export class QuotaResponse {
   @ApiProperty({ example: 1 }) refunded: number;
   @ApiProperty({ example: 2 }) remaining: number;
   @ApiProperty({ example: false }) over_quota_last_24h_only: boolean;
+  @ApiProperty({ example: 1, description: 'Rezervări viitoare active acum (BR-02).' })
+  active_bookings: number;
+  @ApiProperty({
+    example: 2,
+    description: 'Câte rezervări viitoare active poate avea simultan un student (BR-02).',
+  })
+  max_active_bookings: number;
 }
