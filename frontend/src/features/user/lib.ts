@@ -1,7 +1,7 @@
 import type { Booking, Sport } from '@/api/generated';
 
 /** Ora bazei sportive (backend: FACILITY_TIMEZONE). Toate orele afișate sunt în acest fus, nu în cel al telefonului. */
-export const FACILITY_TZ = 'Europe/Chisinau';
+export const FACILITY_TZ = 'Europe/Bucharest';
 
 /** Implicitele din specificație (BR-04, BR-05); regulile reale le aplică serverul. */
 export const CHECKIN_BEFORE_MIN = 10;

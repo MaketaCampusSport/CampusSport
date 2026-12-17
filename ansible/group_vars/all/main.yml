@@ -25,7 +25,7 @@ campussport_smtp_host: "{{ 'mailpit' if campussport_mailpit_enabled | bool else 
 campussport_smtp_port: 1025
 campussport_smtp_from: "CampusSport <no-reply@{{ campussport_domain }}>"
 
-campussport_facility_timezone: Europe/Chisinau
+campussport_facility_timezone: Europe/Bucharest
 campussport_log_level: info
 
 # Administrators to enrol for TOTP (prints otpauth:// URIs). Runs only with `--tags totp`, because
@@ -48,7 +48,7 @@ campussport_vapid_public_key: ""
 campussport_vapid_private_key: ""
 
 # ── Server ─────────────────────────────────────────────────────────────────────────────────────
-server_timezone: Europe/Chisinau
+server_timezone: Europe/Bucharest
 server_swap_size_mb: 2048                    # Keycloak + builds need ~2 GB; 0 = no swap file
 server_harden_ssh: true                      # key-only SSH, no root password login
 server_ssh_port: 22

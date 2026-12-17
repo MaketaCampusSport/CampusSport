@@ -19,7 +19,7 @@ x-backend: &backend
     NODE_ENV: ${NODE_ENV:-development}
     PORT: "3000"
     LOG_LEVEL: ${LOG_LEVEL:-info}
-    FACILITY_TIMEZONE: ${FACILITY_TIMEZONE:-Europe/Chisinau}
+    FACILITY_TIMEZONE: ${FACILITY_TIMEZONE:-Europe/Bucharest}
     PUBLIC_API_URL: ${PUBLIC_SCHEME:-http}://${DOMAIN:-localhost}
     PWA_URL: ${PUBLIC_SCHEME:-http}://${DOMAIN:-localhost}
     DATABASE_URL: postgres://campussport:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/campussport

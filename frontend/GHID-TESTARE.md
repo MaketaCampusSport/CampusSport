@@ -52,7 +52,7 @@ Deschide **<http://localhost:5173>**. Utilizatorii ajung în aplicația mobilă 
 ## 4. Aplicația utilizatorilor (`/user`)
 
 - **Acasă:** salutul, cota lunii (doar studenți), sporturile din catalog și următoarea rezervare cu butonul galben pentru QR.
-- **Caută:** alege sportul și ziua (7 zile). Orele sunt afișate în fusul bazei (Europe/Chisinau). Sloturile:
+- **Caută:** alege sportul și ziua (7 zile). Orele sunt afișate în fusul bazei (Europe/Bucharest). Sloturile:
   - *Liber* → **Continuă** deschide confirmarea;
   - *Listă de așteptare* (ocupat) → butonul devine **Intră pe lista de așteptare**;
   - *Rezervarea mea*, *Curs EF*, *Ocupat* nu se pot selecta.
