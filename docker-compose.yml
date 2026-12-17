@@ -19,7 +19,7 @@ x-backend: &backend
     NODE_ENV: ${NODE_ENV:-development}
     PORT: "3000"
     LOG_LEVEL: ${LOG_LEVEL:-info}
-    FACILITY_TIMEZONE: ${FACILITY_TIMEZONE:-Europe/Chisinau}
+    FACILITY_TIMEZONE: ${FACILITY_TIMEZONE:-Europe/Bucharest}
     PUBLIC_API_URL: ${PUBLIC_SCHEME:-http}://${DOMAIN:-localhost}
     PWA_URL: ${PUBLIC_SCHEME:-http}://${DOMAIN:-localhost}
     DATABASE_URL: postgres://campussport:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/campussport
@@ -80,16 +80,22 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
-  # Loads the example data (sports, resources, users) when SEED_EXAMPLE_DATA=true, then exits.
+  # Loads the production data (USV sports and resources + one administrator from ADMIN_*) when
+  # SEED_PRODUCTION_DATA=true, and/or the example data (sports, resources, test users) when SEED_EXAMPLE_DATA=true,
+  # then exits. Both are idempotent: running them on every `up` changes nothing that already exists.
   seed:
     <<: *backend
     restart: "no"
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - 'if [ "$${SEED_EXAMPLE_DATA}" = "true" ]; then node dist/database/cli/seed.js; else echo "SEED_EXAMPLE_DATA is not true: skipping example data"; fi'
+      - 'if [ "$${SEED_PRODUCTION_DATA}" = "true" ]; then node dist/database/cli/seed-production.js || exit 1; fi; if [ "$${SEED_EXAMPLE_DATA}" = "true" ]; then node dist/database/cli/seed.js; else echo "SEED_EXAMPLE_DATA is not true: skipping example data"; fi'
     environment:
       <<: *backend-env
       SEED_EXAMPLE_DATA: ${SEED_EXAMPLE_DATA:-false}
+      SEED_PRODUCTION_DATA: ${SEED_PRODUCTION_DATA:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     healthcheck: { disable: true }
     depends_on:
       migrate: { condition: service_completed_successfully }

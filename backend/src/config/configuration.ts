@@ -88,7 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: int(env, 'PORT', 3000),
     publicApiUrl: env.PUBLIC_API_URL ?? 'http://localhost:3000',
     pwaUrl: env.PWA_URL ?? 'http://localhost:5173',
-    facilityTimezone: env.FACILITY_TIMEZONE ?? 'Europe/Chisinau',
+    facilityTimezone: env.FACILITY_TIMEZONE ?? 'Europe/Bucharest',
     databaseUrl: databaseUrl(env),
     redisUrl: required(env, 'REDIS_URL', 'redis://localhost:6379'),
     cookieSecure: bool(env, 'COOKIE_SECURE', isProd),

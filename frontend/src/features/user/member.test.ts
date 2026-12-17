@@ -50,7 +50,7 @@ describe('cardul resursei', () => {
   });
 });
 
-describe('orele bazei (Europe/Chisinau, DST)', () => {
+describe('orele bazei (Europe/Bucharest, DST)', () => {
   it('afișează ora locală a bazei, nu ora UTC din ISO', () => {
     expect(fmtTime('2026-07-01T15:00:00Z')).toBe('18:00'); // EEST, +03:00
     expect(fmtTime('2026-11-05T16:00:00Z')).toBe('18:00'); // EET, +02:00

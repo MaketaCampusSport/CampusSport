@@ -220,8 +220,8 @@ for (const [path, item] of Object.entries(spec.paths)) {
 
 /** Collection-level script: future dates that fall on open weekdays, in the facility time zone. */
 const prerequest = [
-  "// Computes {{date}}, {{slotStart}}... two weekdays ahead, in Europe/Chisinau, unless set in the environment.",
-  "const zone = 'Europe/Chisinau';",
+  "// Computes {{date}}, {{slotStart}}... two weekdays ahead, in Europe/Bucharest, unless set in the environment.",
+  "const zone = 'Europe/Bucharest';",
   "function offsetOf(d) {",
   "  try {",
   "    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(d);",

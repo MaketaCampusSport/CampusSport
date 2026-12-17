@@ -72,6 +72,6 @@ openapi/        cum se regenerează tipurile
 1. **Font.** Machetele folosesc un font condensat; documentația cere Barlow. S-a urmat documentația. Titlurile folosesc clasa `.heading`; fontul se schimbă din `tailwind.config.ts` (`fontFamily.display`).
 2. **Contractul API este sursa de adevăr.** Funcțiile din machete fără rută în `openapi.yaml` au fost scoase sau înlocuite; lista este în `docs/API-CONTRACT.md`.
 3. **Actualizări live.** Aplicația utilizatorilor ascultă SSE `slot-changed` (până la 3 resurse) și reîmprospătează la 30 s; panoul de administrare folosește *polling*.
-4. **Ore.** Toate orele se afișează în fusul bazei (Europe/Chisinau), iar rezervarea trimite începutul exact al slotului primit de la server (corect și la schimbarea orei).
+4. **Ore.** Toate orele se afișează în fusul bazei (Europe/Bucharest), iar rezervarea trimite începutul exact al slotului primit de la server (corect și la schimbarea orei).
 5. **Server simulat.** Datele demo sunt deterministe și se resetează la reîncărcare. Conturile demo au parola `parola123`.
 6. **Rute încă 501 pe server** (orar EF, evenimente, PDF, export GDPR): paginile le arată ca indisponibile.
