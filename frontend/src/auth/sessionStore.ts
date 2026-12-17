@@ -9,11 +9,13 @@ interface SessionState {
   user: User | null;
   /** Serverul a răspuns 401 într-o sesiune deja pornită (ex. cele 8 ore de admin au trecut). */
   expired: boolean;
+  /** Utilizatorul s-a deconectat singur: gărzile îl trimit la pagina comună de autentificare. */
+  signedOut: boolean;
   /** Reface sesiunea din cookie-ul de refresh, o singură dată per încărcare a paginii. */
   ensure: () => Promise<User | null>;
   /** După login (email și parolă, cont nou sau dev login). */
   signIn: (session: SessionPayload) => void;
-  /** Local: uită tokenul și utilizatorul (logout-ul pe server îl face apelantul). */
+  /** Local, la deconectare: uită tokenul și utilizatorul (logout-ul pe server îl face apelantul). */
   clear: () => void;
   markExpired: () => void;
   /** Profilul s-a schimbat (ex. fotografia nouă), sesiunea rămâne aceeași. */
@@ -26,6 +28,7 @@ export const useSession = create<SessionState>((set, get) => ({
   status: 'unknown',
   user: null,
   expired: false,
+  signedOut: false,
 
   ensure() {
     const { status, user } = get();
@@ -43,17 +46,17 @@ export const useSession = create<SessionState>((set, get) => ({
 
   signIn(session) {
     setAccessToken(session.access_token);
-    set({ status: 'authenticated', user: session.user, expired: false });
+    set({ status: 'authenticated', user: session.user, expired: false, signedOut: false });
   },
 
   clear() {
     setAccessToken(null);
-    set({ status: 'anonymous', user: null });
+    set({ status: 'anonymous', user: null, signedOut: true });
   },
 
   markExpired() {
     setAccessToken(null);
-    set({ status: 'anonymous', user: null, expired: true });
+    set({ status: 'anonymous', user: null, expired: true, signedOut: false });
   },
 
   setUser(user) {

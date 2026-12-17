@@ -55,6 +55,12 @@ describe('RequireAdmin / RequireMember (SDD 2.3)', () => {
     expect(currentLocation()?.state).toEqual({ from: '/user/bookings', expired: true });
   });
 
+  it('după deconectare, administratorul ajunge la pagina comună /login', async () => {
+    useSession.setState({ status: 'anonymous', user: null, signedOut: true });
+    show('/admin/users');
+    await waitFor(() => expect(currentLocation()?.path).toBe('/login'));
+  });
+
   it('un membru pe o rută de admin e trimis în aplicația lui', async () => {
     setCurrentUser(byRole('student'));
     show('/admin/users');

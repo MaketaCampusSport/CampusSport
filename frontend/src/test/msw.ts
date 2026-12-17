@@ -18,5 +18,5 @@ export function resetMocks(now?: Date) {
   resetMemberMocks();
   setCurrentUser(null);
   useSession.getState().clear();
-  useSession.setState({ status: 'unknown', expired: false });
+  useSession.setState({ status: 'unknown', expired: false, signedOut: false });
 }
