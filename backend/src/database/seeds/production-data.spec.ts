@@ -1,4 +1,12 @@
-import { PRODUCTION_RESOURCES, PRODUCTION_SPORTS, validateProductionAdmin } from './production-data';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  PHOTO_DIR,
+  PRODUCTION_RESOURCES,
+  PRODUCTION_SPORTS,
+  productionResources,
+  validateProductionAdmin,
+} from './production-data';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** The equipment catalog seeded by the migrations (0001_initial_schema.sql). */
@@ -61,6 +69,22 @@ describe('production data', () => {
     expect(lanes.map((l) => l.lane_number)).toEqual([1, 2, 3, 4]);
     const poolIndex = PRODUCTION_RESOURCES.indexOf(pool);
     lanes.forEach((l) => expect(PRODUCTION_RESOURCES.indexOf(l)).toBeGreaterThan(poolIndex));
+  });
+
+  it('has a photo for every resource, present in the PWA', () => {
+    const publicDir = resolve(__dirname, '../../../../frontend/public', PHOTO_DIR);
+    for (const r of PRODUCTION_RESOURCES) {
+      expect(r.photo_url).toBeTruthy();
+      expect(existsSync(resolve(publicDir, r.photo_url!))).toBe(true);
+    }
+  });
+
+  it('links the photos with absolute URLs, as the admin panel requires', () => {
+    const [first] = productionResources('https://sport.usv.ro/');
+    expect(first.photo_url).toBe(`https://sport.usv.ro/${PHOTO_DIR}/teren.jpg`);
+    for (const r of productionResources('http://localhost:5173')) {
+      expect(r.photo_url).toMatch(/^http:\/\/localhost:5173\/images\/resources\/usv\/[a-z-]+\.jpg$/);
+    }
   });
 
   describe('validateProductionAdmin', () => {

@@ -2,8 +2,8 @@
  * Production data: the real sports base of Universitatea „Ștefan cel Mare” din Suceava (USV).
  * The list of facilities comes from the FEFS internal quality evaluation report 2024 (fefs.usv.ro):
  * a covered artificial-turf field, a sports hall, two strength rooms and the swimming pool of the
- * Kinetotherapy and Swimming Complex. Capacities, slot lengths and opening hours are starting values;
- * the administrator adjusts them, and adds photos, from the admin panel.
+ * Kinetotherapy and Swimming Complex. Capacities, slot lengths and opening hours are starting values
+ * the administrator adjusts from the admin panel. The photos live in the PWA (frontend/public/images/resources/usv).
  * No users besides the administrator, no bookings: everything else is created by real use.
  */
 import { EXAMPLE_POOL_SPORTS, EXAMPLE_SPORTS, STANDARD_HOURS } from './example-data';
@@ -29,9 +29,11 @@ const LANE_IDS = [
   'e7e1ccf1-aa62-45a3-bb8f-948151788a1a',
 ];
 
+/** Folder of the resource photos, relative to the PWA's address (frontend/public). */
+export const PHOTO_DIR = 'images/resources/usv';
+
 /** Fields every production resource shares: standard hours, externals only on the slots left free. */
 const COMMON = {
-  photo_url: null,
   opening_hours: STANDARD_HOURS,
   external_access: 'leftover',
   external_access_windows: null,
@@ -44,6 +46,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id: 'e985d33f-47d3-44ac-973b-2587182c556f',
     name: 'Teren acoperit (gazon sintetic)',
+    photo_url: 'teren.jpg',
     type: 'teren',
     location: CAMPUS,
     capacity: 22,
@@ -55,6 +58,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id: 'd6cc981f-fdd5-49d5-ac77-ef9d538e24d4',
     name: 'Sala de sport',
+    photo_url: 'sala-sport.jpg',
     type: 'sală',
     location: CAMPUS,
     capacity: 30,
@@ -66,6 +70,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id: '0f070cee-3b75-4236-becb-072d0639fa9d',
     name: 'Sala de forță 1',
+    photo_url: 'sala-forta.jpg',
     type: 'sală',
     location: CAMPUS,
     capacity: 15,
@@ -77,6 +82,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id: 'bbf2445a-d469-4650-a2b1-6fceb0370093',
     name: 'Sala de forță 2',
+    photo_url: 'sala-forta.jpg',
     type: 'sală',
     location: CAMPUS,
     capacity: 15,
@@ -88,6 +94,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id: POOL_ID,
     name: 'Bazin de înot',
+    photo_url: 'bazin.jpg',
     type: 'bazin',
     location: POOL_COMPLEX,
     capacity: 24,
@@ -99,6 +106,7 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     ...COMMON,
     id,
     name: `Bazin de înot · Culoar ${i + 1}`,
+    photo_url: 'bazin.jpg',
     type: 'culoar',
     location: POOL_COMPLEX,
     capacity: 6,
@@ -109,6 +117,18 @@ export const PRODUCTION_RESOURCES: ExampleResource[] = [
     lane_number: i + 1,
   })),
 ];
+
+/**
+ * The resources with `photo_url` turned from a file name into the full address of the photo in the PWA.
+ * The admin panel only accepts absolute http(s) links, so a relative path would block editing the resource.
+ */
+export function productionResources(pwaUrl: string): ExampleResource[] {
+  const base = pwaUrl.replace(/\/+$/, '');
+  return PRODUCTION_RESOURCES.map((r) => ({
+    ...r,
+    photo_url: r.photo_url ? `${base}/${PHOTO_DIR}/${r.photo_url}` : null,
+  }));
+}
 
 /** Account details of the one administrator created by the production seed (ADMIN_* variables). */
 export interface ProductionAdmin {
