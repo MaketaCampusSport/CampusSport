@@ -201,7 +201,7 @@ export default function MemberLoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-navy px-5 py-10">
       <div className="mb-6">
-        <Logo />
+        <Logo admin={false} />
       </div>
       <div className="w-full max-w-[440px] rounded-4xl bg-surface p-7 shadow-pop sm:p-9">
         <h1 className="heading text-3xl leading-tight">{t('auth.member.title')}</h1>

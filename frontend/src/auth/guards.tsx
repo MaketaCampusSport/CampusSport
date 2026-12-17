@@ -21,10 +21,13 @@ export function useEnsureSession() {
 function RequireRole({ role, loginPath }: { role: 'admin' | 'member'; loginPath: string }) {
   const location = useLocation();
   const expired = useSession((s) => s.expired);
+  const signedOut = useSession((s) => s.signedOut);
   const { user, ready } = useEnsureSession();
 
   if (!ready) return <FullPageSpinner />;
   const from = location.pathname + location.search;
+  // După o deconectare voită, toți ajung pe pagina comună de autentificare; altfel pe cea a rolului, cu întoarcere.
+  if (!user && signedOut) return <Navigate to="/login" replace />;
   if (!user) return <Navigate to={loginPath} state={{ from, expired }} replace />;
   if (role === 'admin' && !isAdmin(user)) return <Navigate to="/user" replace />;
   if (role === 'member' && !isMember(user)) return <Navigate to="/admin" replace />;
