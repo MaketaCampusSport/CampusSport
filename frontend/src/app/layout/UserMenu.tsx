@@ -27,7 +27,8 @@ export function UserMenu({ user }: { user: User }) {
     } finally {
       useSession.getState().clear();
       queryClient.clear();
-      navigate('/admin/login', { replace: true });
+      // Pagina comună de autentificare: un administrator care intră de aici ajunge înapoi în panou.
+      navigate('/login', { replace: true });
     }
   }
 
