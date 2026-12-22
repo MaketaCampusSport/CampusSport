@@ -5595,7 +5595,9 @@
           },
           "actor_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "`null` pentru acțiunile sistemului și pentru conturile șterse de titularii lor."
           },
           "action": {
             "type": "string",

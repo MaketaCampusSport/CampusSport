@@ -27,7 +27,7 @@ const ENTITIES = ['occupancy', 'resource', 'sport', 'settings', 'user', 'announc
 /** Tonul insignei după verbul acțiunii (`block.create` → `create`). */
 export function toneOf(action: string): BadgeTone {
   const verb = action.split('.').pop() ?? '';
-  if (action === 'block.create' || verb === 'suspend' || verb === 'delete') return 'danger';
+  if (action === 'block.create' || verb === 'suspend' || verb === 'auto_suspend' || verb === 'delete') return 'danger';
   if (verb === 'cancel' || verb === 'reschedule') return 'warn';
   if (verb === 'create' || verb === 'reactivate') return 'success';
   return 'brand';
@@ -58,7 +58,11 @@ export default function AuditPage() {
     queryFn: () => client.admin.users({ role: 'admin', page_size: 100 }),
     staleTime: 5 * 60_000,
   });
-  const actorName = (id: string) => admins.data?.items.find((u) => u.id === id)?.full_name ?? id;
+  /** Fără autor: contul șters chiar de titular (`self_service`) sau o acțiune automată a sistemului. */
+  const actorName = ({ actor_id: id, after }: AuditEntry) => {
+    if (id === null) return t(after?.self_service ? 'audit.accountHolder' : 'audit.system');
+    return admins.data?.items.find((u) => u.id === id)?.full_name ?? id;
+  };
 
   const filters: ListAuditLogData['query'] = {
     ...(actor ? { actor } : {}),
@@ -86,7 +90,7 @@ export default function AuditPage() {
         [t('audit.col.when'), t('audit.col.who'), t('audit.col.action'), t('audit.col.entity'), 'entity_id', 'before', 'after'],
         ...rows.map((e) => [
           e.at,
-          actorName(e.actor_id),
+          actorName(e),
           actionLabel(e.action),
           entityLabel(e.entity),
           e.entity_id ?? '',
@@ -192,8 +196,8 @@ export default function AuditPage() {
                   <td className="whitespace-nowrap py-3 pl-6 pr-3 text-sm text-muted">{fmtDayTime(e.at)}</td>
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-2 text-[15px] font-semibold">
-                      <Avatar name={actorName(e.actor_id)} tone="soft" size="sm" />
-                      {actorName(e.actor_id)}
+                      <Avatar name={actorName(e)} tone="soft" size="sm" />
+                      {actorName(e)}
                     </span>
                   </td>
                   <td className="px-4 py-3">

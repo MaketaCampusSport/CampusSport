@@ -703,7 +703,10 @@ export type MonthlyReport = {
 
 export type AuditEntry = {
     id: string;
-    actor_id: string;
+    /**
+     * `null` pentru acțiunile sistemului și pentru conturile șterse de titularii lor.
+     */
+    actor_id: string | null;
     action: string;
     entity: string;
     entity_id?: string | null;
