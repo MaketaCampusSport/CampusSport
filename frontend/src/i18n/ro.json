@@ -478,7 +478,6 @@
       "waitlist_offer_minutes": "Timp de acceptare a locului",
       "waitlist_simultaneous_under_hours": "Ofertă simultană când slotul e în mai puțin de",
       "default_slot_minutes": "Durata implicită a slotului",
-      "monthly_quota_per_sport": "Cotă separată pentru fiecare sport",
       "member_replaces_external": "Membrii pot prelua sloturile externilor"
     },
     "units": {
@@ -765,13 +764,10 @@
   },
   "account": {
     "title": "Contul meu",
-    "subtitle": "Datele contului și autentificarea în doi pași.",
+    "subtitle": "Datele contului și ale sesiunii.",
     "sessionTitle": "Sesiune",
     "email": "Email",
-    "sessionLength": "Sesiunile de administrare durează cel mult 8 ore.",
-    "twofaTitle": "Autentificare în doi pași (TOTP)",
-    "twofaBody": "Al doilea factor se configurează pe server. Rulează comanda de mai jos și scanează URI-ul otpauth:// afișat cu o aplicație de autentificare.",
-    "twofaNote": "După configurare, fiecare autentificare SSO cere codul de 6 cifre din aplicație."
+    "sessionLength": "Sesiunile de administrare durează cel mult 8 ore."
   },
   "avatar": {
     "add": "Adaugă fotografie",

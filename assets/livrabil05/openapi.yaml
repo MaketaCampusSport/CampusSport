@@ -23,7 +23,7 @@ info:
     | 404 | `NOT_FOUND` |
     | 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |
     | 410 | `OFFER_EXPIRED` |
-    | 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |
+    | 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `BOOKING_OVERLAP`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |
     | 429 | `RATE_LIMITED` |
 
     ## Autentificare
@@ -1178,7 +1178,7 @@ paths:
                   end: '2026-11-12T19:00:00+02:00'
         '422':
           description: |
-            O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
+            O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `BOOKING_OVERLAP`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
           content:
             application/json:
               schema:
@@ -2416,6 +2416,7 @@ components:
         - ACTIVE_LIMIT_REACHED
         - WINDOW_EXCEEDED
         - DURATION_EXCEEDED
+        - BOOKING_OVERLAP
         - OUTSIDE_OPENING_HOURS
         - INVALID_SLOT
         - RESOURCE_INACTIVE
@@ -2885,6 +2886,9 @@ components:
           minimum: 1
           description: Câte sloturi consecutive poate rezerva apelantul începând de aici; doar pentru sloturile cu `bookable` și utilizatori autentificați.
           example: 3
+        own_overlap:
+          type: boolean
+          description: Slot liber, dar apelantul (student sau extern) are altă rezervare în același timp.
         waitlist_available:
           type: boolean
           description: Slot ocupat, pe care apelantul se poate înscrie.

@@ -37,7 +37,7 @@ export function poolSlots(lanes: ResourceAvailability[]): PoolSlot[] {
     if (free > 0) return { start, end, status: 'free', bookable: true, max_slots: longest, ...counts };
     if (at.some((s) => s.waitlist_available)) return { start, end, status: 'occupied', bookable: false, waitlist_available: true, ...counts };
     if (at.every((s) => s.status === 'blocked')) return { start, end, status: 'blocked', bookable: false, block_kind: at[0].block_kind, ...counts };
-    if (at.every((s) => s.status === 'free')) return { start, end, status: 'free', bookable: false, ...counts };
+    if (at.every((s) => s.status === 'free')) return { start, end, status: 'free', bookable: false, own_overlap: at.some((s) => s.own_overlap), ...counts };
     return { start, end, status: 'occupied', bookable: false, ...counts };
   });
 }

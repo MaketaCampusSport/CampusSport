@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { client } from '@/api/client';
 import type { Slot } from '@/api/generated';
 import { useSession } from '@/auth/sessionStore';
-import { resetDb } from '@/mocks/db';
+import { db, resetDb } from '@/mocks/db';
 import { resetMemberMocks } from '@/mocks/memberHandlers';
 import { server } from '@/mocks/node';
 import { setCurrentUser } from '@/mocks/session';
@@ -83,11 +83,8 @@ describe('fluxul de rezervare pe serverul simulat', () => {
     expect((await client.me.quota()).remaining).toBe(before.remaining! - 1);
     expect((await client.me.bookings({ scope: 'upcoming' })).items.map((b) => b.id)).toContain(booking.id);
 
-    await expect(client.bookings.create({ resource_id, start })).rejects.toMatchObject({
-      status: 409,
-      code: 'SLOT_TAKEN',
-      body: { waitlist_offer: { resource_id } },
-    });
+    // O singură rezervare la un moment dat.
+    await expect(client.bookings.create({ resource_id, start })).rejects.toMatchObject({ status: 422, code: 'BOOKING_OVERLAP' });
 
     // Același slot apare acum ca „al meu” în grilă și cu titularul în panoul adminului.
     const after = await client.availability.get({ sport: sport!.id, date: dayKey(start) });
@@ -97,6 +94,32 @@ describe('fluxul de rezervare pe serverul simulat', () => {
     expect(result.quota_refunded).toBe(true);
     expect((await client.me.quota()).remaining).toBe(before.remaining);
     expect((await client.me.bookings({ scope: 'history' })).items.find((b) => b.id === booking.id)?.status).toBe('cancelled');
+  });
+
+  it('un slot luat de altcineva dă 409 cu oferta listei de așteptare', async () => {
+    await signInAs('student');
+    const other = db.bookings.find((b) => b.status === 'active' && Date.parse(b.start) > Date.now() + 86_400_000 && b.user_id !== useSession.getState().user!.id)!;
+    await expect(client.bookings.create({ resource_id: other.resource_id, start: other.start })).rejects.toMatchObject({
+      status: 409,
+      code: 'SLOT_TAKEN',
+      body: { waitlist_offer: { resource_id: other.resource_id } },
+    });
+  });
+
+  it('orele care se suprapun cu altă rezervare a ta nu se pot rezerva pe alte terenuri; profesorul poate', async () => {
+    const date = dayKey(new Date(Date.now() + 2 * 86_400_000));
+    const grids = async () => (await client.availability.get({ date, sport: (await client.catalog.sports())[0]!.id })).resources;
+    await signInAs('student');
+    const court = (await grids()).find((r) => r.slots.some((s) => s.bookable))!;
+    const start = court.slots.find((s) => s.bookable)!.start;
+    const mine = await client.bookings.create({ resource_id: court.resource_id, start });
+    const sameTime = (slots: Slot[]) => slots.filter((s) => s.start < mine.end && s.end > mine.start && s.status === 'free');
+    const others = (await grids()).filter((r) => r.resource_id !== court.resource_id).flatMap((r) => sameTime(r.slots));
+    expect(others.every((s) => slotView(s) === 'overlap')).toBe(true);
+
+    await signInAs('teacher');
+    const all = (await grids()).flatMap((r) => r.slots);
+    expect(all.some((s) => slotView(s) === 'overlap')).toBe(false);
   });
 
   it('lista de așteptare refuză dublurile', async () => {

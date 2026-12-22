@@ -20,7 +20,14 @@ import type { CancelledBooking } from '../jobs/queues';
 import { QuotaService } from '../quota/quota.service';
 import { Rules, SettingsService } from '../settings/settings.service';
 import { BOOKING_SELECT, BookingRow, toBookingResponse } from './booking.presenter';
-import { activeLimit, checkBookingRules, hasQuota, maxHours, quotaView } from './booking-rules';
+import {
+  activeLimit,
+  checkBookingRules,
+  hasQuota,
+  maxHours,
+  mayOverlapOwnBookings,
+  quotaView,
+} from './booking-rules';
 import { bookingCalendar } from './ical';
 import {
   BookingCreateDto,
@@ -105,6 +112,7 @@ export class BookingsService {
             activeBookings,
           });
           if (violation) throw this.ruleError(violation, slot, user, txRules);
+          if (!mayOverlapOwnBookings(user.role)) await this.assertNoOwnOverlap(em, user.id, slot);
 
           const txDisplaced = dto.replace_external
             ? await this.displaceExternal(em, user, resource.id, slot, txRules)
@@ -190,6 +198,18 @@ export class BookingsService {
         (student
           ? 'You can only book slots left free in the next 24 hours, one at a time.'
           : 'You can book again next month.'),
+    });
+  }
+
+  /** The user row is locked by now, so two requests of the same user cannot both pass. */
+  private async assertNoOwnOverlap(em: EntityManager, userId: string, slot: Interval): Promise<void> {
+    const [own] = await this.quota.bookingsBetween(userId, slot.start, slot.end, em);
+    if (!own) return;
+    const time = (d: Date) => DateTime.fromJSDate(d, { zone: this.zone }).toFormat('HH:mm');
+    const where = `${own.resource_name}, ${time(own.start)}–${time(own.end)}`;
+    throw new AppException('BOOKING_OVERLAP', {
+      message_ro: `Ai deja o rezervare în acest interval: ${where}.`,
+      message_en: `You already have a booking at this time: ${where}.`,
     });
   }
 

@@ -4,6 +4,12 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import type { QuotaCounters } from '../bookings/booking-rules';
 
+export interface OwnBooking {
+  resource_name: string;
+  start: Date;
+  end: Date;
+}
+
 /** Reads the monthly counters of students and externals (`monthly_quota`) and the active-bookings count (BR-01, BR-02). */
 @Injectable()
 export class QuotaService {
@@ -34,6 +40,17 @@ export class QuotaService {
       [userId, now],
     );
     return Number(rows[0]?.n ?? 0);
+  }
+
+  /** The user's active bookings that overlap [start, end), on any resource. */
+  async bookingsBetween(userId: string, start: Date, end: Date, em?: EntityManager): Promise<OwnBooking[]> {
+    return this.runner(em).query(
+      `SELECT r.name AS resource_name, lower(o.period) AS start, upper(o.period) AS "end"
+       FROM occupancy o JOIN resources r ON r.id = o.resource_id
+       WHERE o.user_id = $1 AND o.kind = 'booking' AND o.status = 'active' AND o.period && tstzrange($2, $3, '[)')
+       ORDER BY lower(o.period)`,
+      [userId, start, end],
+    );
   }
 
   async consume(userId: string, month: string, em: EntityManager): Promise<void> {

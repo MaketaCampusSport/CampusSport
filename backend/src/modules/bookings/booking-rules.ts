@@ -50,6 +50,14 @@ export function hasQuota(role: AuthUser['role'] | null): boolean {
   return role === 'student' || role === 'external';
 }
 
+/**
+ * Students and externals cannot hold two bookings that overlap in time. Teachers can, to book several courts
+ * or lanes for a group.
+ */
+export function mayOverlapOwnBookings(role: AuthUser['role']): boolean {
+  return !hasQuota(role);
+}
+
 /** How many active future bookings the role may have at once (BR-02); no limit for administrators. */
 export function activeLimit(role: AuthUser['role'], rules: Rules): number {
   if (role === 'admin') return Infinity;

@@ -50,7 +50,8 @@
         "waitlist": "Listă de așteptare",
         "freeLanes": "Liber · {{free}}/{{total}}",
         "occupiedWaitlist": "Ocupat · listă",
-        "unavailable": "Indisponibil"
+        "unavailable": "Indisponibil",
+        "overlap": "Ai altă rezervare"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
       "durationHint": "Alegi durata la pasul următor.",

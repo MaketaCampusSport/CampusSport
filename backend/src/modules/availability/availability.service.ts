@@ -7,11 +7,12 @@ import { dayBounds } from '../../common/time';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
 import { Resource } from '../../database/entities';
-import { hasQuota } from '../bookings/booking-rules';
+import { hasQuota, mayOverlapOwnBookings } from '../bookings/booking-rules';
 import type { QuotaCounters } from '../bookings/booking-rules';
 import { CatalogService } from '../catalog/catalog.service';
 import { QuotaService } from '../quota/quota.service';
 import { SettingsService } from '../settings/settings.service';
+import type { Interval } from './slots';
 import { buildGrid, GridOccupancy, ResourceAvailabilityView } from './grid';
 
 export interface AvailabilityView {
@@ -56,10 +57,12 @@ export class AvailabilityService {
 
     let quota: QuotaCounters = { used: 0, refunded: 0 };
     let activeBookings = 0;
+    let ownBookings: Interval[] = [];
     if (caller) {
-      [quota, activeBookings] = await Promise.all([
+      [quota, activeBookings, ownBookings] = await Promise.all([
         hasQuota(caller.role) ? this.quota.counters(caller.id, `${date.slice(0, 7)}-01`) : quota,
         this.quota.activeBookings(caller.id, now),
+        mayOverlapOwnBookings(caller.role) ? [] : this.quota.bookingsBetween(caller.id, start, end),
       ]);
     }
 
@@ -74,6 +77,7 @@ export class AvailabilityService {
       caller,
       quota,
       activeBookings,
+      ownBookings,
     });
   }
 

@@ -10,10 +10,9 @@ import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/fields';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { fmtDayTime } from '@/lib/dates';
-import { NUMERIC_RULE_KEYS, RULE_LIMITS, hasErrors, invalidSportQuotas, validateRules, type NumericRuleKey } from '@/lib/validators';
+import { NUMERIC_RULE_KEYS, RULE_LIMITS, hasErrors, validateRules, type NumericRuleKey } from '@/lib/validators';
 import { toast } from '@/stores/toastStore';
 import { errorMessage } from '../shared/errors';
-import { sportName, useSports } from '../shared/queries';
 
 const GROUPS: { id: string; code: string; keys: NumericRuleKey[] }[] = [
   { id: 'quota', code: 'BR-01 / BR-02', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
@@ -27,17 +26,12 @@ const GROUPS: { id: string; code: string; keys: NumericRuleKey[] }[] = [
 /** Starea formularului: numerele ca text, ca validarea să poată semnala valorile goale sau zecimale. */
 export interface RulesForm {
   values: Record<NumericRuleKey, string>;
-  perSport: boolean;
-  sportQuotas: Record<string, string>;
   memberReplacesExternal: boolean;
 }
 
 export function toRulesForm(s: Settings): RulesForm {
-  const perSport = s.monthly_quota_per_sport ?? {};
   return {
     values: Object.fromEntries(NUMERIC_RULE_KEYS.map((k) => [k, String(s[k])])) as Record<NumericRuleKey, string>,
-    perSport: Object.keys(perSport).length > 0,
-    sportQuotas: Object.fromEntries(Object.entries(perSport).map(([k, v]) => [k, String(v)])),
     memberReplacesExternal: s.member_replaces_external,
   };
 }
@@ -46,17 +40,17 @@ export function toSettings(f: RulesForm): SettingsWritable {
   const nums = Object.fromEntries(NUMERIC_RULE_KEYS.map((k) => [k, Number(f.values[k])])) as Record<NumericRuleKey, number>;
   return {
     ...nums,
-    monthly_quota_per_sport: f.perSport ? Object.fromEntries(Object.entries(f.sportQuotas).map(([k, v]) => [k, Number(v)])) : {},
+    // Cota separată pe sport nu este acceptată de server (SRS 9.7), deci se trimite mereu goală.
+    monthly_quota_per_sport: {},
     member_replaces_external: f.memberReplacesExternal,
   };
 }
 
 /** Reguli de business configurabile (FR-46, SRS 9.2): se aplică imediat, fără redeploy. */
 export default function RulesPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const settings = useQuery({ queryKey: keys.settings, queryFn: () => client.admin.settings() });
-  const sports = useSports();
   const [form, setForm] = useState<RulesForm | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -78,19 +72,8 @@ export default function RulesPage() {
   if (!form || !settings.data) return <Skeleton className="h-[520px] rounded-3xl" />;
 
   const errors = validateRules(form.values);
-  const badSports = form.perSport ? invalidSportQuotas(form.sportQuotas) : [];
   const dirty = JSON.stringify(toSettings(form)) !== JSON.stringify(toSettings(toRulesForm(settings.data)));
   const setValue = (k: NumericRuleKey, v: string) => setForm({ ...form, values: { ...form.values, [k]: v } });
-
-  function togglePerSport(on: boolean) {
-    if (!form) return;
-    const quotas = on
-      ? Object.fromEntries((sports.data ?? []).map((s) => [s.id, form.sportQuotas[s.id] ?? form.values.monthly_quota]))
-      : form.sportQuotas;
-    setForm({ ...form, perSport: on, sportQuotas: quotas });
-  }
-
-  const [qMin, qMax] = RULE_LIMITS.monthly_quota;
 
   return (
     <>
@@ -107,7 +90,7 @@ export default function RulesPage() {
         onSubmit={(e) => {
           e.preventDefault();
           setSubmitted(true);
-          if (!hasErrors(errors) && badSports.length === 0) save.mutate(toSettings(form));
+          if (!hasErrors(errors)) save.mutate(toSettings(form));
         }}
       >
         <div className="grid grid-cols-2 gap-6">
@@ -136,40 +119,6 @@ export default function RulesPage() {
                     </Field>
                   );
                 })}
-
-                {g.id === 'quota' && (
-                  <>
-                    <CheckboxField checked={form.perSport} onCheckedChange={togglePerSport} label={t('rules.fields.monthly_quota_per_sport')} />
-                    {form.perSport && (
-                      <div className="space-y-3 rounded-2xl bg-subtle p-4">
-                        {(sports.data ?? []).map((s) => (
-                          <Field
-                            key={s.id}
-                            label={sportName(s, i18n.language)}
-                            error={submitted && badSports.includes(s.id) ? t('rules.errors.range', { min: qMin, max: qMax }) : undefined}
-                          >
-                            {(c) => (
-                              <div className="flex items-center gap-3">
-                                <div className="w-28 shrink-0">
-                                  <Input
-                                    {...c}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={qMin}
-                                    max={qMax}
-                                    value={form.sportQuotas[s.id] ?? ''}
-                                    onChange={(e) => setForm({ ...form, sportQuotas: { ...form.sportQuotas, [s.id]: e.target.value } })}
-                                  />
-                                </div>
-                                <span className="text-sm text-muted">{t('rules.units.monthly_quota')}</span>
-                              </div>
-                            )}
-                          </Field>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
 
                 {g.id === 'slots' && (
                   <CheckboxField

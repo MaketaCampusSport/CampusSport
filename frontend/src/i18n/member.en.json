@@ -48,7 +48,8 @@
         "waitlist": "Waitlist",
         "freeLanes": "Free · {{free}}/{{total}}",
         "occupiedWaitlist": "Taken · waitlist",
-        "unavailable": "Unavailable"
+        "unavailable": "Unavailable",
+        "overlap": "You have a booking"
       },
       "selectHint": "Select a free time slot to continue",
       "durationHint": "You choose how long in the next step.",

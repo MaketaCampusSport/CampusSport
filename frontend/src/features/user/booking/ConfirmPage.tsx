@@ -124,7 +124,8 @@ export default function ConfirmPage() {
   const create = useCreateBooking();
   const waitlist = useJoinWaitlist();
   const [participants, setParticipants] = useState(1);
-  const [heroFailed, setHeroFailed] = useState(false);
+  /** Pozele care nu s-au încărcat: după poza sălii se încearcă cea a sportului. */
+  const [failedImages, setFailedImages] = useState<string[]>([]);
 
   const day = useResourceDay(resourceId, start ? dayKey(start) : undefined);
   const lanes = (day.data ?? []).filter((r) => r.parent_id === resourceId);
@@ -167,7 +168,7 @@ export default function ConfirmPage() {
   const offer = isPool
     ? { resource_id: resourceId, start, end: slotEnd }
     : ((error?.body?.waitlist_offer as SlotReference | undefined) ?? { resource_id: resourceId, start, end: slotEnd });
-  const hero = sportImage(sport?.icon);
+  const hero = [resource.data?.photo_url, sportImage(sport?.icon)].find((src) => src && !failedImages.includes(src));
   const limit = quota.data?.limit ?? null;
   const remaining = quota.data?.remaining ?? null;
 
@@ -252,8 +253,8 @@ export default function ConfirmPage() {
         )}
 
         <div className="relative h-36 overflow-hidden rounded-2xl bg-navy shadow-card">
-          {hero && !heroFailed ? (
-            <img src={hero} alt="" onError={() => setHeroFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+          {resource.isPending ? null : hero ? (
+            <img src={hero} alt="" onError={() => setFailedImages((prev) => [...prev, hero])} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
             <div className={cn('absolute inset-0 bg-gradient-to-br', sportGradient(sport?.icon))} />
           )}

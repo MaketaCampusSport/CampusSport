@@ -4,7 +4,6 @@ import {
   NUMERIC_RULE_KEYS,
   RULE_LIMITS,
   hasErrors,
-  invalidSportQuotas,
   missingEquipment,
   validateAnnouncement,
   validateResource,
@@ -86,9 +85,6 @@ describe('validateRules', () => {
   it('respinge goale, zecimale și în afara intervalului', () => {
     const e = validateRules({ ...ok, monthly_quota: '', max_active_bookings: '2.5', no_show_threshold: '999' });
     expect(Object.keys(e).sort()).toEqual(['max_active_bookings', 'monthly_quota', 'no_show_threshold']);
-  });
-  it('validează cota per sport', () => {
-    expect(invalidSportQuotas({ a: '3', b: '-1', c: '' })).toEqual(['b', 'c']);
   });
 });
 
