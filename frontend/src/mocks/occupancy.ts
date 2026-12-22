@@ -26,6 +26,12 @@ export function bookingsOverlapping(resourceId: string, start: Date, end: Date |
   );
 }
 
+/** Rezervarea proprie din același timp, pe orice resursă; profesorii și administratorii nu au regula. */
+export function ownOverlap(user: User, start: Date, end: Date): MockBooking | undefined {
+  if (user.role !== 'student' && user.role !== 'external') return undefined;
+  return db.bookings.find((b) => b.user_id === user.id && b.status === 'active' && overlaps(new Date(b.start), new Date(b.end), start, end));
+}
+
 /** Limita de ore consecutive a rolului, în sloturi ale resursei (minimum un slot). */
 export function maxSlotsOf(user: User, r: MockResource): number {
   const { max_consecutive_hours: member, max_consecutive_hours_teacher: teacher } = db.settings;
@@ -55,7 +61,8 @@ export function availabilityFor(r: MockResource, day: Date, viewer: User | null,
         ...(admin ? { holder_name: booking.holder_name } : {}),
       };
     }
-    return { ...base, status: 'free', bookable: r.active && start > now };
+    const overlap = !!viewer && start > now && ownOverlap(viewer, start, end) !== undefined;
+    return { ...base, status: 'free', bookable: r.active && start > now && !overlap, ...(overlap ? { own_overlap: true } : {}) };
   });
   // Câte sloturi libere la rând poate rezerva utilizatorul din fiecare punct (limita de ore a rolului).
   if (viewer) {

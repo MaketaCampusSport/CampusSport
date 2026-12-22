@@ -468,7 +468,6 @@
       "waitlist_offer_minutes": "Time to accept an offered place",
       "waitlist_simultaneous_under_hours": "Offer to everyone when the slot is less than",
       "default_slot_minutes": "Default slot length",
-      "monthly_quota_per_sport": "Separate quota per sport",
       "member_replaces_external": "Members can take over external users' slots"
     },
     "units": {
@@ -754,13 +753,10 @@
   },
   "account": {
     "title": "My account",
-    "subtitle": "Account details and two-step sign-in.",
+    "subtitle": "Account and session details.",
     "sessionTitle": "Session",
     "email": "Email",
-    "sessionLength": "Admin sessions last at most 8 hours.",
-    "twofaTitle": "Two-step sign-in (TOTP)",
-    "twofaBody": "The second factor is set up on the server. Run the command below and scan the printed otpauth:// URI with an authenticator app.",
-    "twofaNote": "Once set up, every SSO sign-in asks for the 6-digit code from the app."
+    "sessionLength": "Admin sessions last at most 8 hours."
   },
   "avatar": {
     "add": "Add photo",

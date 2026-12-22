@@ -14,6 +14,11 @@ const COURT = { id: EXAMPLE_RESOURCES.basketballCourt.id, name: 'Teren baschet 2
 const HALL = { id: EXAMPLE_RESOURCES.sportsHall.id, name: 'Sala polivalentă' } as Resource;
 const DATE = '2026-11-12';
 const NOW = new Date('2026-11-12T10:00:00+02:00');
+const OWN = {
+  resource_name: 'Bazin',
+  start: new Date('2026-11-12T18:00:00+02:00'),
+  end: new Date('2026-11-12T19:00:00+02:00'),
+};
 
 function setup(rows: unknown[] = [], lanes: unknown[] = []) {
   const db = scriptedDb([[/FROM occupancy o/, () => rows]], {
@@ -27,6 +32,7 @@ function setup(rows: unknown[] = [], lanes: unknown[] = []) {
   const quota = {
     counters: jest.fn(async () => ({ used: 2, refunded: 1 })),
     activeBookings: jest.fn(async () => 1),
+    bookingsBetween: jest.fn(async () => [OWN]),
   };
   const settings = { rules: jest.fn(async () => DEFAULT_RULES) };
   const service = new AvailabilityService(
@@ -151,6 +157,15 @@ describe('AvailabilityService.gridFor', () => {
     expect(quota.counters).toHaveBeenCalledWith(TEST_USERS.student.id, '2026-11-01');
     expect(quota.activeBookings).toHaveBeenCalledWith(TEST_USERS.student.id, NOW);
     expect(grid.mock.calls[0][0]).toMatchObject({ quota: { used: 2, refunded: 1 }, activeBookings: 1 });
+  });
+
+  it('own bookings of the day are loaded for students and externals, not for teachers', async () => {
+    const { service, quota } = setup();
+    await service.gridFor([COURT], DATE, TEST_USERS.student, NOW);
+    expect(grid.mock.calls[0][0].ownBookings).toEqual([OWN]);
+    await service.gridFor([COURT], DATE, TEST_USERS.teacher, NOW);
+    expect(grid.mock.calls[1][0].ownBookings).toEqual([]);
+    expect(quota.bookingsBetween).toHaveBeenCalledTimes(1);
   });
 
   it('a teacher has no monthly quota but the active-bookings limit still applies', async () => {

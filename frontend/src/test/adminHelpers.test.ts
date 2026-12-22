@@ -150,12 +150,10 @@ describe('RulesPage: toRulesForm / toSettings (FR-46)', () => {
     updated_at: '2026-11-01T10:00:00+02:00',
   } satisfies Settings;
 
-  it('numerele devin text, iar cotele pe sport sunt oprite când lipsesc', () => {
+  it('numerele devin text', () => {
     const form = toRulesForm(settings);
     expect(form.values.monthly_quota).toBe('4');
     expect(form.values.default_slot_minutes).toBe('60');
-    expect(form.perSport).toBe(false);
-    expect(form.sportQuotas).toEqual({});
     expect(form.memberReplacesExternal).toBe(true);
   });
 
@@ -164,13 +162,6 @@ describe('RulesPage: toRulesForm / toSettings (FR-46)', () => {
     expect(toSettings(toRulesForm(settings))).toEqual(writable);
   });
 
-  it('cotele pe sport: pornite se trimit ca numere, oprite se trimit goale', () => {
-    const form = toRulesForm({ ...settings, monthly_quota_per_sport: { basketball: 2, tennis: 1 } });
-    expect(form.perSport).toBe(true);
-    expect(form.sportQuotas).toEqual({ basketball: '2', tennis: '1' });
-    expect(toSettings(form).monthly_quota_per_sport).toEqual({ basketball: 2, tennis: 1 });
-    expect(toSettings({ ...form, perSport: false }).monthly_quota_per_sport).toEqual({});
-  });
 });
 
 describe('AuditPage: toneOf / summary (FR-45)', () => {

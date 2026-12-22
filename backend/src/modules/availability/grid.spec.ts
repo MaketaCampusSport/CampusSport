@@ -149,6 +149,17 @@ describe('buildGrid', () => {
     expect(grid({ caller: TEST_USERS.external, now }).at('12').max_slots).toBe(3);
   });
 
+  it('own_overlap: a free slot at the time of another own booking is not bookable and stops max_slots', () => {
+    const ownBookings = [
+      { start: new Date('2026-11-12T12:00:00+02:00'), end: new Date('2026-11-12T13:00:00+02:00') },
+    ];
+    const { at } = grid({ caller: TEST_USERS.student, ownBookings });
+    expect(at('12')).toMatchObject({ status: 'free', bookable: false, own_overlap: true });
+    expect(at('11')).toMatchObject({ bookable: true, max_slots: 1 });
+    expect(at('13')).toMatchObject({ bookable: true, max_slots: 3 });
+    expect(at('13').own_overlap).toBeUndefined();
+  });
+
   it('FR-24: members may replace an external only when the rule is on', () => {
     expect(grid({ caller: TEST_USERS.student }).at('19').replaceable).toBeUndefined();
     const rules = { ...DEFAULT_RULES, member_replaces_external: true };

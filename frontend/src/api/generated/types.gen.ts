@@ -16,7 +16,7 @@ export type Error = {
     };
 };
 
-export type ErrorCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'RATE_LIMITED' | 'INVALID_CREDENTIALS' | 'OTP_INVALID' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_SUSPENDED' | 'EXTERNAL_ACCESS_DENIED' | 'SLOT_TAKEN' | 'SLOT_BLOCKED' | 'QUOTA_EXHAUSTED' | 'ACTIVE_LIMIT_REACHED' | 'WINDOW_EXCEEDED' | 'DURATION_EXCEEDED' | 'OUTSIDE_OPENING_HOURS' | 'INVALID_SLOT' | 'RESOURCE_INACTIVE' | 'BOOKING_NOT_CANCELLABLE' | 'BOOKING_NOT_ACTIVE' | 'ALREADY_CHECKED_IN' | 'QR_INVALID' | 'CHECKIN_WINDOW_CLOSED' | 'ALREADY_ON_WAITLIST' | 'OFFER_TAKEN' | 'OFFER_EXPIRED' | 'BLOCK_CONFLICT' | 'CONFLICTS_NEED_CONFIRMATION' | 'SCHEDULE_FILE_INVALID' | 'IMAGE_INVALID' | 'USER_HAS_HISTORY';
+export type ErrorCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'RATE_LIMITED' | 'INVALID_CREDENTIALS' | 'OTP_INVALID' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_SUSPENDED' | 'EXTERNAL_ACCESS_DENIED' | 'SLOT_TAKEN' | 'SLOT_BLOCKED' | 'QUOTA_EXHAUSTED' | 'ACTIVE_LIMIT_REACHED' | 'WINDOW_EXCEEDED' | 'DURATION_EXCEEDED' | 'BOOKING_OVERLAP' | 'OUTSIDE_OPENING_HOURS' | 'INVALID_SLOT' | 'RESOURCE_INACTIVE' | 'BOOKING_NOT_CANCELLABLE' | 'BOOKING_NOT_ACTIVE' | 'ALREADY_CHECKED_IN' | 'QR_INVALID' | 'CHECKIN_WINDOW_CLOSED' | 'ALREADY_ON_WAITLIST' | 'OFFER_TAKEN' | 'OFFER_EXPIRED' | 'BLOCK_CONFLICT' | 'CONFLICTS_NEED_CONFIRMATION' | 'SCHEDULE_FILE_INVALID' | 'IMAGE_INVALID' | 'USER_HAS_HISTORY';
 
 export type SlotConflictError = Error & {
     waitlist_offer: SlotReference;
@@ -244,6 +244,10 @@ export type Slot = {
      * Câte sloturi consecutive poate rezerva apelantul începând de aici; doar pentru sloturile cu `bookable` și utilizatori autentificați.
      */
     max_slots?: number;
+    /**
+     * Slot liber, dar apelantul (student sau extern) are altă rezervare în același timp.
+     */
+    own_overlap?: boolean;
     /**
      * Slot ocupat, pe care apelantul se poate înscrie.
      */
@@ -1758,7 +1762,7 @@ export type CreateBookingErrors = {
      */
     409: SlotConflictError;
     /**
-     * O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
+     * O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `BOOKING_OVERLAP`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
      *
      */
     422: Error;

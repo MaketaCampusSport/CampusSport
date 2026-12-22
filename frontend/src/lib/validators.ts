@@ -129,14 +129,6 @@ export function validateRules(values: Record<NumericRuleKey, string>): RuleError
   return errors;
 }
 
-/** Cota per sport (FR-25): aceleași limite ca cota globală. Întoarce sporturile cu valori nevalide. */
-export function invalidSportQuotas(values: Record<string, string>): string[] {
-  const [min, max] = RULE_LIMITS.monthly_quota;
-  return Object.entries(values)
-    .filter(([, v]) => !isIntInRange(v, min, max))
-    .map(([id]) => id);
-}
-
 /* ───────────── Anunțuri ───────────── */
 
 export interface AnnouncementForm {

@@ -3,7 +3,7 @@ import { API_BASE, MOCK_LATENCY } from '@/api/config';
 import type { Booking, NotificationPreferences, User, WaitlistEntry } from '@/api/generated';
 import { apiError, unauthenticated } from './authHandlers';
 import { db, iso, parseDay, slotsForDay, type MockBooking } from './db';
-import { blocksOverlapping, bookingsOverlapping, maxSlotsOf, staffCheckIn } from './occupancy';
+import { blocksOverlapping, bookingsOverlapping, maxSlotsOf, ownOverlap, staffCheckIn } from './occupancy';
 import { currentUser } from './session';
 
 /**
@@ -120,6 +120,15 @@ export const memberHandlers = [
         return apiError(422, 'ACTIVE_LIMIT_REACHED', 'Ai atins limita de rezervări active.', 'You have reached the active bookings limit.');
       }
       const slot = { start: wanted[0]!.start, end: wanted[count - 1]!.end };
+      const own = ownOverlap(user, slot.start, slot.end);
+      if (own) {
+        return apiError(
+          422,
+          'BOOKING_OVERLAP',
+          `Ai deja o rezervare în acest interval: ${own.resource_name}.`,
+          `You already have a booking at this time: ${own.resource_name}.`,
+        );
+      }
       const blocked = blocksOverlapping(resource.id, slot.start, slot.end).length > 0;
       const taken = wanted.find(
         (s) => blocksOverlapping(resource.id, s.start, s.end).length > 0 || bookingsOverlapping(resource.id, s.start, s.end, true).length > 0,

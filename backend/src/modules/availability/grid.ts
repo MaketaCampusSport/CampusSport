@@ -28,6 +28,8 @@ export interface SlotView {
   bookable: boolean;
   /** Consecutive slots the caller may book at once from here; only on bookable slots, for signed-in callers. */
   max_slots?: number;
+  /** Free, but the caller has another booking at that time (students and externals). */
+  own_overlap?: boolean;
   waitlist_available?: boolean;
   replaceable?: boolean;
   block_kind?: BlockKind;
@@ -58,6 +60,8 @@ export interface GridInput {
   /** Caller's quota for the month of `date`, and active future bookings. */
   quota: QuotaCounters;
   activeBookings: number;
+  /** Caller's bookings on any resource that day, when the role may not overlap them. */
+  ownBookings?: Interval[];
 }
 
 /**
@@ -85,6 +89,7 @@ export function buildGrid(input: GridInput): ResourceAvailabilityView[] {
         };
         if (!occ) {
           view.bookable = caller ? isBookable(input, resource, slot) : slot.start > now;
+          if (caller && slot.start > now && overlapsOwn(input, slot)) view.own_overlap = true;
           if (caller && view.bookable) view.max_slots = maxSlots(input, resource, day, slot, occupancies);
           return view;
         }
@@ -138,8 +143,13 @@ function maxSlots(
   return count;
 }
 
+function overlapsOwn(input: GridInput, slot: Interval): boolean {
+  return (input.ownBookings ?? []).some((b) => overlaps(b, slot));
+}
+
 function isBookable(input: GridInput, resource: Resource, slot: Interval, slotCount = 1): boolean {
   return (
+    !overlapsOwn(input, slot) &&
     checkBookingRules({
       user: input.caller!,
       resource,

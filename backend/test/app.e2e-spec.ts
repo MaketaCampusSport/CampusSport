@@ -271,6 +271,39 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     await post(auth, 10, 6).expect(201);
   });
 
+  it('one booking at a time for students, across resources; teachers may hold several', async () => {
+    const day = weekday(6);
+    const post = (auth: string, resource_id: string, hour: number, minute = 0) =>
+      t
+        .http()
+        .post('/api/v1/bookings')
+        .set('Authorization', auth)
+        .send({ resource_id, start: day.set({ hour, minute }).toISO() });
+    const hall = await post(student, HALL, 17, 30).expect(201); // 17:30–19:00
+    const refused = await post(student, COURT, 18).expect(422);
+    expect(refused.body).toMatchObject({
+      code: 'BOOKING_OVERLAP',
+      message_ro: expect.stringContaining('17:30–19:00'),
+    });
+    const grid = await t
+      .http()
+      .get(`/api/v1/availability?resource=${COURT}&date=${day.toISODate()}`)
+      .set('Authorization', student)
+      .expect(200);
+    const slot = (hour: number) =>
+      grid.body.resources[0].slots.find((s: { start: string }) => s.start === at(day, hour));
+    expect(slot(18)).toMatchObject({ status: 'free', bookable: false, own_overlap: true });
+    expect(slot(19)).toMatchObject({ status: 'free', bookable: true });
+    const next = await post(student, COURT, 19).expect(201); // back to back is fine
+    for (const id of [hall.body.id, next.body.id])
+      await t.http().delete(`/api/v1/bookings/${id}`).set('Authorization', student).expect(200);
+
+    const [prof] = await teachers(1);
+    const auth = t.bearer(prof, 'teacher');
+    await post(auth, HALL, 17, 30).expect(201);
+    await post(auth, COURT, 18).expect(201);
+  });
+
   it('rules: active limit (5 for teachers) and monthly quota (changed live through settings)', async () => {
     const [prof] = await teachers(1);
     const day = weekday(4);

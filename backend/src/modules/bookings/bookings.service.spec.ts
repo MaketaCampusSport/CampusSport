@@ -68,6 +68,8 @@ function setup(
     rules?: Partial<Rules>;
     quota?: { used: number; refunded: number };
     active?: number;
+    /** The caller's other bookings at the requested time. */
+    own?: { resource_name: string; start: Date; end: Date }[];
     row?: BookingRow | null;
     /** The resource is a group (a pool) that has lanes. */
     groupLanes?: boolean;
@@ -80,6 +82,7 @@ function setup(
   };
   const calls: { sql: string; params: unknown[] }[] = [];
   const handlers: [RegExp, (params: unknown[]) => unknown][] = [
+    [/SELECT r\.name AS resource_name, lower/, () => options.own ?? []],
     [/FROM resources WHERE parent_id/, () => (options.groupLanes ? [{ '?column?': 1 }] : [])],
     [/FROM monthly_quota/, () => (options.quota ? [options.quota] : [])],
     [/SELECT count\(\*\) AS n FROM occupancy\s+WHERE user_id/, () => [{ n: String(options.active ?? 0) }]],
@@ -165,6 +168,30 @@ describe('BookingsService.create', () => {
     const { service, sql } = setup();
     await service.create(TEST_USERS.teacher, CREATE, { now: NOW });
     expect(sql(/INSERT INTO monthly_quota/)).toHaveLength(0);
+  });
+
+  it('BOOKING_OVERLAP: one booking at a time for students and externals, several for teachers', async () => {
+    const own = [
+      {
+        resource_name: 'Bazin · Culoar 1',
+        start: new Date('2026-11-12T18:30:00+02:00'),
+        end: new Date('2026-11-12T19:30:00+02:00'),
+      },
+    ];
+    const now = new Date('2026-11-12T10:00:00+02:00');
+    for (const user of [TEST_USERS.student, TEST_USERS.external]) {
+      const { service, sql } = setup({ own });
+      await expect(service.create(user, CREATE, { now })).rejects.toMatchObject({
+        code: 'BOOKING_OVERLAP',
+        body: expect.objectContaining({
+          message_ro: 'Ai deja o rezervare în acest interval: Bazin · Culoar 1, 18:30–19:30.',
+        }),
+      });
+      expect(sql(/INSERT/)).toHaveLength(0);
+    }
+    const teacher = setup({ own });
+    await teacher.service.create(TEST_USERS.teacher, CREATE, { now });
+    expect(teacher.sql(/INSERT INTO occupancy/)).toHaveLength(1);
   });
 
   it('three hours in a row are one booking and one quota entry', async () => {

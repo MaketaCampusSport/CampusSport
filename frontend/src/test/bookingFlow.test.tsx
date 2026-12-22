@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { Route } from 'react-router';
@@ -11,6 +11,7 @@ import ConfirmPage from '@/features/user/booking/ConfirmPage';
 import SearchPage from '@/features/user/booking/SearchPage';
 import MyBookingsPage from '@/features/user/bookings/MyBookingsPage';
 import { dayKey, fmtTime } from '@/features/user/lib';
+import { db } from '@/mocks/db';
 import { server } from '@/mocks/node';
 import { useToastStore } from '@/stores/toastStore';
 import { resetMocks, useMockServer } from './msw';
@@ -62,6 +63,17 @@ describe('Confirmarea rezervării (FR-11)', () => {
     expect((await client.me.quota()).remaining).toBe(quota.remaining! - 1);
   });
 
+  it('arată poza sălii; dacă nu se încarcă, poza sportului', async () => {
+    await signInAs('student');
+    const { sport, resourceId, slot } = await freeSlot();
+    db.resources.find((r) => r.id === resourceId)!.photo_url = 'https://exemplu.test/sala.jpg';
+    openConfirm(resourceId, slot.start, slot.end, sport.id);
+    const image = () => document.querySelector('main img');
+    await waitFor(() => expect(image()).toHaveAttribute('src', 'https://exemplu.test/sala.jpg'));
+    fireEvent.error(image()!);
+    expect(image()).not.toHaveAttribute('src', 'https://exemplu.test/sala.jpg');
+  });
+
   it('un profesor nu are cotă lunară afișată', async () => {
     await signInAs('teacher');
     const { resourceId, resourceName, slot } = await freeSlot();
@@ -101,7 +113,8 @@ describe('Confirmarea rezervării (FR-11)', () => {
     await signInAs('student');
     const { resourceId, slot } = await freeSlot();
     // Altcineva rezervă primul.
-    await client.bookings.create({ resource_id: resourceId, start: slot.start });
+    const other = await client.bookings.create({ resource_id: resourceId, start: slot.start });
+    db.bookings.find((b) => b.id === other.id)!.user_id = 'altcineva';
     openConfirm(resourceId, slot.start, slot.end);
 
     const user = userEvent.setup();

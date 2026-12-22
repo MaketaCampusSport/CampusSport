@@ -210,6 +210,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 - maximum 7 rezervări pe lună;
 - maximum 3 rezervări viitoare active în același timp;
 - cel mult 3 ore la rând într-o rezervare, care contează ca o singură intrare din cotă;
+- o singură rezervare la un moment dat: nu poți avea două rezervări care se suprapun, nici pe terenuri diferite;
 - rezervare cu cel mult 7 zile înainte;
 - cu cota lunară epuizată, poți lua în continuare locurile rămase libere în ultimele 24 de ore, câte unul;
 - dacă nu faci check-in în cele 15 minute de la început, rezervarea devine neprezentare, iar intrarea se consumă;
@@ -233,7 +234,8 @@ Profesorul folosește aceleași ecrane ca studentul. Diferențe:
 - poate rezerva cu până la **14 zile** înainte;
 - nu are cotă lunară;
 - poate avea cel mult 5 rezervări viitoare active;
-- poate rezerva cel mult 6 ore la rând.
+- poate rezerva cel mult 6 ore la rând;
+- poate avea rezervări la aceeași oră pe mai multe terenuri sau culoare, de exemplu pentru o grupă.
 
 ### 3.4. Utilizator extern
 

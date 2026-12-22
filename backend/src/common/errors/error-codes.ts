@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   'ACTIVE_LIMIT_REACHED',
   'WINDOW_EXCEEDED',
   'DURATION_EXCEEDED',
+  'BOOKING_OVERLAP',
   'OUTSIDE_OPENING_HOURS',
   'INVALID_SLOT',
   'RESOURCE_INACTIVE',
@@ -138,6 +139,11 @@ export const ERRORS: Record<ErrorCode, ErrorDefinition> = {
     status: 422,
     ro: 'Rezervarea are prea multe ore la rând.',
     en: 'The booking has too many hours in a row.',
+  },
+  BOOKING_OVERLAP: {
+    status: 422,
+    ro: 'Ai deja o rezervare în acest interval.',
+    en: 'You already have a booking at this time.',
   },
   EXTERNAL_ACCESS_DENIED: {
     status: 422,
