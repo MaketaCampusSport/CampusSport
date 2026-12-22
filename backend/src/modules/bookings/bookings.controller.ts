@@ -161,7 +161,6 @@ export class MyBookingsController {
     notImplemented();
   }
 
-  @Roles('student')
   @Get('quota')
   @ApiTags('Cote')
   @ApiOperation({ operationId: 'getMyQuota', summary: 'Intrări folosite și rămase în luna curentă' })

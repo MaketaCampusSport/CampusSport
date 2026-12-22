@@ -12,6 +12,7 @@ import type { AppConfig } from '../../config/configuration';
 import { BLOCK_LEVEL } from '../../database/enums';
 import type { BlockKind, OccupancyKind, Role } from '../../database/enums';
 import { AuditService } from '../audit/audit.service';
+import { hasQuota } from '../bookings/booking-rules';
 import { OccupancyEventsService } from '../events/occupancy-events.service';
 import type { CancelledBooking } from '../jobs/queues';
 import { QuotaService } from '../quota/quota.service';
@@ -203,7 +204,7 @@ export class BlocksService {
       );
       // FR-27: entries cancelled by the facility are always returned.
       for (const b of bookings) {
-        if (b.role === 'student' && b.user_id)
+        if (hasQuota(b.role) && b.user_id)
           await this.quota.refund(b.user_id, monthOf(b.start, this.zone), em);
       }
     }

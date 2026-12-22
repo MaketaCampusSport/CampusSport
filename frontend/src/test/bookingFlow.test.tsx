@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n';
 import { client } from '@/api/client';
 import { API_BASE } from '@/api/config';
-import type { Booking } from '@/api/generated';
+import type { Booking, Slot } from '@/api/generated';
 import ConfirmPage from '@/features/user/booking/ConfirmPage';
 import SearchPage from '@/features/user/booking/SearchPage';
 import MyBookingsPage from '@/features/user/bookings/MyBookingsPage';
@@ -25,11 +25,11 @@ beforeEach(() => {
 });
 
 /** Un slot liber și rezervabil de poimâine (după fereastra de anulare gratuită), din grila serverului simulat. */
-async function freeSlot() {
+async function freeSlot(matches: (s: Slot) => boolean = () => true) {
   const [sport] = await client.catalog.sports();
   const date = dayKey(new Date(Date.now() + 2 * 86_400_000));
   const grid = await client.availability.get({ sport: sport!.id, date });
-  const found = grid.resources.flatMap((r) => r.slots.map((s) => ({ r, s }))).find(({ s }) => s.bookable)!;
+  const found = grid.resources.flatMap((r) => r.slots.map((s) => ({ r, s }))).find(({ s }) => s.bookable && matches(s))!;
   return { sport: sport!, date, resourceId: found.r.resource_id, resourceName: found.r.resource_name, slot: found.s };
 }
 
@@ -52,14 +52,14 @@ describe('Confirmarea rezervării (FR-11)', () => {
     const quota = await client.me.quota();
     openConfirm(resourceId, slot.start, slot.end, sport.id);
 
-    expect(await screen.findByText(`${quota.remaining - 1} din ${quota.limit} rămân`)).toBeInTheDocument();
+    expect(await screen.findByText(`${quota.remaining! - 1} din ${quota.limit} rămân`)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: resourceName })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Confirmă rezervarea' }));
 
     expect(await screen.findByText('GATA!')).toBeInTheDocument();
     expect(screen.getByLabelText(/cod/i, { selector: 'svg' })).toBeInTheDocument();
     expect(screen.getAllByText(fmtTime(slot.start), { exact: false }).length).toBeGreaterThan(0);
-    expect((await client.me.quota()).remaining).toBe(quota.remaining - 1);
+    expect((await client.me.quota()).remaining).toBe(quota.remaining! - 1);
   });
 
   it('un profesor nu are cotă lunară afișată', async () => {
@@ -68,6 +68,33 @@ describe('Confirmarea rezervării (FR-11)', () => {
     openConfirm(resourceId, slot.start, slot.end);
     expect(await screen.findByRole('heading', { name: resourceName })).toBeInTheDocument();
     expect(screen.queryByText('Folosești 1 intrare din cotă')).not.toBeInTheDocument();
+  });
+
+  it('alegi durata: rezervarea ține mai multe ore la rând și folosește o singură intrare', async () => {
+    await signInAs('student');
+    const { resourceId, slot } = await freeSlot((s) => (s.max_slots ?? 1) >= 3);
+    const quota = await client.me.quota();
+    openConfirm(resourceId, slot.start, slot.end);
+
+    const durations = await screen.findByRole('group', { name: 'Alege durata' });
+    expect(within(durations).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 h', '2 h', '3 h']);
+    const end = new Date(Date.parse(slot.start) + 3 * 3_600_000).toISOString();
+    await userEvent.click(within(durations).getByRole('button', { name: '3 h' }));
+    expect(screen.getByText(`${fmtTime(slot.start)} – ${fmtTime(end)}`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmă rezervarea' }));
+
+    expect(await screen.findByText('GATA!')).toBeInTheDocument();
+    expect(screen.getByText(`${fmtTime(slot.start)} – ${fmtTime(end)}`)).toBeInTheDocument();
+    expect((await client.me.quota()).remaining).toBe(quota.remaining! - 1);
+  });
+
+  it('un profesor poate alege până la 6 ore', async () => {
+    await signInAs('teacher');
+    const { resourceId, slot } = await freeSlot((s) => (s.max_slots ?? 1) >= 4);
+    openConfirm(resourceId, slot.start, slot.end);
+    const durations = await screen.findByRole('group', { name: 'Alege durata' });
+    expect(within(durations).getAllByRole('button')).toHaveLength(slot.max_slots!);
+    expect(slot.max_slots).toBeLessThanOrEqual(6);
   });
 
   it('un interval ocupat între timp oferă lista de așteptare, iar înscrierea reușește', async () => {

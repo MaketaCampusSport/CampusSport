@@ -16,7 +16,8 @@ import { errorMessage } from '../shared/errors';
 import { sportName, useSports } from '../shared/queries';
 
 const GROUPS: { id: string; code: string; keys: NumericRuleKey[] }[] = [
-  { id: 'quota', code: 'BR-01 / BR-02', keys: ['monthly_quota', 'max_active_bookings'] },
+  { id: 'quota', code: 'BR-01 / BR-02', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
+  { id: 'duration', code: 'BR-08', keys: ['max_consecutive_hours', 'max_consecutive_hours_teacher'] },
   { id: 'window', code: 'BR-03', keys: ['booking_window_days_student', 'booking_window_days_teacher', 'booking_window_hours_external'] },
   { id: 'cancel', code: 'BR-04 / BR-05', keys: ['cancel_free_hours', 'checkin_minutes_before', 'checkin_minutes_after'] },
   { id: 'noshow', code: 'BR-06 / BR-07', keys: ['no_show_threshold', 'no_show_suspension_days', 'waitlist_offer_minutes', 'waitlist_simultaneous_under_hours'] },

@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   Min,
   ValidateIf,
 } from 'class-validator';
@@ -27,6 +28,20 @@ export class BookingCreateDto {
   })
   @IsISO8601({ strict: true })
   start: string;
+
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 48,
+    default: 1,
+    example: 2,
+    description:
+      'Câte sloturi consecutive; limita în ore depinde de rol. Consumă o singură intrare din cotă.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(48)
+  slots?: number;
 
   @ApiPropertyOptional({
     format: 'uuid',
@@ -121,17 +136,19 @@ export class BookingPage {
 /** `Quota` schema. */
 export class QuotaResponse {
   @ApiProperty({ format: 'date', example: '2026-11-01', description: 'Prima zi a lunii.' }) month: string;
-  @ApiProperty({ example: 4 }) limit: number;
+  @ApiProperty({ example: 7, nullable: true, description: '`null` pentru rolurile fără cotă.' })
+  limit: number | null;
   @ApiProperty({ example: 3, description: 'Intrări folosite, inclusiv cele restituite ulterior.' })
   used: number;
   @ApiProperty({ example: 1 }) refunded: number;
-  @ApiProperty({ example: 2 }) remaining: number;
+  @ApiProperty({ example: 5, nullable: true }) remaining: number | null;
   @ApiProperty({ example: false }) over_quota_last_24h_only: boolean;
   @ApiProperty({ example: 1, description: 'Rezervări viitoare active acum (BR-02).' })
   active_bookings: number;
   @ApiProperty({
-    example: 2,
-    description: 'Câte rezervări viitoare active poate avea simultan un student (BR-02).',
+    example: 3,
+    nullable: true,
+    description: 'Câte rezervări viitoare active poate avea simultan apelantul (BR-02); `null` fără limită.',
   })
-  max_active_bookings: number;
+  max_active_bookings: number | null;
 }

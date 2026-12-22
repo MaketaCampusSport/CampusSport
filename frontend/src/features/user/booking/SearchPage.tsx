@@ -62,14 +62,14 @@ export default function SearchPage() {
   // Orele libere există, dar niciuna nu poate fi rezervată de tine: spunem de ce (FR-28, FR-29).
   const allSlots = resources.flatMap((r) => r.slots);
   const blockedForMe = allSlots.some((s) => slotView(s) === 'unavailable' && s.start > new Date().toISOString()) && !allSlots.some((s) => slotView(s) === 'free');
-  // Cota și limita de rezervări active sunt reguli ale studenților (FR-28, FR-29); limita vine de la server.
-  const studentQuota = role === 'student' ? quota.data : undefined;
+  // Limitele vin de la server; profesorii au doar limita de rezervări active (`remaining` e `null`).
+  const q = quota.data;
   const whyBlocked = !blockedForMe
     ? null
-    : studentQuota && studentQuota.remaining <= 0
-      ? t('user.availability.blocked.quota')
-      : studentQuota && studentQuota.active_bookings >= studentQuota.max_active_bookings
-        ? t('user.availability.blocked.activeLimit', { count: studentQuota.active_bookings })
+    : q && q.remaining === 0
+      ? t(role === 'external' ? 'user.availability.blocked.quotaExternal' : 'user.availability.blocked.quota')
+      : q && q.max_active_bookings !== null && q.active_bookings >= q.max_active_bookings
+        ? t('user.availability.blocked.activeLimit', { count: q.active_bookings })
         : t('user.availability.blocked.window');
 
   function update(next: { sport?: string; date?: string }) {
@@ -331,6 +331,9 @@ export default function SearchPage() {
             </>
           ) : (
             t('user.availability.selectHint')
+          )}
+          {view === 'free' && (selected?.slot.max_slots ?? 1) > 1 && (
+            <span className="mt-0.5 block">{t('user.availability.durationHint')}</span>
           )}
         </p>
         <Button variant="accent" size="lg" disabled={!selected || waitlist.isSuccess} loading={waitlist.isPending} onClick={proceed} className="w-full">

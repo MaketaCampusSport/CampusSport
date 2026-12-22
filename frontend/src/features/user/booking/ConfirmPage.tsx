@@ -5,7 +5,6 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import QRCode from 'react-qr-code';
 import type { Booking, SlotReference } from '@/api/generated';
 import { ApiError } from '@/api/http';
-import { useSession } from '@/auth/sessionStore';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Banner } from '@/components/ui/feedback';
@@ -16,6 +15,7 @@ import {
   dayKey,
   FREE_CANCEL_HOURS,
   fmtDayLong,
+  fmtDuration,
   fmtTime,
   fmtTimeRange,
   langOf,
@@ -24,9 +24,9 @@ import {
   sportImage,
   sportName,
 } from '../lib';
-import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, usePoolLanes, useQuota, useResource, useSports } from '../queries';
+import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, useQuota, useResource, useResourceDay, useSports } from '../queries';
 import { BottomSheet } from '../components/BottomSheet';
-import { freeLanesAt } from './lanes';
+import { freeLanesAt, slotsFrom } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
 function SuccessScreen({ booking }: { booking: Booking }) {
@@ -73,7 +73,7 @@ function SuccessScreen({ booking }: { booking: Booking }) {
           {[
             [t('user.confirm.success.courtCol'), booking.resource_name],
             [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
-            [t('user.confirm.success.timeCol'), fmtTime(booking.start)],
+            [t('user.confirm.success.timeCol'), fmtTimeRange(booking.start, booking.end)],
           ].map(([label, value], i) => (
             <div key={label} className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
@@ -114,9 +114,9 @@ export default function ConfirmPage() {
   const { resourceId } = useParams();
   const [params] = useSearchParams();
   const start = params.get('start');
-  const end = params.get('end');
+  /** Sfârșitul primului slot; durata aleasă îl poate prelungi. */
+  const slotEnd = params.get('end');
   const sportId = params.get('sport') ?? undefined;
-  const role = useSession((s) => s.user?.role);
 
   const resource = useResource(resourceId);
   const sports = useSports();
@@ -126,10 +126,18 @@ export default function ConfirmPage() {
   const [participants, setParticipants] = useState(1);
   const [heroFailed, setHeroFailed] = useState(false);
 
-  // Bazin: culoarul se alege aici. Cu un singur culoar liber, e ales automat.
-  const lanes = usePoolLanes(resourceId, start ? dayKey(start) : undefined);
-  const isPool = (lanes.data?.length ?? 0) > 0;
-  const freeLanes = isPool && start ? freeLanesAt(lanes.data!, start) : [];
+  const day = useResourceDay(resourceId, start ? dayKey(start) : undefined);
+  const lanes = (day.data ?? []).filter((r) => r.parent_id === resourceId);
+  const isPool = lanes.length > 0;
+
+  // Durata: de la un slot până la câte sunt libere la rând și permise de rolul tău (`max_slots`).
+  const [wantedSlots, setWantedSlots] = useState(1);
+  const candidates = isPool ? lanes : (day.data ?? []);
+  const maxSlots = start ? Math.max(1, ...candidates.map((r) => slotsFrom(r, start))) : 1;
+  const slots = Math.min(wantedSlots, maxSlots);
+
+  // Bazin: culoarul se alege aici, dintre cele libere pe toată durata. Cu unul singur, e ales automat.
+  const freeLanes = isPool && start ? freeLanesAt(lanes, start, slots) : [];
   const [chosenLane, setChosenLane] = useState<string | null>(null);
   const laneId = chosenLane && freeLanes.some((l) => l.resource_id === chosenLane)
     ? chosenLane
@@ -138,7 +146,10 @@ export default function ConfirmPage() {
       : null;
   const lane = useResource(laneId ?? undefined);
 
-  if (!resourceId || !start || !end) return <Navigate to="/user/search" replace />;
+  if (!resourceId || !start || !slotEnd) return <Navigate to="/user/search" replace />;
+
+  const slotMs = Date.parse(slotEnd) - Date.parse(start);
+  const end = new Date(Date.parse(start) + slots * slotMs).toISOString();
 
   const sport = sports.data?.find((s) => s.id === sportId);
   const sportLabel = sportName(sport, lang);
@@ -150,13 +161,15 @@ export default function ConfirmPage() {
   const error = create.error instanceof ApiError ? create.error : null;
   const taken = error?.code === 'SLOT_TAKEN' || error?.code === 'SLOT_BLOCKED';
   // La bazin: ocupat doar dacă nu mai e niciun culoar liber; lista de așteptare e pentru tot bazinul.
-  const poolFull = isPool && lanes.isSuccess && freeLanes.length === 0;
+  const poolFull = isPool && day.isSuccess && freeLanes.length === 0;
   const slotTaken = isPool ? poolFull : taken;
   const laneTaken = isPool && taken && !poolFull;
   const offer = isPool
-    ? { resource_id: resourceId, start, end }
-    : ((error?.body?.waitlist_offer as SlotReference | undefined) ?? { resource_id: resourceId, start, end });
+    ? { resource_id: resourceId, start, end: slotEnd }
+    : ((error?.body?.waitlist_offer as SlotReference | undefined) ?? { resource_id: resourceId, start, end: slotEnd });
   const hero = sportImage(sport?.icon);
+  const limit = quota.data?.limit ?? null;
+  const remaining = quota.data?.remaining ?? null;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -201,7 +214,7 @@ export default function ConfirmPage() {
           description={
             waitlist.isSuccess
               ? t('user.confirm.errors.waitlistJoinedBody')
-              : t('user.confirm.sheet.body', { day: fmtDayLong(start, lang).toLowerCase(), time: fmtTime(start) })
+              : t('user.confirm.sheet.body', { day: fmtDayLong(offer.start, lang).toLowerCase(), time: fmtTime(offer.start) })
           }
         >
           {waitlist.isError && (
@@ -272,6 +285,31 @@ export default function ConfirmPage() {
             </div>
             <span className="text-sm font-bold text-ink">{fmtTimeRange(start, end)}</span>
           </div>
+          {maxSlots > 1 && (
+            <div className="py-3">
+              <span className="mb-2 block text-xs font-semibold text-muted">{t('user.confirm.durationLabel')}</span>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('user.confirm.durationAria')}>
+                {Array.from({ length: maxSlots }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={n === slots}
+                    onClick={() => {
+                      create.reset();
+                      setWantedSlots(n);
+                    }}
+                    className={cn(
+                      'min-h-[44px] rounded-xl px-2 text-sm font-bold transition-all',
+                      n === slots ? 'border-2 border-ink bg-sun text-onsun shadow-card' : 'border border-line bg-surface text-ink hover:border-brand',
+                    )}
+                  >
+                    {fmtDuration((n * slotMs) / 60_000)}
+                  </button>
+                ))}
+              </div>
+              {limit !== null && <p className="mt-2 text-[11px] font-medium text-muted">{t('user.confirm.durationHint')}</p>}
+            </div>
+          )}
           {isPool && (
             <div className="py-3">
               <div className="mb-2 flex items-center justify-between gap-3">
@@ -281,7 +319,7 @@ export default function ConfirmPage() {
                 )}
               </div>
               <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('user.confirm.laneAria')}>
-                {lanes.data!.map((l) => {
+                {lanes.map((l) => {
                   const free = freeLanes.some((f) => f.resource_id === l.resource_id);
                   const on = laneId === l.resource_id;
                   return (
@@ -346,22 +384,22 @@ export default function ConfirmPage() {
           )}
         </Card>
 
-        {role === 'student' && quota.data && (
+        {limit !== null && remaining !== null && (
           <Card aria-label={t('user.confirm.policiesAria')} className="border border-line/60 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold text-brand-text">
-                {t('user.confirm.quotaRemaining', { remaining: Math.max(0, quota.data.remaining - 1), total: quota.data.limit })}
+                {t('user.confirm.quotaRemaining', { remaining: Math.max(0, remaining - 1), total: limit })}
               </span>
             </div>
             {/* Figma 1.3: intrările folosite (albastru), cea de acum (galben), cele rămase (gri). */}
-            <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, quota.data.limit)}, minmax(0, 1fr))` }} aria-hidden>
-              {Array.from({ length: quota.data.limit }).map((_, i) => {
-                const used = quota.data.limit - quota.data.remaining;
+            <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, limit)}, minmax(0, 1fr))` }} aria-hidden>
+              {Array.from({ length: limit }).map((_, i) => {
+                const used = limit - remaining;
                 return (
                   <span
                     key={i}
-                    className={cn('h-2 rounded-full', i < used ? 'bg-brand' : i === used && quota.data.remaining > 0 ? 'bg-sun' : 'bg-line')}
+                    className={cn('h-2 rounded-full', i < used ? 'bg-brand' : i === used && remaining > 0 ? 'bg-sun' : 'bg-line')}
                   />
                 );
               })}
@@ -383,22 +421,21 @@ export default function ConfirmPage() {
           variant="accent"
           size="lg"
           loading={create.isPending}
-          disabled={error?.code === 'QUOTA_EXHAUSTED' || slotTaken || laneTaken || (isPool && !laneId) || lanes.isPending}
+          disabled={error?.code === 'QUOTA_EXHAUSTED' || slotTaken || laneTaken || (isPool && !laneId) || day.isPending}
           onClick={() =>
             create.mutate(
               {
                 resource_id: isPool ? laneId! : resourceId,
                 start,
+                ...(slots > 1 ? { slots } : {}),
                 ...(sportId ? { sport_id: sportId } : {}),
                 ...(maxCapacity > 1 ? { participants_count: Math.min(participants, maxCapacity) } : {}),
               },
               {
-                // Culoarul a fost luat între timp: reîncărcăm culoarele ca să alegi altul.
+                // Ora sau culoarul a fost luat între timp: reîncărcăm grila, ca să alegi din ce a rămas.
                 onError: () => {
-                  if (isPool) {
-                    setChosenLane(null);
-                    void lanes.refetch();
-                  }
+                  if (isPool) setChosenLane(null);
+                  void day.refetch();
                 },
               },
             )

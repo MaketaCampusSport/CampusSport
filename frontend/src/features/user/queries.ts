@@ -37,7 +37,6 @@ export function useResource(id: string | undefined) {
   });
 }
 
-/** Cota lunară există doar pentru studenți (FR-26; `GET /me/quota` are x-min-role student). */
 /** Resursele compatibile cu un sport (poză, tip, locație pentru cardurile din căutare). */
 export function useSportResources(sportId: string) {
   return useQuery({
@@ -48,9 +47,10 @@ export function useSportResources(sportId: string) {
   });
 }
 
+/** Cota lunară (studenți și externi; `limit` e `null` la ceilalți) și limita de rezervări active (FR-26, FR-29). */
 export function useQuota() {
-  const role = useSession((s) => s.user?.role);
-  return useQuery({ queryKey: memberKeys.quota, queryFn: () => client.me.quota(), enabled: role === 'student' });
+  const signedIn = useSession((s) => !!s.user);
+  return useQuery({ queryKey: memberKeys.quota, queryFn: () => client.me.quota(), enabled: signedIn });
 }
 
 export function useMyBookings(scope: 'upcoming' | 'history') {
@@ -105,12 +105,12 @@ function useInvalidateBookings() {
  * Grila resursei într-o zi. Pentru un bazin, serverul întoarce grilele culoarelor lui
  * (`parent_id` = bazinul); pentru o resursă obișnuită, doar grila ei.
  */
-export function usePoolLanes(resourceId: string | undefined, date: string | undefined) {
+export function useResourceDay(resourceId: string | undefined, date: string | undefined) {
   return useQuery({
     queryKey: memberKeys.poolLanes(resourceId ?? '', date ?? ''),
     queryFn: ({ signal }) => client.availability.get({ resource: resourceId!, date: date! }, signal),
     enabled: Boolean(resourceId && date),
-    select: (data) => (data.resources ?? []).filter((r) => r.parent_id === resourceId),
+    select: (data) => data.resources ?? [],
   });
 }
 

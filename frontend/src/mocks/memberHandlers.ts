@@ -3,7 +3,7 @@ import { API_BASE, MOCK_LATENCY } from '@/api/config';
 import type { Booking, NotificationPreferences, User, WaitlistEntry } from '@/api/generated';
 import { apiError, unauthenticated } from './authHandlers';
 import { db, iso, parseDay, slotsForDay, type MockBooking } from './db';
-import { blocksOverlapping, bookingsOverlapping, staffCheckIn } from './occupancy';
+import { blocksOverlapping, bookingsOverlapping, maxSlotsOf, staffCheckIn } from './occupancy';
 import { currentUser } from './session';
 
 /**
@@ -56,16 +56,18 @@ function quotaOf(user: User) {
   const mine = db.bookings.filter((b) => b.user_id === user.id && b.start.slice(0, 7) === month);
   const used = mine.length;
   const back = mine.filter((b) => refunded.has(b.id)).length;
-  const limit = db.settings.monthly_quota;
+  const hasQuota = user.role === 'student' || user.role === 'external';
+  const limit = hasQuota ? db.settings.monthly_quota : null;
   const active = db.bookings.filter((b) => b.user_id === user.id && b.status === 'active' && Date.parse(b.end) > now.getTime()).length;
   return {
     month: `${month}-01`,
     limit,
     used,
     refunded: back,
-    remaining: Math.max(0, limit - (used - back)),
+    remaining: limit === null ? null : Math.max(0, limit - (used - back)),
     active_bookings: active,
-    max_active_bookings: db.settings.max_active_bookings,
+    max_active_bookings:
+      user.role === 'admin' ? null : hasQuota ? db.settings.max_active_bookings : db.settings.max_active_bookings_teacher,
   };
 }
 
@@ -95,20 +97,35 @@ export const memberHandlers = [
   http.post(
     url('/bookings'),
     withUser(async (user, _s, { request }) => {
-      const body = (await request.json()) as { resource_id: string; start: string; participants_count?: number };
+      const body = (await request.json()) as { resource_id: string; start: string; slots?: number; participants_count?: number };
       const resource = db.resources.find((r) => r.id === body.resource_id);
       if (!resource) return notFound();
       const start = new Date(body.start);
-      const slot = slotsForDay(resource, parseDay(body.start.slice(0, 10))).find(
-        (s) => s.start.getTime() === start.getTime(),
-      );
-      if (!slot) return apiError(422, 'INVALID_SLOT', 'Ora nu corespunde unui slot.', 'This time is not a slot start.');
-      if (user.role === 'student' && quotaOf(user).remaining === 0) {
+      const count = body.slots ?? 1;
+      const day = slotsForDay(resource, parseDay(body.start.slice(0, 10)));
+      const first = day.findIndex((s) => s.start.getTime() === start.getTime());
+      const wanted = first < 0 ? [] : day.slice(first, first + count);
+      if (first < 0) return apiError(422, 'INVALID_SLOT', 'Ora nu corespunde unui slot.', 'This time is not a slot start.');
+      if (wanted.length < count || wanted.some((s, i) => i > 0 && s.start.getTime() !== wanted[i - 1]!.end.getTime())) {
+        return apiError(422, 'OUTSIDE_OPENING_HOURS', 'Intervalul depășește programul resursei.', 'The interval is outside opening hours.');
+      }
+      if (count > maxSlotsOf(user, resource)) {
+        return apiError(422, 'DURATION_EXCEEDED', 'Rezervarea are prea multe ore la rând.', 'The booking has too many hours in a row.');
+      }
+      const quota = quotaOf(user);
+      if (quota.remaining === 0) {
         return apiError(422, 'QUOTA_EXHAUSTED', 'Ai folosit toate intrările din această lună.', 'You have used all entries this month.');
       }
-      const offer = { resource_id: resource.id, start: iso(slot.start), end: iso(slot.end) };
+      if (quota.max_active_bookings !== null && quota.active_bookings >= quota.max_active_bookings) {
+        return apiError(422, 'ACTIVE_LIMIT_REACHED', 'Ai atins limita de rezervări active.', 'You have reached the active bookings limit.');
+      }
+      const slot = { start: wanted[0]!.start, end: wanted[count - 1]!.end };
       const blocked = blocksOverlapping(resource.id, slot.start, slot.end).length > 0;
-      if (blocked || bookingsOverlapping(resource.id, slot.start, slot.end, true).length > 0) {
+      const taken = wanted.find(
+        (s) => blocksOverlapping(resource.id, s.start, s.end).length > 0 || bookingsOverlapping(resource.id, s.start, s.end, true).length > 0,
+      );
+      if (taken) {
+        const offer = { resource_id: resource.id, start: iso(taken.start), end: iso(taken.end) };
         const code = blocked ? 'SLOT_BLOCKED' : 'SLOT_TAKEN';
         return HttpResponse.json(
           {
@@ -128,8 +145,8 @@ export const memberHandlers = [
         user_id: user.id,
         holder_name: user.full_name,
         category: user.role === 'external' ? 'external' : 'member',
-        start: offer.start,
-        end: offer.end,
+        start: iso(slot.start),
+        end: iso(slot.end),
         status: 'active',
         checked_in_at: null,
         participants_count: body.participants_count ?? 1,

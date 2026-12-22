@@ -455,14 +455,18 @@
     "updatedAt": "Ultima modificare: {{at}}.",
     "groups": {
       "quota": "Cote",
+      "duration": "Durata rezervării",
       "window": "Fereastra de rezervare",
       "cancel": "Anulare și check-in",
       "noshow": "Neprezentări și lista de așteptare",
       "slots": "Intervale și prioritate"
     },
     "fields": {
-      "monthly_quota": "Cota lunară de rezervări",
-      "max_active_bookings": "Rezervări viitoare active",
+      "monthly_quota": "Cota lunară, studenți și externi",
+      "max_active_bookings": "Rezervări active, studenți și externi",
+      "max_active_bookings_teacher": "Rezervări active, profesori",
+      "max_consecutive_hours": "Ore la rând, studenți și externi",
+      "max_consecutive_hours_teacher": "Ore la rând, profesori",
       "booking_window_days_student": "Fereastra pentru studenți",
       "booking_window_days_teacher": "Fereastra pentru profesori",
       "booking_window_hours_external": "Fereastra pentru externi",
@@ -480,6 +484,9 @@
     "units": {
       "monthly_quota": "rezervări / lună",
       "max_active_bookings": "rezervări",
+      "max_active_bookings_teacher": "rezervări",
+      "max_consecutive_hours": "ore pe rezervare",
+      "max_consecutive_hours_teacher": "ore pe rezervare",
       "booking_window_days_student": "zile în avans",
       "booking_window_days_teacher": "zile în avans",
       "booking_window_hours_external": "ore în avans",

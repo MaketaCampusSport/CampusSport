@@ -45,6 +45,22 @@ export function bookingHorizon(role: AuthUser['role'], now: Date, rules: Rules):
   }
 }
 
+/** Roles with a monthly quota (BR-01); each booking uses one entry, however long it is. */
+export function hasQuota(role: AuthUser['role'] | null): boolean {
+  return role === 'student' || role === 'external';
+}
+
+/** How many active future bookings the role may have at once (BR-02); no limit for administrators. */
+export function activeLimit(role: AuthUser['role'], rules: Rules): number {
+  if (role === 'admin') return Infinity;
+  return hasQuota(role) ? rules.max_active_bookings : rules.max_active_bookings_teacher;
+}
+
+/** Longest single booking for the role, in hours. */
+export function maxHours(role: AuthUser['role'], rules: Rules): number {
+  return hasQuota(role) ? rules.max_consecutive_hours : rules.max_consecutive_hours_teacher;
+}
+
 export function isLastMinute(start: Date, now: Date): boolean {
   return start.getTime() - now.getTime() <= LAST_MINUTE_HOURS * 3_600_000;
 }
@@ -52,11 +68,14 @@ export function isLastMinute(start: Date, now: Date): boolean {
 export interface RuleInput {
   user: AuthUser;
   resource: Pick<Resource, 'active' | 'externalAccess' | 'externalAccessWindows'>;
+  /** The whole requested interval: `slotCount` consecutive slots. */
   slot: Interval;
+  /** Default 1. A single slot is always allowed, even one longer than the hours limit. */
+  slotCount?: number;
   now: Date;
   rules: Rules;
   zone: string;
-  /** Student's counters for the month of the slot; ignored for other roles. */
+  /** Caller's counters for the month of the slot; ignored for roles without a quota. */
   quota: QuotaCounters;
   /** Caller's active future bookings. */
   activeBookings: number;
@@ -64,15 +83,17 @@ export interface RuleInput {
 
 /**
  * SDD 7.1 checks, in order: account active -> resource active -> slot not started -> window by role ->
- * external access -> monthly quota -> active bookings limit. Returns the first violated rule or null.
+ * duration by role -> external access -> monthly quota -> active bookings limit. Returns the first violated rule or null.
  * Availability of the slot itself is guaranteed by the `no_overlap` constraint, not checked here.
  */
 export function checkBookingRules(input: RuleInput): ErrorCode | null {
-  const { user, resource, slot, now, rules } = input;
+  const { user, resource, slot, now, rules, slotCount = 1 } = input;
   if (isSuspended(user, now)) return 'ACCOUNT_SUSPENDED';
   if (!resource.active) return 'RESOURCE_INACTIVE';
   if (slot.start <= now) return 'INVALID_SLOT';
   if (slot.start > bookingHorizon(user.role, now, rules)) return 'WINDOW_EXCEEDED';
+  const hours = (slot.end.getTime() - slot.start.getTime()) / 3_600_000;
+  if (slotCount > 1 && hours > maxHours(user.role, rules)) return 'DURATION_EXCEEDED';
 
   if (user.role === 'external') {
     if (resource.externalAccess === 'never') return 'EXTERNAL_ACCESS_DENIED';
@@ -84,17 +105,14 @@ export function checkBookingRules(input: RuleInput): ErrorCode | null {
     }
   }
 
-  // FR-28: with the quota used up, a student may still take slots left free in the last 24 h.
-  if (
-    user.role === 'student' &&
-    quotaView(input.quota, rules.monthly_quota).remaining === 0 &&
-    !isLastMinute(slot.start, now)
-  ) {
-    return 'QUOTA_EXHAUSTED';
+  // FR-28: with the quota used up, a student may still take slots left free in the last 24 h, one at a time.
+  // Externals only ever book in the last 24 h, so for them the quota is final.
+  if (hasQuota(user.role) && quotaView(input.quota, rules.monthly_quota).remaining === 0) {
+    const leftover = user.role === 'student' && isLastMinute(slot.start, now) && slotCount === 1;
+    if (!leftover) return 'QUOTA_EXHAUSTED';
   }
 
-  // FR-29 / BR-02: the limit of simultaneous future bookings is a student rule.
-  if (user.role === 'student' && input.activeBookings >= rules.max_active_bookings)
-    return 'ACTIVE_LIMIT_REACHED';
+  // FR-29 / BR-02
+  if (input.activeBookings >= activeLimit(user.role, rules)) return 'ACTIVE_LIMIT_REACHED';
   return null;
 }

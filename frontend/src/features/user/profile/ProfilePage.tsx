@@ -249,6 +249,8 @@ export default function ProfilePage() {
   const user = useSession((s) => s.user);
   const clear = useSession((s) => s.clear);
   const quota = useQuota();
+  const limit = quota.data?.limit ?? null;
+  const remaining = quota.data?.remaining ?? null;
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -299,18 +301,18 @@ export default function ProfilePage() {
           <p className="mt-1 break-all text-sm text-ink">{user.email}</p>
         </section>
 
-        {user.role === 'student' && quota.data && (
+        {limit !== null && remaining !== null && quota.data && (
           <Card aria-label={t('user.profile.subscription')} className="border border-line/60 p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted">{t('user.profile.subscription')}</span>
               <span className="text-xs font-bold capitalize text-brand-text">{fmtMonth(new Date(), langOf(i18n.language))}</span>
             </div>
             <p className="heading mt-1 text-2xl normal-case text-ink">
-              {t('user.profile.remaining', { remaining: quota.data.remaining, limit: quota.data.limit })}
+              {t('user.profile.remaining', { remaining, limit })}
             </p>
-            <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, quota.data.limit)}, minmax(0, 1fr))` }} aria-hidden>
-              {Array.from({ length: quota.data.limit }).map((_, i) => (
-                <span key={i} className={cn('h-2 rounded-full', i < quota.data.remaining ? 'bg-brand' : 'bg-line')} />
+            <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(1, limit)}, minmax(0, 1fr))` }} aria-hidden>
+              {Array.from({ length: limit }).map((_, i) => (
+                <span key={i} className={cn('h-2 rounded-full', i < remaining ? 'bg-brand' : 'bg-line')} />
               ))}
             </div>
             <p className="mt-2 text-xs font-semibold text-ink">
@@ -320,6 +322,12 @@ export default function ProfilePage() {
               {t('user.profile.renews', { date: `1 ${fmtMonth(nextMonth, langOf(i18n.language))}` })}
             </p>
           </Card>
+        )}
+
+        {user.role === 'teacher' && quota.data && (
+          <p className="text-sm font-semibold text-ink">
+            {t('user.home.activeBookings', { active: quota.data.active_bookings, max: quota.data.max_active_bookings })}
+          </p>
         )}
 
         <BookingHistory />

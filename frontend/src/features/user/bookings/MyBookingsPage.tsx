@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toastStore';
 import { useNavigate } from 'react-router';
 import { cn } from '@/lib/cn';
-import { bookingCode, fmtDayLong, fmtTime, fmtTimeRange, isUpcoming, langOf } from '../lib';
+import { bookingCode, fmtDayLong, fmtTimeRange, isUpcoming, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { useBookingSports } from './sports';
 import {
@@ -55,7 +55,7 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
         </div>
         <p className="heading mt-1 text-2xl normal-case leading-tight text-ink">{booking.resource_name}</p>
         <p className="mt-0.5 text-sm font-medium capitalize text-muted">
-          {fmtDayLong(booking.start, lang)} | {fmtTime(booking.start)}
+          {fmtDayLong(booking.start, lang)} | {fmtTimeRange(booking.start, booking.end)}
         </p>
         {booking.status === 'cancelled' && booking.cancel_reason && (
           <p className="mt-2 text-xs text-muted">{t('user.bookings.cancelReason', { reason: booking.cancel_reason })}</p>

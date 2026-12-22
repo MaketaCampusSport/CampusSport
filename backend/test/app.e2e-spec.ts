@@ -57,7 +57,14 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     await t.db.query(`INSERT INTO audit_log (action, entity) VALUES ('e2e', 'test')`);
     await expect(t.db.query(`DELETE FROM audit_log`)).rejects.toThrow(/doar inserari/);
     const settings = await t.http().get('/api/v1/admin/settings').set('Authorization', admin).expect(200);
-    expect(settings.body).toMatchObject({ monthly_quota: 4, max_active_bookings: 2, cancel_free_hours: 2 });
+    expect(settings.body).toMatchObject({
+      monthly_quota: 7,
+      max_active_bookings: 3,
+      max_active_bookings_teacher: 5,
+      max_consecutive_hours: 3,
+      max_consecutive_hours_teacher: 6,
+      cancel_free_hours: 2,
+    });
   });
 
   it('catalog: sports and the equipment filter', async () => {
@@ -215,29 +222,70 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     expect(rows[0].n).toBe(1);
   });
 
-  it('rules: active limit and monthly quota (changed live through settings)', async () => {
+  it('longer bookings: consecutive slots, one row and one entry, all or nothing', async () => {
+    const day = weekday(6);
+    const post = (auth: string, hour: number, slots: number) =>
+      t
+        .http()
+        .post('/api/v1/bookings')
+        .set('Authorization', auth)
+        .send({ resource_id: COURT, start: at(day, hour), slots });
+    const entries = async () =>
+      (
+        await t.db.query(`SELECT coalesce(sum(used), 0)::int AS n FROM monthly_quota WHERE user_id = $1`, [
+          U.student.id,
+        ])
+      ).rows[0].n;
+    const before = await entries();
+    const long = await post(student, 13, 3).expect(201);
+    expect(long.body).toMatchObject({ start: at(day, 13), end: at(day, 16) });
+    expect(await entries()).toBe(before + 1);
+
+    expect((await post(student, 8, 4).expect(422)).body.code).toBe('DURATION_EXCEEDED');
     const [prof] = await teachers(1);
     const auth = t.bearer(prof, 'teacher');
+    const conflict = await post(auth, 10, 6).expect(409);
+    expect(conflict.body.waitlist_offer).toMatchObject({ start: at(day, 13), end: at(day, 14) });
+
+    const grid = await t
+      .http()
+      .get(`/api/v1/availability?resource=${COURT}&date=${day.toISODate()}`)
+      .set('Authorization', auth)
+      .expect(200);
+    const slot = (hour: number) =>
+      grid.body.resources[0].slots.find((s: { start: string }) => s.start === at(day, hour));
+    expect(slot(10)).toMatchObject({ bookable: true, max_slots: 3 });
+    expect([13, 14, 15].map((h) => slot(h).status)).toEqual(['occupied', 'occupied', 'occupied']);
+    expect(slot(16)).toMatchObject({ bookable: true, max_slots: 6 });
+
+    const cancelled = await t
+      .http()
+      .delete(`/api/v1/bookings/${long.body.id}`)
+      .set('Authorization', student)
+      .expect(200);
+    expect(cancelled.body.quota_refunded).toBe(true);
+    await post(auth, 10, 6).expect(201);
+  });
+
+  it('rules: active limit (5 for teachers) and monthly quota (changed live through settings)', async () => {
+    const [prof] = await teachers(1);
     const day = weekday(4);
-    await t
-      .http()
-      .post('/api/v1/bookings')
-      .set('Authorization', auth)
-      .send({ resource_id: HALL, start: day.set({ hour: 7 }).toISO() })
-      .expect(201);
-    await t
-      .http()
-      .post('/api/v1/bookings')
-      .set('Authorization', auth)
-      .send({ resource_id: HALL, start: day.set({ hour: 8, minute: 30 }).toISO() })
-      .expect(201);
-    const third = await t
-      .http()
-      .post('/api/v1/bookings')
-      .set('Authorization', auth)
-      .send({ resource_id: HALL, start: day.set({ hour: 10 }).toISO() })
-      .expect(422);
-    expect(third.body.code).toBe('ACTIVE_LIMIT_REACHED');
+    const book = (hour: number, minute: number) =>
+      t
+        .http()
+        .post('/api/v1/bookings')
+        .set('Authorization', t.bearer(prof, 'teacher'))
+        .send({ resource_id: HALL, start: day.set({ hour, minute }).toISO() });
+    for (const [hour, minute] of [
+      [7, 0],
+      [8, 30],
+      [10, 0],
+      [11, 30],
+      [13, 0],
+    ])
+      await book(hour, minute).expect(201);
+    const sixth = await book(14, 30).expect(422);
+    expect(sixth.body.code).toBe('ACTIVE_LIMIT_REACHED');
 
     await t
       .http()
@@ -530,7 +578,7 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       await insert(HALL, '13:00', '14:30', U.external.id, 'completed');
       await insert(HALL, '07:00', '08:30', U.student.id, 'cancelled');
       await t.db.query(
-        `INSERT INTO monthly_quota (user_id, month, used, refunded) VALUES ($1, '2025-03-01', 4, 0), ($2, '2025-03-01', 5, 2)`,
+        `INSERT INTO monthly_quota (user_id, month, used, refunded) VALUES ($1, '2025-03-01', 7, 0), ($2, '2025-03-01', 5, 2)`,
         [U.student.id, profId],
       );
     });

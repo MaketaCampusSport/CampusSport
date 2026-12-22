@@ -95,7 +95,7 @@ describe('BlocksService', () => {
     end: new Date('2026-11-12T20:00:00+02:00'),
   };
 
-  it('emergency "until further notice" cancels bookings, refunds students, notifies holders', async () => {
+  it('emergency "until further notice" cancels bookings, refunds students and externals, notifies holders', async () => {
     const { blocks, sql } = service([studentBooking, externalBooking]);
     const result = await blocks.create(TEST_USERS.admin, { ...EXAMPLE_BLOCK_CREATE }, NOW);
     expect(result).toMatchObject({
@@ -114,7 +114,7 @@ describe('BlocksService', () => {
       'emergency',
       'Avarie',
     ]);
-    expect(sql(/UPDATE monthly_quota SET refunded/)).toHaveLength(1);
+    expect(sql(/UPDATE monthly_quota SET refunded/)).toHaveLength(2);
     expect(sql(/INSERT INTO occupancy/)[0].params).toEqual([
       EXAMPLE_BLOCK_CREATE.resource_id,
       NOW,
@@ -610,7 +610,7 @@ describe('AdminService.updateSettings', () => {
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'settings.update',
-        before: { monthly_quota: 4 },
+        before: { monthly_quota: 7 },
         after: { monthly_quota: 5 },
       }),
       expect.anything(),

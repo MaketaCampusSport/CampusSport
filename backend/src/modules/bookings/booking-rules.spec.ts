@@ -24,17 +24,17 @@ function input(overrides: Partial<RuleInput> = {}): RuleInput {
 }
 
 describe('quotaView', () => {
-  it('matches the Quota example (limit 4, used 3, refunded 1 -> remaining 2)', () => {
-    expect(quotaView({ used: 3, refunded: 1 }, 4)).toEqual({
-      limit: 4,
+  it('matches the Quota example (limit 7, used 3, refunded 1 -> remaining 5)', () => {
+    expect(quotaView({ used: 3, refunded: 1 }, 7)).toEqual({
+      limit: 7,
       used: 3,
       refunded: 1,
-      remaining: 2,
+      remaining: 5,
       over_quota_last_24h_only: false,
     });
   });
   it('never goes below zero', () => {
-    expect(quotaView({ used: 6, refunded: 0 }, 4)).toMatchObject({
+    expect(quotaView({ used: 9, refunded: 0 }, 7)).toMatchObject({
       remaining: 0,
       over_quota_last_24h_only: true,
     });
@@ -107,18 +107,66 @@ describe('checkBookingRules (SDD 7.1)', () => {
   });
 
   it('QUOTA_EXHAUSTED for students, except last-minute slots (FR-28)', () => {
-    const exhausted = { used: 4, refunded: 0 };
+    const exhausted = { used: 7, refunded: 0 };
     expect(checkBookingRules(input({ quota: exhausted }))).toBe('QUOTA_EXHAUSTED');
     const tomorrowMorningNow = new Date('2026-11-12T08:00:00+02:00');
     expect(checkBookingRules(input({ quota: exhausted, now: tomorrowMorningNow }))).toBeNull();
-    expect(checkBookingRules(input({ quota: { used: 4, refunded: 1 } }))).toBeNull();
+    expect(checkBookingRules(input({ quota: { used: 7, refunded: 1 } }))).toBeNull();
     expect(checkBookingRules(input({ quota: exhausted, user: TEST_USERS.teacher }))).toBeNull();
   });
 
-  it('ACTIVE_LIMIT_REACHED at 2 active bookings (BR-02), for students only (FR-29)', () => {
-    expect(checkBookingRules(input({ activeBookings: 2 }))).toBe('ACTIVE_LIMIT_REACHED');
-    expect(checkBookingRules(input({ activeBookings: 1 }))).toBeNull();
-    expect(checkBookingRules(input({ activeBookings: 5, user: TEST_USERS.admin }))).toBeNull();
-    expect(checkBookingRules(input({ activeBookings: 5, user: TEST_USERS.teacher }))).toBeNull();
+  it('with the quota used up, a student takes last-minute slots one at a time; an external takes none', () => {
+    const exhausted = { used: 7, refunded: 0 };
+    const now = new Date('2026-11-12T08:00:00+02:00');
+    const twoHours = { start: SLOT.start, end: new Date('2026-11-12T20:00:00+02:00') };
+    expect(checkBookingRules(input({ quota: exhausted, now }))).toBeNull();
+    expect(checkBookingRules(input({ quota: exhausted, now, slot: twoHours, slotCount: 2 }))).toBe(
+      'QUOTA_EXHAUSTED',
+    );
+    expect(checkBookingRules(input({ quota: exhausted, now, user: TEST_USERS.external }))).toBe(
+      'QUOTA_EXHAUSTED',
+    );
+    expect(
+      checkBookingRules(input({ quota: { used: 6, refunded: 0 }, now, user: TEST_USERS.external })),
+    ).toBeNull();
+  });
+
+  it('ACTIVE_LIMIT_REACHED (BR-02): 3 for students and externals, 5 for teachers, none for admins', () => {
+    const now = new Date('2026-11-12T08:00:00+02:00');
+    const at = (user: RuleInput['user'], activeBookings: number) =>
+      checkBookingRules(input({ user, activeBookings, now }));
+    expect(at(TEST_USERS.student, 2)).toBeNull();
+    expect(at(TEST_USERS.student, 3)).toBe('ACTIVE_LIMIT_REACHED');
+    expect(at(TEST_USERS.external, 2)).toBeNull();
+    expect(at(TEST_USERS.external, 3)).toBe('ACTIVE_LIMIT_REACHED');
+    expect(at(TEST_USERS.teacher, 4)).toBeNull();
+    expect(at(TEST_USERS.teacher, 5)).toBe('ACTIVE_LIMIT_REACHED');
+    expect(at(TEST_USERS.admin, 50)).toBeNull();
+  });
+
+  it('DURATION_EXCEEDED: at most 3 hours in a row for students and externals, 6 for teachers', () => {
+    const now = new Date('2026-11-12T08:00:00+02:00');
+    const hours = (user: RuleInput['user'], n: number) =>
+      checkBookingRules(
+        input({
+          user,
+          now,
+          slotCount: n,
+          slot: { start: SLOT.start, end: new Date(SLOT.start.getTime() + n * 3_600_000) },
+        }),
+      );
+    expect(hours(TEST_USERS.student, 3)).toBeNull();
+    expect(hours(TEST_USERS.student, 4)).toBe('DURATION_EXCEEDED');
+    expect(hours(TEST_USERS.external, 3)).toBeNull();
+    expect(hours(TEST_USERS.external, 4)).toBe('DURATION_EXCEEDED');
+    expect(hours(TEST_USERS.teacher, 6)).toBeNull();
+    expect(hours(TEST_USERS.teacher, 7)).toBe('DURATION_EXCEEDED');
+  });
+
+  it('a single slot is allowed even when it is longer than the hours limit', () => {
+    const rules = { ...DEFAULT_RULES, max_consecutive_hours: 1 };
+    const slot = { start: SLOT.start, end: new Date('2026-11-12T19:30:00+02:00') };
+    expect(checkBookingRules(input({ rules, slot }))).toBeNull();
+    expect(checkBookingRules(input({ rules, slot, slotCount: 2 }))).toBe('DURATION_EXCEEDED');
   });
 });

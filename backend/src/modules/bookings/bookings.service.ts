@@ -13,14 +13,14 @@ import { addHours, addMinutes, dayOf, monthOf, toIsoInZone } from '../../common/
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
 import { Resource } from '../../database/entities';
-import { findSlot, Interval } from '../availability/slots';
+import { findSlots, Interval } from '../availability/slots';
 import { OccupancyEventsService } from '../events/occupancy-events.service';
 import { bookingConflicts, bookingsCreated } from '../metrics/metrics';
 import type { CancelledBooking } from '../jobs/queues';
 import { QuotaService } from '../quota/quota.service';
 import { Rules, SettingsService } from '../settings/settings.service';
 import { BOOKING_SELECT, BookingRow, toBookingResponse } from './booking.presenter';
-import { checkBookingRules, quotaView } from './booking-rules';
+import { activeLimit, checkBookingRules, hasQuota, maxHours, quotaView } from './booking-rules';
 import { bookingCalendar } from './ical';
 import {
   BookingCreateDto,
@@ -67,9 +67,17 @@ export class BookingsService {
     });
     if (!resource) throw new AppException('NOT_FOUND');
 
-    const lookup = findSlot(resource.openingHours, resource.slotMinutes, new Date(dto.start), this.zone);
+    const slotCount = dto.slots ?? 1;
+    const lookup = findSlots(
+      resource.openingHours,
+      resource.slotMinutes,
+      new Date(dto.start),
+      slotCount,
+      this.zone,
+    );
     if ('error' in lookup) throw new AppException(lookup.error);
-    const slot = lookup.slot;
+    // One row for the whole interval: one QR, one check-in, one cancellation, one quota entry.
+    const slot: Interval = { start: lookup.slots[0].start, end: lookup.slots[slotCount - 1].end };
     this.validateInput(dto, resource);
     await this.assertNotGroup(resource.id);
 
@@ -83,19 +91,20 @@ export class BookingsService {
           // One booking transaction per user at a time: quota and active-limit checks cannot race.
           await em.query(`SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE`, [user.id]);
           const txRules = await this.settings.rules(em);
-          const counters = user.role === 'student' ? await this.quota.counters(user.id, month, em) : NO_QUOTA;
+          const counters = hasQuota(user.role) ? await this.quota.counters(user.id, month, em) : NO_QUOTA;
           const activeBookings = await this.quota.activeBookings(user.id, now, em);
           const violation = checkBookingRules({
             user,
             resource,
             slot,
+            slotCount,
             now,
             rules: txRules,
             zone: this.zone,
             quota: counters,
             activeBookings,
           });
-          if (violation) throw this.ruleError(violation, slot);
+          if (violation) throw this.ruleError(violation, slot, user, txRules);
 
           const txDisplaced = dto.replace_external
             ? await this.displaceExternal(em, user, resource.id, slot, txRules)
@@ -113,7 +122,7 @@ export class BookingsService {
               dto.sport_id ?? null,
             ],
           );
-          if (user.role === 'student') await this.quota.consume(user.id, month, em);
+          if (hasQuota(user.role)) await this.quota.consume(user.id, month, em);
           await options.inTransaction?.(em, row.id);
           return { bookingId: row.id, rules: txRules, displaced: txDisplaced };
         }),
@@ -121,7 +130,7 @@ export class BookingsService {
     } catch (err) {
       // A deadlock that survived the retries is still a lost race for the slot.
       if (pgErrorCode(err) === PG_EXCLUSION_VIOLATION || isTransientPgError(err))
-        throw await this.conflictError(resource.id, slot);
+        throw await this.conflictError(resource.id, lookup.slots);
       throw err;
     }
 
@@ -159,12 +168,28 @@ export class BookingsService {
     if (Object.keys(fields).length) throw new AppException('VALIDATION_FAILED', { details: { fields } });
   }
 
-  private ruleError(code: ErrorCode, slot: Interval): AppException {
+  private ruleError(code: ErrorCode, slot: Interval, user: AuthUser, rules: Rules): AppException {
+    if (code === 'DURATION_EXCEEDED') {
+      const max = maxHours(user.role, rules);
+      return new AppException(code, {
+        message_ro: `O rezervare poate avea cel mult ${max} ${max === 1 ? 'oră' : 'ore'} la rând.`,
+        message_en: `A booking can last at most ${max} ${max === 1 ? 'hour' : 'hours'} in a row.`,
+      });
+    }
     if (code !== 'QUOTA_EXHAUSTED') return new AppException(code);
     const month = DateTime.fromJSDate(slot.start, { zone: this.zone });
+    const student = user.role === 'student';
     return new AppException(code, {
-      message_ro: `Ți-ai folosit intrările din ${month.setLocale('ro').toFormat('LLLL')}. Poți rezerva doar sloturi rămase libere în următoarele 24 h.`,
-      message_en: `You have used all your entries for ${month.setLocale('en').toFormat('LLLL')}. You can only book slots left free in the next 24 hours.`,
+      message_ro:
+        `Ți-ai folosit intrările din ${month.setLocale('ro').toFormat('LLLL')}. ` +
+        (student
+          ? 'Poți rezerva doar sloturi rămase libere în următoarele 24 h, câte unul.'
+          : 'Poți rezerva din nou luna viitoare.'),
+      message_en:
+        `You have used all your entries for ${month.setLocale('en').toFormat('LLLL')}. ` +
+        (student
+          ? 'You can only book slots left free in the next 24 hours, one at a time.'
+          : 'You can book again next month.'),
     });
   }
 
@@ -194,12 +219,18 @@ export class BookingsService {
     return rows.map((r) => ({ id: r.id, userId: r.user_id, resourceId, start: r.start, end: r.end }));
   }
 
-  /** 409 with the waitlist offer (SlotConflictError); SLOT_BLOCKED when a block covers the slot. */
-  async conflictError(resourceId: string, slot: Interval): Promise<AppException> {
-    const rows: { kind: string }[] = await this.dataSource.query(
-      `SELECT kind FROM occupancy WHERE resource_id = $1 AND status = 'active' AND period && tstzrange($2, $3, '[)')`,
-      [resourceId, slot.start, slot.end],
+  /**
+   * 409 with the waitlist offer (SlotConflictError); SLOT_BLOCKED when a block covers one of the slots.
+   * The waitlist works slot by slot, so the offer names the first taken one.
+   */
+  async conflictError(resourceId: string, slots: Interval[]): Promise<AppException> {
+    const rows: { kind: string; start: Date; end: Date | null }[] = await this.dataSource.query(
+      `SELECT kind, lower(period) AS start, upper(period) AS "end" FROM occupancy
+       WHERE resource_id = $1 AND status = 'active' AND period && tstzrange($2, $3, '[)')`,
+      [resourceId, slots[0].start, slots[slots.length - 1].end],
     );
+    const slot =
+      slots.find((s) => rows.some((r) => r.start < s.end && (r.end === null || r.end > s.start))) ?? slots[0];
     const code = rows.some((r) => r.kind !== 'booking') ? 'SLOT_BLOCKED' : 'SLOT_TAKEN';
     bookingConflicts.inc({ code });
     return new AppException(code, {
@@ -319,7 +350,7 @@ export class BookingsService {
       const rules = await this.settings.rules(em);
       const inTime = current.start.getTime() >= addHours(now, rules.cancel_free_hours).getTime();
       const wasRefunded =
-        user.role === 'student' && inTime
+        hasQuota(user.role) && inTime
           ? await this.quota.refund(user.id, monthOf(current.start, this.zone), em)
           : false;
       return { row: current, refunded: wasRefunded };
@@ -384,12 +415,17 @@ export class BookingsService {
       this.settings.rules(),
       this.quota.activeBookings(user.id, now),
     ]);
-    // BR-02: the app shows "active bookings: 1 of 2" next to the monthly quota.
+    // BR-02: the app shows "active bookings: 1 of 3" next to the monthly quota. Without a quota (teachers,
+    // administrators) the limit and the remaining entries are null.
+    const view = quotaView(counters, rules.monthly_quota);
+    const maxActive = activeLimit(user.role, rules);
     return {
       month,
-      ...quotaView(counters, rules.monthly_quota),
+      ...(hasQuota(user.role)
+        ? view
+        : { ...view, limit: null, remaining: null, over_quota_last_24h_only: false }),
       active_bookings: active,
-      max_active_bookings: rules.max_active_bookings,
+      max_active_bookings: Number.isFinite(maxActive) ? maxActive : null,
     };
   }
 }

@@ -4,7 +4,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import type { QuotaCounters } from '../bookings/booking-rules';
 
-/** Reads the per-student monthly counters (`monthly_quota`) and the active-bookings count (BR-01, BR-02). */
+/** Reads the monthly counters of students and externals (`monthly_quota`) and the active-bookings count (BR-01, BR-02). */
 @Injectable()
 export class QuotaService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}

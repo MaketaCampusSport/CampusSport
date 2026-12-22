@@ -148,6 +148,9 @@ function reportCsv(report: MonthlyReport): string {
 const SETTINGS_LIMITS: Record<Exclude<keyof SettingsWritable, 'monthly_quota_per_sport' | 'member_replaces_external'>, [number, number]> = {
   monthly_quota: [0, 100],
   max_active_bookings: [1, 50],
+  max_active_bookings_teacher: [1, 50],
+  max_consecutive_hours: [1, 24],
+  max_consecutive_hours_teacher: [1, 24],
   booking_window_days_student: [1, 365],
   booking_window_days_teacher: [1, 365],
   booking_window_hours_external: [1, 720],

@@ -121,8 +121,7 @@ describe('API conformance with assets/livrabil05/openapi.json', () => {
         const minRole = expectedRoles.get(operationId);
         let ok: boolean;
         if (minRole === 'public' || COOKIE_AUTH.has(operationId)) ok = isPublic;
-        else if (minRole === 'admin' || minRole === 'student')
-          ok = !isPublic && roles.length === 1 && roles[0] === minRole;
+        else if (minRole === 'admin') ok = !isPublic && roles.length === 1 && roles[0] === minRole;
         else ok = !isPublic && roles.length === 0; // utilizator, titular, titular / personal: ownership checked in services
         checked++;
         if (!ok) problems.push(`${operationId}: x-min-role ${minRole}, public=${isPublic}, roles=[${roles}]`);

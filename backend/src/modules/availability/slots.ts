@@ -48,6 +48,29 @@ export function findSlot(hours: WeeklyHours, slotMinutes: number, start: Date, z
   return { error: insideHours ? 'INVALID_SLOT' : 'OUTSIDE_OPENING_HOURS' };
 }
 
+/**
+ * `count` consecutive slots starting at `start`. They must all fit in the same opening range:
+ * a booking never continues over a closing hour.
+ */
+export function findSlots(
+  hours: WeeklyHours,
+  slotMinutes: number,
+  start: Date,
+  count: number,
+  zone: string,
+): { slots: Interval[] } | { error: 'OUTSIDE_OPENING_HOURS' | 'INVALID_SLOT' } {
+  const first = findSlot(hours, slotMinutes, start, zone);
+  if ('error' in first) return first;
+  const step = slotMinutes * 60_000;
+  const slots = Array.from({ length: count }, (_, i) => ({
+    start: new Date(start.getTime() + i * step),
+    end: new Date(start.getTime() + (i + 1) * step),
+  }));
+  if (!withinWeeklyHours(hours, { start, end: slots[count - 1].end }, zone))
+    return { error: 'OUTSIDE_OPENING_HOURS' };
+  return { slots };
+}
+
 /** True when [start, end) lies inside one range of the weekly schedule (external access windows). */
 export function withinWeeklyHours(
   hours: WeeklyHours | null | undefined,
