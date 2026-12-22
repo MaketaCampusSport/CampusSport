@@ -511,10 +511,12 @@
   },
   "audit": {
     "title": "Jurnal de audit",
-    "subtitle": "Acțiunile administratorilor, doar pentru citire.",
+    "subtitle": "Acțiunile administratorilor și ale sistemului, doar pentru citire.",
     "export": "Exportă CSV",
     "actor": "Administrator",
     "allActors": "Toți administratorii",
+    "system": "Sistem",
+    "accountHolder": "Titularul contului",
     "entity": "Entitate",
     "allEntities": "Toate entitățile",
     "period": "Perioadă",
@@ -562,7 +564,14 @@
       "user": {
         "suspend": "Cont suspendat",
         "reactivate": "Cont reactivat",
-        "delete": "Cont șters"
+        "delete": "Cont șters",
+        "create": "Cont creat",
+        "update": "Cont modificat",
+        "auto_suspend": "Cont suspendat automat",
+        "avatar": {
+          "set": "Fotografie schimbată",
+          "delete": "Fotografie ștearsă"
+        }
       },
       "announcement": {
         "create": "Anunț trimis"

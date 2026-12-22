@@ -501,10 +501,12 @@
   },
   "audit": {
     "title": "Audit log",
-    "subtitle": "Administrator actions, read-only.",
+    "subtitle": "Administrator and system actions, read-only.",
     "export": "Export CSV",
     "actor": "Administrator",
     "allActors": "All administrators",
+    "system": "System",
+    "accountHolder": "Account holder",
     "entity": "Entity",
     "allEntities": "All entities",
     "period": "Period",
@@ -552,7 +554,14 @@
       "user": {
         "suspend": "Account suspended",
         "reactivate": "Account reactivated",
-        "delete": "Account deleted"
+        "delete": "Account deleted",
+        "create": "Account created",
+        "update": "Account updated",
+        "auto_suspend": "Account suspended automatically",
+        "avatar": {
+          "set": "Photo changed",
+          "delete": "Photo removed"
+        }
       },
       "announcement": {
         "create": "Announcement sent"
