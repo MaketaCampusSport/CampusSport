@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import {
   EXAMPLE_PASSWORD,
+  EXAMPLE_POOL_SPORTS,
   EXAMPLE_RESOURCES,
   EXAMPLE_SPORTS,
   EXAMPLE_USERS,
@@ -69,7 +70,10 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
 
   it('catalog: sports and the equipment filter', async () => {
     const sports = await t.http().get('/api/v1/sports').expect(200);
-    expect(sports.body).toHaveLength(4);
+    const names = (list: { name_en: string }[]) => list.map((s) => s.name_en).sort();
+    expect(names(sports.body)).toEqual(
+      names([...Object.values(EXAMPLE_SPORTS), ...Object.values(EXAMPLE_POOL_SPORTS)]),
+    );
     const tennis = await t.http().get(`/api/v1/resources?sport=${EXAMPLE_SPORTS.tennis.id}`).expect(200);
     expect(tennis.body.map((r: { name: string }) => r.name)).toEqual(['Teren tenis 1']);
   });

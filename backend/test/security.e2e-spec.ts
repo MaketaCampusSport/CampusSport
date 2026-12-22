@@ -164,7 +164,7 @@ describe('Security (e2e, real PostgreSQL)', () => {
 
     it('the development sign-in is not reachable outside development', async () => {
       await t.http().get('/api/v1/auth/dev/users').expect(404);
-      await t.http().post('/api/v1/auth/dev/login').send({ user_id: U.admin.id }).expect(404);
+      await t.http().post('/api/v1/auth/dev/login').send({ email: U.admin.email }).expect(404);
     });
   });
 
