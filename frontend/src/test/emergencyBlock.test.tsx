@@ -42,15 +42,14 @@ describe('API simulat – autentificare', () => {
 
     const created = await client.auth.register({
       full_name: 'Elena Test',
-      email: 'Elena.Test@example.edu',
+      email: 'Elena.Test@usm.ro',
       password: 'parola-noua',
-      role: 'teacher',
     });
-    expect(created.user).toMatchObject({ email: 'elena.test@example.edu', role: 'teacher' });
+    expect(created.user).toMatchObject({ email: 'elena.test@usm.ro', role: 'teacher' });
     await expect(
-      client.auth.register({ full_name: 'Elena Test', email: 'elena.test@example.edu', password: 'parola-noua', role: 'student' }),
+      client.auth.register({ full_name: 'Elena Test', email: 'elena.test@usm.ro', password: 'parola-noua' }),
     ).rejects.toMatchObject({ status: 409, code: 'EMAIL_ALREADY_USED' });
-    await expect(client.auth.login({ email: 'elena.test@example.edu', password: 'parola-noua' })).resolves.toMatchObject({
+    await expect(client.auth.login({ email: 'elena.test@usm.ro', password: 'parola-noua' })).resolves.toMatchObject({
       user: { role: 'teacher' },
     });
     await signInAs('admin');

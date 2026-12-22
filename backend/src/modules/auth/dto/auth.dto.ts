@@ -1,15 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
-// Used by the disabled DTOs below: ApiPropertyOptional, IsOptional, IsUUID, Matches.
-import { UserResponse } from './user.dto';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+// Used by the disabled DTOs below: IsUUID.
+import { E164, phone, UserResponse } from './user.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const lower = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
-
-/** Roles a visitor may pick when registering; `external` and `admin` are assigned otherwise. */
-export const SELF_REGISTER_ROLES = ['student', 'teacher'] as const;
 
 /** `Session` schema. */
 export class SessionResponse {
@@ -26,7 +23,7 @@ export class SessionResponse {
   user: UserResponse;
 }
 
-/** `PasswordRegistration` schema. Only `student` and `teacher` can register themselves. */
+/** `PasswordRegistration` schema. The role is not accepted here: it comes from the email domain (email-role.ts). */
 export class PasswordRegistrationDto {
   @ApiProperty({ maxLength: 120, example: 'Ion Popescu' })
   @Transform(trim)
@@ -35,7 +32,11 @@ export class PasswordRegistrationDto {
   @MaxLength(120)
   full_name: string;
 
-  @ApiProperty({ format: 'email', example: 'ion.popescu@student.example.edu' })
+  @ApiProperty({
+    format: 'email',
+    example: 'ion.popescu@student.usv.ro',
+    description: 'Domeniul stabilește rolul contului.',
+  })
   @Transform(lower)
   @IsEmail()
   @MaxLength(254)
@@ -47,9 +48,16 @@ export class PasswordRegistrationDto {
   @MaxLength(128)
   password: string;
 
-  @ApiProperty({ enum: SELF_REGISTER_ROLES, description: 'Rolul ales la înregistrare.' })
-  @IsIn(SELF_REGISTER_ROLES)
-  role: (typeof SELF_REGISTER_ROLES)[number];
+  @ApiPropertyOptional({
+    nullable: true,
+    pattern: E164.source,
+    example: '+40740000001',
+    description: 'Obligatoriu pentru conturile externe.',
+  })
+  @Transform(phone)
+  @IsOptional()
+  @Matches(E164)
+  phone?: string | null;
 }
 
 /** `PasswordLogin` schema. */

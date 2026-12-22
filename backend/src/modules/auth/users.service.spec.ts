@@ -64,6 +64,7 @@ describe('UsersService.createWithPassword (FR-01)', () => {
     fullName: '  Ana Rusu ',
     email: ' Ana.Rusu@Example.edu',
     password: 'parola123',
+    phone: null,
     role: 'student' as const,
   };
 
@@ -79,6 +80,17 @@ describe('UsersService.createWithPassword (FR-01)', () => {
         ssoSubject: null,
         passwordHash: 'hashed:parola123',
       }),
+    );
+  });
+
+  it('an external needs a phone number, which is stored', async () => {
+    const { service, repo } = setup();
+    const external = { ...input, email: 'ana@gmail.com', role: 'external' as const };
+    await expect(service.createWithPassword(external)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(repo.save).not.toHaveBeenCalled();
+    await service.createWithPassword({ ...external, phone: '+40740000001' });
+    expect(repo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'external', phone: '+40740000001' }),
     );
   });
 

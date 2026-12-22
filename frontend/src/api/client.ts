@@ -81,7 +81,7 @@ function imageForm(image: Blob): FormData {
 
 export const client = {
   auth: {
-    /** POST /auth/register: cont nou de student sau profesor; răspunsul deschide direct sesiunea. */
+    /** POST /auth/register: cont nou, cu rolul dat de domeniul emailului; răspunsul deschide direct sesiunea. */
     register: (input: PasswordRegistration) => http.post<Session>('/auth/register', input),
     /** POST /auth/login: email și parolă, pentru toate rolurile (inclusiv administratori). */
     login: (input: PasswordLogin) => http.post<Session>('/auth/login', input),

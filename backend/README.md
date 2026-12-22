@@ -26,7 +26,7 @@ The seed adds the sports, resources and users from the spec's examples. Ion Pope
 
 ### Sign-in in development
 
-- **Email + password:** `POST /auth/login {"email", "password"}` for every role (admins have no second step). `POST /auth/register {"full_name", "email", "password", "role"}` creates a `student` or `teacher` (password 8–128 characters). Passwords are scrypt hashes in `users.password_hash` (`src/modules/auth/password.ts`).
+- **Email + password:** `POST /auth/login {"email", "password"}` for every role (admins have no second step). `POST /auth/register {"full_name", "email", "password", "phone"?}` creates an account whose role comes from the email domain (`src/modules/auth/email-role.ts`): `@student.usv.ro` student, `@usm.ro` teacher, anything else external with a required phone (password 8–128 characters). Passwords are scrypt hashes in `users.password_hash` (`src/modules/auth/password.ts`).
 - **Disabled (commented out):** SSO with Keycloak, admin 2FA (TOTP) and the external OTP flow. See `oidc.service.ts`, `auth-flows.service.ts` and `otp.service.ts`.
 
 ## Commands

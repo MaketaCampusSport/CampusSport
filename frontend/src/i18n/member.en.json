@@ -301,7 +301,7 @@
     },
     "member": {
       "title": "Sign in to CampusSport",
-      "body": "Sign in with your email and password, or create a student or teacher account.",
+      "body": "Sign in with your email and password, or create an account.",
       "modeLabel": "Account type",
       "modeMember": "Student / teacher",
       "modeExternal": "External",
@@ -335,7 +335,14 @@
       "password": "Password",
       "passwordHint": "At least {{min}} characters.",
       "fullName": "Full name",
-      "role": "Your role",
+      "emailHint": "@student.usv.ro gives you a student account, @usm.ro a teacher account, any other address an external account.",
+      "accountType": {
+        "student": "You will get a student account.",
+        "teacher": "You will get a teacher account.",
+        "external": "You will get an external account."
+      },
+      "phone": "Phone",
+      "phoneHint": "Required for external accounts, e.g. 0740 000 001.",
       "submitSignIn": "Sign in",
       "submitRegister": "Create account"
     }

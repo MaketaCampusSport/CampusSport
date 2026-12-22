@@ -106,12 +106,15 @@ export type Session = {
 
 export type PasswordRegistration = {
     full_name: string;
+    /**
+     * Domeniul stabilește rolul contului.
+     */
     email: string;
     password: string;
     /**
-     * Rolul ales la înregistrare; `external` și `admin` nu se pot alege.
+     * Format E.164. Obligatoriu pentru conturile externe.
      */
-    role: 'student' | 'teacher';
+    phone?: string | null;
 };
 
 export type PasswordLogin = {

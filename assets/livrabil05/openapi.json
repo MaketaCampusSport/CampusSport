@@ -74,7 +74,7 @@
         ],
         "operationId": "registerWithPassword",
         "summary": "Înregistrare cu email și parolă",
-        "description": "Creează un cont activ de student sau profesor și deschide sesiunea. Parola se păstrează doar ca hash (scrypt).",
+        "description": "Creează un cont activ și deschide sesiunea. Rolul vine din domeniul exact al emailului, nu se poate alege: `@student.usv.ro` este student, `@usm.ro` este profesor, orice altă adresă este cont extern, cu telefon obligatoriu. Parola se păstrează doar ca hash (scrypt).",
         "x-min-role": "public",
         "x-srs": [
           "FR-01",
@@ -3897,8 +3897,7 @@
         "required": [
           "full_name",
           "email",
-          "password",
-          "role"
+          "password"
         ],
         "properties": {
           "full_name": {
@@ -3909,7 +3908,8 @@
           "email": {
             "type": "string",
             "format": "email",
-            "example": "ion.popescu@student.example.edu"
+            "description": "Domeniul stabilește rolul contului.",
+            "example": "ion.popescu@student.usv.ro"
           },
           "password": {
             "type": "string",
@@ -3918,13 +3918,12 @@
             "maxLength": 128,
             "example": "parola123"
           },
-          "role": {
+          "phone": {
             "type": "string",
-            "description": "Rolul ales la înregistrare; `external` și `admin` nu se pot alege.",
-            "enum": [
-              "student",
-              "teacher"
-            ]
+            "nullable": true,
+            "pattern": "^\\+[1-9]\\d{7,14}$",
+            "description": "Format E.164. Obligatoriu pentru conturile externe.",
+            "example": "+40740000001"
           }
         }
       },

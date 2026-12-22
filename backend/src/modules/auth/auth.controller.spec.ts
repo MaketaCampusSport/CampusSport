@@ -12,9 +12,8 @@ import { UsersService } from './users.service';
 /** Example values from openapi.yaml (PasswordRegistration, PasswordLogin). */
 const REGISTRATION = {
   full_name: 'Ion Popescu',
-  email: 'ion.popescu@student.example.edu',
+  email: 'ion.popescu@student.usv.ro',
   password: 'parola123',
-  role: 'teacher',
 };
 const LOGIN = { email: 'ion.popescu@student.example.edu', password: 'parola123' };
 // DISABLED with SSO / 2FA / external OTP:
@@ -52,13 +51,13 @@ describe('AuthController', () => {
   // The route allows 5 requests per minute per caller, so this block sends exactly 5.
   describe('POST /auth/register', () => {
     it('201 Session + refresh cookie; trims the name and lower-cases the email', async () => {
-      passwords.register.mockResolvedValue(userEntity('teacher'));
+      passwords.register.mockResolvedValue(userEntity('student'));
       const res = await t
         .http()
         .post('/api/v1/auth/register')
-        .send({ ...REGISTRATION, full_name: '  Ion Popescu ', email: ' Ion.Popescu@Student.Example.edu ' })
+        .send({ ...REGISTRATION, full_name: '  Ion Popescu ', email: ' Ion.Popescu@Student.USV.ro ' })
         .expect(201);
-      expect(res.body).toMatchObject({ token_type: 'Bearer', expires_in: 900, user: { role: 'teacher' } });
+      expect(res.body).toMatchObject({ token_type: 'Bearer', expires_in: 900, user: { role: 'student' } });
       expect(res.body.access_token).toEqual(expect.any(String));
       const cookie = refreshCookie(res);
       expect(cookie).toMatch(/HttpOnly/);
@@ -73,11 +72,11 @@ describe('AuthController', () => {
       expect(res.body.code).toBe('EMAIL_ALREADY_USED');
     });
 
-    it.each(['admin', 'external'])('422 for the role %s', async (role) => {
+    it('422 when the caller sends a role: the email domain decides it', async () => {
       const res = await t
         .http()
         .post('/api/v1/auth/register')
-        .send({ ...REGISTRATION, role })
+        .send({ ...REGISTRATION, role: 'teacher' })
         .expect(422);
       expect(res.body.details.fields.role).toBeDefined();
       expect(passwords.register).not.toHaveBeenCalled();
@@ -90,6 +89,15 @@ describe('AuthController', () => {
         .send({ ...REGISTRATION, password: 'short' })
         .expect(422);
       expect(res.body.details.fields.password).toBeDefined();
+    });
+
+    it('422 for a phone number that is not in the international format', async () => {
+      const res = await t
+        .http()
+        .post('/api/v1/auth/register')
+        .send({ ...REGISTRATION, phone: '0740 000 001' })
+        .expect(422);
+      expect(res.body.details.fields.phone).toBeDefined();
     });
   });
 

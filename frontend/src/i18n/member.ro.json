@@ -306,7 +306,7 @@
     },
     "member": {
       "title": "Intră în CampusSport",
-      "body": "Intră cu emailul și parola sau creează-ți un cont de student ori profesor.",
+      "body": "Intră cu emailul și parola sau creează-ți un cont.",
       "modeLabel": "Tipul contului",
       "modeMember": "Student / profesor",
       "modeExternal": "Extern",
@@ -340,7 +340,14 @@
       "password": "Parolă",
       "passwordHint": "Cel puțin {{min}} caractere.",
       "fullName": "Nume complet",
-      "role": "Rolul tău",
+      "emailHint": "Cu @student.usv.ro primești cont de student, cu @usm.ro cont de profesor, cu orice altă adresă cont extern.",
+      "accountType": {
+        "student": "Vei avea cont de student.",
+        "teacher": "Vei avea cont de profesor.",
+        "external": "Vei avea cont extern."
+      },
+      "phone": "Telefon",
+      "phoneHint": "Obligatoriu pentru conturile externe, ex. 0740 000 001.",
       "submitSignIn": "Intră",
       "submitRegister": "Creează contul"
     }

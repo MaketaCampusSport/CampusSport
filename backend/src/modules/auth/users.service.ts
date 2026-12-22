@@ -10,7 +10,7 @@ import { Page, pageOf, pageOffset } from '../../common/http/pagination';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
 import { User } from '../../database/entities';
-// DISABLED with SSO: import type { Role } from '../../database/enums';
+import type { Role } from '../../database/enums';
 import { AuditService } from '../audit/audit.service';
 import type { CancelledBooking } from '../jobs/queues';
 import {
@@ -40,7 +40,8 @@ export interface NewPasswordUser {
   fullName: string;
   email: string;
   password: string;
-  role: 'student' | 'teacher';
+  phone: string | null;
+  role: Exclude<Role, 'admin'>;
 }
 
 export function normalizeEmail(email: string): string {
@@ -103,15 +104,17 @@ export class UsersService {
     return row?.passwordHash ?? null;
   }
 
-  /** Self-service registration with email + password; only `student` and `teacher` can be chosen (FR-01). */
+  /** Self-service registration with email + password (FR-01, FR-02). Externals need a phone number. */
   async createWithPassword(input: NewPasswordUser): Promise<User> {
     const email = normalizeEmail(input.email);
+    if (input.role === 'external' && !input.phone) throw phoneRequired();
     if (await this.users.existsBy({ email })) throw new AppException('EMAIL_ALREADY_USED');
     try {
       const created = await this.users.save(
         this.users.create({
           fullName: input.fullName.trim(),
           email,
+          phone: input.phone,
           role: input.role,
           ssoSubject: null,
           passwordHash: await hashPassword(input.password),

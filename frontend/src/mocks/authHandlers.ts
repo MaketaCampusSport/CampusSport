@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import { API_BASE, MOCK_LATENCY } from '@/api/config';
 import type { PasswordLogin, PasswordRegistration, User } from '@/api/generated';
+import { accountTypeFor } from '@/features/auth/emailRole';
 import { imageInvalid, readAvatar, setAvatar } from './avatars';
 import { currentUser, MOCK_PASSWORD, MOCK_USERS, sessionFor, setCurrentUser } from './session';
 
@@ -75,14 +76,16 @@ export const authHandlers = [
     if (MOCK_USERS.some((u) => u.email === email)) {
       return apiError(409, 'EMAIL_ALREADY_USED', 'Există deja un cont cu acest email.', 'An account with this email already exists.');
     }
-    if (body.password.length < 8 || !['student', 'teacher'].includes(body.role)) {
+    const role = accountTypeFor(email);
+    if (body.password.length < 8 || !role || 'role' in body || (role === 'external' && !body.phone)) {
       return apiError(422, 'VALIDATION_FAILED', 'Datele nu sunt valide.', 'The data is not valid.');
     }
     const user: User = {
       id: `u-registered-${MOCK_USERS.length + 1}`,
       full_name: body.full_name.trim(),
       email,
-      role: body.role,
+      phone: body.phone ?? null,
+      role,
       status: 'active',
     };
     MOCK_USERS.push(user);

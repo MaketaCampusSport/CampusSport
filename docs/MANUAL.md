@@ -156,8 +156,15 @@ Baza de date pornește doar cu datele necesare funcționării. Nu există utiliz
 
 Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
-- **Cont nou:** studenții și profesorii își creează singuri contul din fila *Cont nou*. Completează numele, emailul, parola (minimum 8 caractere) și rolul.
-- **Utilizatori externi:** contul lor îl creează administratorul (vezi [3.5](#35-administrator)).
+- **Cont nou:** fiecare utilizator își creează singur contul din fila *Cont nou*, cu numele, emailul și parola (minimum 8 caractere). Tipul contului depinde de email și nu se poate alege:
+
+  | Email | Tipul contului |
+  |---|---|
+  | `@student.usv.ro` | Student |
+  | `@usm.ro` | Profesor |
+  | orice altă adresă | Extern; numărul de telefon este obligatoriu |
+
+- **Alt tip de cont:** dacă adresa nu corespunde (de exemplu, un profesor cu altă adresă), administratorul schimbă rolul din pagina *Utilizatori* (vezi [3.5](#35-administrator)).
 - **Administratori:** intră pe aceeași pagină și ajung direct în panoul de administrare.
 - **Parola uitată:** administratorul poate seta o parolă nouă din pagina *Utilizatori*.
 
@@ -225,7 +232,7 @@ Profesorul folosește aceleași ecrane ca studentul. Diferențe:
 
 ### 3.4. Utilizator extern
 
-Contul îl creează administratorul, cu număr de telefon obligatoriu. Utilizatorul extern folosește aceleași ecrane ca studentul. Diferențe:
+Contul se creează din fila *Cont nou*, cu orice email din afara universității și cu număr de telefon obligatoriu; îl poate crea și administratorul. Utilizatorul extern folosește aceleași ecrane ca studentul. Diferențe:
 - poate rezerva cu cel mult **24 de ore** înainte;
 - are acces doar la resursele deschise externilor, după setarea fiecărei resurse: *niciodată*, *într-un interval orar* sau *locurile rămase libere*.
 

@@ -129,19 +129,19 @@ describe('PasswordAuthService', () => {
     expect(users.touch).not.toHaveBeenCalled();
   });
 
-  it('registers with the chosen role', async () => {
+  it.each([
+    ['m@student.usv.ro', undefined, 'student'],
+    ['m@usm.ro', undefined, 'teacher'],
+    ['m@gmail.com', '+40740000001', 'external'],
+  ])('registers %s with the role of its email domain', async (email, phone, role) => {
     users.createWithPassword.mockResolvedValue(userEntity('teacher'));
-    await auth.register({
-      full_name: 'Maria Ionescu',
-      email: 'm@example.edu',
-      password: 'parola123',
-      role: 'teacher',
-    });
+    await auth.register({ full_name: 'Maria Ionescu', email, password: 'parola123', phone });
     expect(users.createWithPassword).toHaveBeenCalledWith({
       fullName: 'Maria Ionescu',
-      email: 'm@example.edu',
+      email,
       password: 'parola123',
-      role: 'teacher',
+      phone: phone ?? null,
+      role,
     });
   });
 });

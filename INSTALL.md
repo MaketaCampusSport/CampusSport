@@ -165,7 +165,7 @@ This command is for development only and refuses to run in production.
 
 ## 8. Sign-in
 
-**Email and password.** Everyone signs in with email and password on http://localhost:5173/login (`POST /api/v1/auth/login`). Administrators use the same form on `/admin/login`; there is no second step. The **Cont nou** tab creates an account (`POST /api/v1/auth/register`) with the role **student** or **teacher**; external and admin accounts can't be created this way. The seeded example users all have the password `parola123`:
+**Email and password.** Everyone signs in with email and password on http://localhost:5173/login (`POST /api/v1/auth/login`). Administrators use the same form on `/admin/login`; there is no second step. The **Cont nou** tab creates an account (`POST /api/v1/auth/register`) whose role comes from the email domain: `@student.usv.ro` is a **student**, `@usm.ro` a **teacher**, any other address an **external** (phone number required). Admin accounts can't be created this way. The seeded example users all have the password `parola123`:
 
 | Role | Email |
 |---|---|

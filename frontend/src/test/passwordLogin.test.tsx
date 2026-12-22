@@ -56,13 +56,32 @@ describe('Autentificare cu email și parolă (FR-01)', () => {
     renderLogin('/login?mode=register');
 
     await user.type(await screen.findByLabelText('Nume complet'), 'Elena Munteanu-Test');
-    await user.type(screen.getByLabelText('Email'), 'elena.ui.test@example.edu');
+    await user.type(screen.getByLabelText('Email'), 'elena.ui.test@usm.ro');
     await user.type(screen.getByLabelText('Parolă'), 'parola-noua');
-    await user.click(screen.getByRole('radio', { name: 'Profesor' }));
+    expect(screen.getByText('Vei avea cont de profesor.')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Profesor' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Telefon')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Creează contul' }));
 
     expect(await screen.findByText('pagina membrului')).toBeInTheDocument();
-    expect(useSession.getState().user).toMatchObject({ email: 'elena.ui.test@example.edu', role: 'teacher' });
+    expect(useSession.getState().user).toMatchObject({ email: 'elena.ui.test@usm.ro', role: 'teacher' });
+  });
+
+  it('cere telefonul doar pentru un cont extern', async () => {
+    const user = userEvent.setup();
+    renderLogin('/login?mode=register');
+
+    await user.type(await screen.findByLabelText('Nume complet'), 'Ana Extern-Test');
+    await user.type(screen.getByLabelText('Email'), 'ana.ui.test@gmail.com');
+    await user.type(screen.getByLabelText('Parolă'), 'parola-noua');
+    expect(screen.getByText('Vei avea cont extern.')).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: 'Creează contul' });
+    expect(submit).toBeDisabled();
+
+    await user.type(screen.getByLabelText('Telefon'), '0740 000 001');
+    await user.click(submit);
+    expect(await screen.findByText('pagina membrului')).toBeInTheDocument();
+    expect(useSession.getState().user).toMatchObject({ role: 'external', phone: '+40740000001' });
   });
 
   it('nu mai arată SSO, externii sau legătura spre panoul de administrare', async () => {

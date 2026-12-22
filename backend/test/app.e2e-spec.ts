@@ -68,7 +68,7 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
   });
 
   it('email + password: register, duplicate email, login, wrong password, seeded admin', async () => {
-    const email = `e2e.register.${Date.now()}@example.edu`;
+    const email = `e2e.register.${Date.now()}@usm.ro`;
     const registered = await t
       .http()
       .post('/api/v1/auth/register')
@@ -76,7 +76,6 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
         full_name: 'Elena Test',
         email: email.toUpperCase(),
         password: 'parola-e2e-1',
-        role: 'teacher',
       })
       .expect(201);
     expect(registered.body.user).toMatchObject({ email, role: 'teacher', status: 'active' });
@@ -87,9 +86,23 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     const again = await t
       .http()
       .post('/api/v1/auth/register')
-      .send({ full_name: 'Elena Test', email, password: 'parola-e2e-1', role: 'student' })
+      .send({ full_name: 'Elena Test', email, password: 'parola-e2e-1' })
       .expect(409);
     expect(again.body.code).toBe('EMAIL_ALREADY_USED');
+
+    const external = {
+      full_name: 'Ana Test',
+      email: `e2e.${Date.now()}@gmail.com`,
+      password: 'parola-e2e-1',
+    };
+    const noPhone = await t.http().post('/api/v1/auth/register').send(external).expect(422);
+    expect(noPhone.body.details.fields.phone).toBeDefined();
+    const withPhone = await t
+      .http()
+      .post('/api/v1/auth/register')
+      .send({ ...external, phone: '+40740000001' })
+      .expect(201);
+    expect(withPhone.body.user).toMatchObject({ role: 'external', phone: '+40740000001' });
 
     const login = await t
       .http()
