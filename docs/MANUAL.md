@@ -74,7 +74,7 @@ Utilizatorii au nevoie doar de un browser actual: Chrome, Firefox, Safari sau Ed
    `migrate` și `seed` trebuie să fie `Exited (0)`, iar `api`, `worker` și `web` să ruleze. În jurnalul `seed` apare `Seeded production data { sports: 6, resources: 9, adminCreated: true }`.
 7. **Deschideți** `http://localhost` și autentificați-vă cu `ADMIN_EMAIL` și `ADMIN_PASSWORD`.
 
-Pe laptop, emailurile trimise de aplicație (confirmări, remindere) se pot vedea în Mailpit, la `http://localhost:8025`. Aplicația răspunde doar la adresa `localhost`, deci se folosește din browserul laptopului. Pentru acces de pe telefoane, instalați-o pe un server (1.3).
+Pe laptop, emailurile trimise de aplicație (codul pentru contul nou, confirmări, remindere) se pot vedea în Mailpit, la `http://localhost:8025`. Aplicația răspunde doar la adresa `localhost`, deci se folosește din browserul laptopului. Pentru acces de pe telefoane, instalați-o pe un server (1.3).
 
 ### 1.3. Instalarea pe un server (producție)
 
@@ -93,7 +93,7 @@ Pașii sunt aceiași ca pe laptop, cu diferențele de mai jos.
    SMTP_PORT=<portul>
    SMTP_FROM=CampusSport <no-reply@usv.ro>
    ```
-   `COMPOSE_PROFILES` gol oprește Mailpit. În producție emailurile pleacă prin serverul de email al universității.
+   `COMPOSE_PROFILES` gol oprește Mailpit. În producție emailurile pleacă prin serverul de email al universității. Fără un server de email funcțional nu se pot crea conturi noi, pentru că nu ajunge codul de confirmare.
 4. `docker compose up -d --build`, apoi deschideți `https://sport.usv.ro`.
 
 ### 1.4. Operații uzuale
@@ -156,8 +156,16 @@ Baza de date pornește doar cu datele necesare funcționării. Nu există utiliz
 
 Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
-- **Cont nou:** studenții și profesorii își creează singuri contul din fila *Cont nou*. Completează numele, emailul, parola (minimum 8 caractere) și rolul.
-- **Utilizatori externi:** contul lor îl creează administratorul (vezi [3.5](#35-administrator)).
+- **Cont nou:** fiecare utilizator își creează singur contul din fila *Cont nou*, cu numele, emailul și parola (minimum 8 caractere). Tipul contului depinde de email și nu se poate alege:
+
+  | Email | Tipul contului |
+  |---|---|
+  | `@student.usv.ro` | Student |
+  | `@usm.ro` | Profesor |
+  | orice altă adresă | Extern; numărul de telefon este obligatoriu |
+
+  După *Trimite codul*, pe email ajunge un cod de 6 cifre, valabil 10 minute. Contul se creează după introducerea lui. Dacă mesajul nu ajunge, verifică dosarul Spam sau apasă *Trimite alt cod*; merge doar ultimul cod.
+- **Alt tip de cont:** dacă adresa nu corespunde (de exemplu, un profesor cu altă adresă), administratorul schimbă rolul din pagina *Utilizatori* (vezi [3.5](#35-administrator)).
 - **Administratori:** intră pe aceeași pagină și ajung direct în panoul de administrare.
 - **Parola uitată:** administratorul poate seta o parolă nouă din pagina *Utilizatori*.
 
@@ -225,7 +233,7 @@ Profesorul folosește aceleași ecrane ca studentul. Diferențe:
 
 ### 3.4. Utilizator extern
 
-Contul îl creează administratorul, cu număr de telefon obligatoriu. Utilizatorul extern folosește aceleași ecrane ca studentul. Diferențe:
+Contul se creează din fila *Cont nou*, cu orice email din afara universității și cu număr de telefon obligatoriu; îl poate crea și administratorul. Utilizatorul extern folosește aceleași ecrane ca studentul. Diferențe:
 - poate rezerva cu cel mult **24 de ore** înainte;
 - are acces doar la resursele deschise externilor, după setarea fiecărei resurse: *niciodată*, *într-un interval orar* sau *locurile rămase libere*.
 

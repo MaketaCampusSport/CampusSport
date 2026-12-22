@@ -301,7 +301,7 @@
     },
     "member": {
       "title": "Sign in to CampusSport",
-      "body": "Sign in with your email and password, or create a student or teacher account.",
+      "body": "Sign in with your email and password, or create an account.",
       "modeLabel": "Account type",
       "modeMember": "Student / teacher",
       "modeExternal": "External",
@@ -309,7 +309,7 @@
       "ssoNote": "Uses the university single sign-on (SSO).",
       "expiredTitle": "Session expired",
       "expiredBody": "Sign in again to continue.",
-      "demoHint": "Demo mode: the example accounts use the password parola123. A new account lasts until the page reloads.",
+      "demoHint": "Demo mode: the example accounts use the password parola123 and the emailed code is 123456. A new account lasts until the page reloads.",
       "adminLink": "Administrator? Open the admin panel"
     },
     "external": {
@@ -335,9 +335,23 @@
       "password": "Password",
       "passwordHint": "At least {{min}} characters.",
       "fullName": "Full name",
-      "role": "Your role",
+      "emailHint": "@student.usv.ro gives you a student account, @usm.ro a teacher account, any other address an external account.",
+      "accountType": {
+        "student": "You will get a student account.",
+        "teacher": "You will get a teacher account.",
+        "external": "You will get an external account."
+      },
+      "phone": "Phone",
+      "phoneHint": "Required for external accounts, e.g. 0740 000 001.",
       "submitSignIn": "Sign in",
-      "submitRegister": "Create account"
+      "submitRegister": "Send the code",
+      "codeSent": "We sent a code to {{email}}. Your account is created once you enter it.",
+      "codeResent": "We sent a new code to {{email}}. The old one no longer works.",
+      "code": "Code from the email",
+      "codeHint": "It has 6 digits and is valid for 10 minutes. Check your spam folder too.",
+      "submitCode": "Create account",
+      "resendCode": "Send another code",
+      "changeDetails": "Change the details"
     }
   }
 }

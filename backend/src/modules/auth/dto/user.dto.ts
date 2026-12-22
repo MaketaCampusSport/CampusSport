@@ -120,8 +120,9 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 const lower = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 /** Empty string means "no phone". */
-const phone = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
-const E164 = /^\+[1-9]\d{7,14}$/;
+export const phone = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
+export const E164 = /^\+[1-9]\d{7,14}$/;
 
 /** `UserCreate` schema: an administrator creates any role. */
 export class CreateUserDto {

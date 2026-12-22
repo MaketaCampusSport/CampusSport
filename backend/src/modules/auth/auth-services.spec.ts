@@ -93,7 +93,6 @@ describe('PasswordAuthService', () => {
     findByEmail: jest.fn(),
     getPasswordHash: jest.fn(),
     touch: jest.fn(),
-    createWithPassword: jest.fn(),
   };
   const auth = new PasswordAuthService(users as never);
   let hash: string;
@@ -127,22 +126,6 @@ describe('PasswordAuthService', () => {
       code: 'INVALID_CREDENTIALS',
     });
     expect(users.touch).not.toHaveBeenCalled();
-  });
-
-  it('registers with the chosen role', async () => {
-    users.createWithPassword.mockResolvedValue(userEntity('teacher'));
-    await auth.register({
-      full_name: 'Maria Ionescu',
-      email: 'm@example.edu',
-      password: 'parola123',
-      role: 'teacher',
-    });
-    expect(users.createWithPassword).toHaveBeenCalledWith({
-      fullName: 'Maria Ionescu',
-      email: 'm@example.edu',
-      password: 'parola123',
-      role: 'teacher',
-    });
   });
 });
 

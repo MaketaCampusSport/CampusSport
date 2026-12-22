@@ -106,12 +106,34 @@ export type Session = {
 
 export type PasswordRegistration = {
     full_name: string;
+    /**
+     * Domeniul stabilește rolul contului.
+     */
     email: string;
     password: string;
     /**
-     * Rolul ales la înregistrare; `external` și `admin` nu se pot alege.
+     * Format E.164. Obligatoriu pentru conturile externe.
      */
-    role: 'student' | 'teacher';
+    phone?: string | null;
+};
+
+export type RegistrationStarted = {
+    /**
+     * Identifică înregistrarea la confirmare.
+     */
+    registration_id: string;
+    /**
+     * Valabilitatea codului, în secunde.
+     */
+    expires_in: number;
+};
+
+export type RegistrationVerify = {
+    registration_id: string;
+    /**
+     * Codul din email.
+     */
+    code: string;
 };
 
 export type PasswordLogin = {
@@ -796,12 +818,49 @@ export type RegisterWithPasswordError = RegisterWithPasswordErrors[keyof Registe
 
 export type RegisterWithPasswordResponses = {
     /**
+     * Cod trimis pe email.
+     */
+    202: RegistrationStarted;
+};
+
+export type RegisterWithPasswordResponse = RegisterWithPasswordResponses[keyof RegisterWithPasswordResponses];
+
+export type VerifyRegistrationData = {
+    body: RegistrationVerify;
+    path?: never;
+    query?: never;
+    url: '/auth/register/verify';
+};
+
+export type VerifyRegistrationErrors = {
+    /**
+     * Cod greșit sau expirat (`OTP_INVALID`).
+     */
+    401: Error;
+    /**
+     * Există deja un cont cu acest email (`EMAIL_ALREADY_USED`).
+     */
+    409: Error;
+    /**
+     * Datele nu sunt valide sau încalcă o regulă (`VALIDATION_FAILED`); `details` indică câmpurile.
+     */
+    422: Error;
+    /**
+     * Prea multe cereri (`RATE_LIMITED`).
+     */
+    429: Error;
+};
+
+export type VerifyRegistrationError = VerifyRegistrationErrors[keyof VerifyRegistrationErrors];
+
+export type VerifyRegistrationResponses = {
+    /**
      * Cont creat, sesiune deschisă.
      */
     201: Session;
 };
 
-export type RegisterWithPasswordResponse = RegisterWithPasswordResponses[keyof RegisterWithPasswordResponses];
+export type VerifyRegistrationResponse = VerifyRegistrationResponses[keyof VerifyRegistrationResponses];
 
 export type LoginWithPasswordData = {
     body: PasswordLogin;

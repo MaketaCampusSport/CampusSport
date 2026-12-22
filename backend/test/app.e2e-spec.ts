@@ -68,28 +68,50 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
   });
 
   it('email + password: register, duplicate email, login, wrong password, seeded admin', async () => {
-    const email = `e2e.register.${Date.now()}@example.edu`;
+    const email = `e2e.register.${Date.now()}@usm.ro`;
+    const body = { full_name: 'Elena Test', email: email.toUpperCase(), password: 'parola-e2e-1' };
+    const started = await t.http().post('/api/v1/auth/register').send(body).expect(202);
+    const count = `SELECT count(*)::int AS n FROM users WHERE email = $1`;
+    expect((await t.db.query(count, [email])).rows[0].n).toBe(0); // no account before the code
+    const code = /\b\d{6}\b/.exec(t.mails.at(-1)!.text)![0];
+    const { registration_id } = started.body;
+    const wrongCode = await t
+      .http()
+      .post('/api/v1/auth/register/verify')
+      .send({ registration_id, code: code === '000000' ? '000001' : '000000' })
+      .expect(401);
+    expect(wrongCode.body.code).toBe('OTP_INVALID');
     const registered = await t
       .http()
-      .post('/api/v1/auth/register')
-      .send({
-        full_name: 'Elena Test',
-        email: email.toUpperCase(),
-        password: 'parola-e2e-1',
-        role: 'teacher',
-      })
+      .post('/api/v1/auth/register/verify')
+      .send({ registration_id, code })
       .expect(201);
     expect(registered.body.user).toMatchObject({ email, role: 'teacher', status: 'active' });
-    const stored = await t.db.query(`SELECT password_hash, sso_subject FROM users WHERE email = $1`, [email]);
+    const stored = await t.db.query(
+      `SELECT password_hash, sso_subject, email_verified_at FROM users WHERE email = $1`,
+      [email],
+    );
     expect(stored.rows[0].password_hash).toMatch(/^scrypt\$/);
     expect(stored.rows[0].sso_subject).toBeNull();
+    expect(stored.rows[0].email_verified_at).not.toBeNull();
 
     const again = await t
       .http()
       .post('/api/v1/auth/register')
-      .send({ full_name: 'Elena Test', email, password: 'parola-e2e-1', role: 'student' })
+      .send({ full_name: 'Elena Test', email, password: 'parola-e2e-1' })
       .expect(409);
     expect(again.body.code).toBe('EMAIL_ALREADY_USED');
+
+    const external = {
+      full_name: 'Ana Test',
+      email: `e2e.${Date.now()}@gmail.com`,
+      password: 'parola-e2e-1',
+    };
+    const noPhone = await t.http().post('/api/v1/auth/register').send(external).expect(422);
+    expect(noPhone.body.details.fields.phone).toBeDefined();
+    const withPhone = await t.register({ ...external, phone: '+40740000001' });
+    expect(withPhone.status).toBe(201);
+    expect(withPhone.body.user).toMatchObject({ role: 'external', phone: '+40740000001' });
 
     const login = await t
       .http()

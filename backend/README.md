@@ -26,7 +26,7 @@ The seed adds the sports, resources and users from the spec's examples. Ion Pope
 
 ### Sign-in in development
 
-- **Email + password:** `POST /auth/login {"email", "password"}` for every role (admins have no second step). `POST /auth/register {"full_name", "email", "password", "role"}` creates a `student` or `teacher` (password 8–128 characters). Passwords are scrypt hashes in `users.password_hash` (`src/modules/auth/password.ts`).
+- **Email + password:** `POST /auth/login {"email", "password"}` for every role (admins have no second step). `POST /auth/register {"full_name", "email", "password", "phone"?}` emails a 6-digit code and answers `registration_id`; `POST /auth/register/verify {"registration_id", "code"}` then creates the account. Without SMTP in development, the code is printed in the API log. The role comes from the email domain (`src/modules/auth/email-role.ts`): `@student.usv.ro` student, `@usm.ro` teacher, anything else external with a required phone (password 8–128 characters). Passwords are scrypt hashes in `users.password_hash` (`src/modules/auth/password.ts`).
 - **Disabled (commented out):** SSO with Keycloak, admin 2FA (TOTP) and the external OTP flow. See `oidc.service.ts`, `auth-flows.service.ts` and `otp.service.ts`.
 
 ## Commands
@@ -67,7 +67,7 @@ Prometheus alerts when the p95 notification lag exceeds 2 minutes (NFR-03), when
 
 ## Implemented vs. not yet
 
-All 64 operations of the spec exist, and `npm run spec:check` verifies paths, methods and roles.
+All 66 operations of the spec exist, and `npm run spec:check` verifies paths, methods and roles.
 
 These return `501 NOT_IMPLEMENTED`, a temporary code that isn't in the spec:
 

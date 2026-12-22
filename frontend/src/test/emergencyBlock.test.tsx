@@ -40,17 +40,18 @@ describe('API simulat – autentificare', () => {
     const admin = await client.auth.login({ email: MOCK_USERS[0].email, password: MOCK_PASSWORD });
     expect(admin.user.role).toBe('admin');
 
-    const created = await client.auth.register({
+    const { registration_id } = await client.auth.register({
       full_name: 'Elena Test',
-      email: 'Elena.Test@example.edu',
+      email: 'Elena.Test@usm.ro',
       password: 'parola-noua',
-      role: 'teacher',
     });
-    expect(created.user).toMatchObject({ email: 'elena.test@example.edu', role: 'teacher' });
+    await expect(client.auth.verifyRegistration({ registration_id, code: '000000' })).rejects.toMatchObject({ status: 401 });
+    const created = await client.auth.verifyRegistration({ registration_id, code: '123456' });
+    expect(created.user).toMatchObject({ email: 'elena.test@usm.ro', role: 'teacher' });
     await expect(
-      client.auth.register({ full_name: 'Elena Test', email: 'elena.test@example.edu', password: 'parola-noua', role: 'student' }),
+      client.auth.register({ full_name: 'Elena Test', email: 'elena.test@usm.ro', password: 'parola-noua' }),
     ).rejects.toMatchObject({ status: 409, code: 'EMAIL_ALREADY_USED' });
-    await expect(client.auth.login({ email: 'elena.test@example.edu', password: 'parola-noua' })).resolves.toMatchObject({
+    await expect(client.auth.login({ email: 'elena.test@usm.ro', password: 'parola-noua' })).resolves.toMatchObject({
       user: { role: 'teacher' },
     });
     await signInAs('admin');
