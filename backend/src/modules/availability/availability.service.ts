@@ -7,6 +7,7 @@ import { dayBounds } from '../../common/time';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
 import { Resource } from '../../database/entities';
+import { hasQuota } from '../bookings/booking-rules';
 import type { QuotaCounters } from '../bookings/booking-rules';
 import { CatalogService } from '../catalog/catalog.service';
 import { QuotaService } from '../quota/quota.service';
@@ -57,7 +58,7 @@ export class AvailabilityService {
     let activeBookings = 0;
     if (caller) {
       [quota, activeBookings] = await Promise.all([
-        caller.role === 'student' ? this.quota.counters(caller.id, `${date.slice(0, 7)}-01`) : quota,
+        hasQuota(caller.role) ? this.quota.counters(caller.id, `${date.slice(0, 7)}-01`) : quota,
         this.quota.activeBookings(caller.id, now),
       ]);
     }

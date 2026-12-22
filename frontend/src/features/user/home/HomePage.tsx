@@ -15,9 +15,11 @@ import { useMyBookings, useQuota, useSports } from '../queries';
 function QuotaCard() {
   const { t, i18n } = useTranslation();
   const quota = useQuota();
+  const role = useSession((s) => s.user?.role);
   if (quota.isPending) return <Skeleton className="h-[88px] rounded-3xl" />;
   if (quota.isError) return null;
   const { remaining, limit } = quota.data;
+  if (remaining === null || limit === null) return null;
   return (
     <Card aria-label={t('user.home.quotaAria')} className="border border-line/60 p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -46,7 +48,7 @@ function QuotaCard() {
         {t('user.home.activeBookings', { active: quota.data.active_bookings, max: quota.data.max_active_bookings })}
       </p>
       {quota.data.over_quota_last_24h_only && (
-        <p className="mt-3 text-xs font-semibold text-muted">{t('user.home.lastMinuteOnly')}</p>
+        <p className="mt-3 text-xs font-semibold text-muted">{t(role === 'external' ? 'user.home.quotaUsedExternal' : 'user.home.lastMinuteOnly')}</p>
       )}
     </Card>
   );
@@ -65,12 +67,12 @@ export default function HomePage() {
   const next = (upcoming.data?.items ?? []).filter(isUpcoming).sort((a, b) => a.start.localeCompare(b.start))[0];
   const firstName = user?.full_name.split(' ')[0] ?? '';
 
-  const isStudent = user?.role === 'student';
+  const hasQuota = user?.role === 'student' || user?.role === 'external';
 
   return (
     <div className="flex flex-1 flex-col">
       {/* Antetul închis din Figma (1.1 Start): avatar, întrebarea, salutul; cota se suprapune peste marginea lui. */}
-      <header className={cn('bg-navy px-4 pt-7 text-white', isStudent ? 'pb-14' : 'pb-7')}>
+      <header className={cn('bg-navy px-4 pt-7 text-white', hasQuota ? 'pb-14' : 'pb-7')}>
         <div className="flex items-center gap-4">
           <Link
             to="/user/profile"
@@ -86,8 +88,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className={cn('flex flex-col gap-4 px-4 pb-4', isStudent ? '-mt-9' : 'pt-4')}>
-      {isStudent && <QuotaCard />}
+      <div className={cn('flex flex-col gap-4 px-4 pb-4', hasQuota ? '-mt-9' : 'pt-4')}>
+      {hasQuota && <QuotaCard />}
 
       <section aria-labelledby="choose-sport">
         <h2 id="choose-sport" className="sr-only">

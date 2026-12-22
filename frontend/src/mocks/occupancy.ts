@@ -26,6 +26,13 @@ export function bookingsOverlapping(resourceId: string, start: Date, end: Date |
   );
 }
 
+/** Limita de ore consecutive a rolului, în sloturi ale resursei (minimum un slot). */
+export function maxSlotsOf(user: User, r: MockResource): number {
+  const { max_consecutive_hours: member, max_consecutive_hours_teacher: teacher } = db.settings;
+  const hours = user.role === 'student' || user.role === 'external' ? member : teacher;
+  return Math.max(1, Math.floor((hours * 60) / r.slot_minutes));
+}
+
 /**
  * Grila unei resurse pentru o zi (GET /availability, GET /admin/dashboard).
  * `holder_name` apare doar pentru admin, iar `booking_id` pentru admin și pentru titular.
@@ -50,6 +57,15 @@ export function availabilityFor(r: MockResource, day: Date, viewer: User | null,
     }
     return { ...base, status: 'free', bookable: r.active && start > now };
   });
+  // Câte sloturi libere la rând poate rezerva utilizatorul din fiecare punct (limita de ore a rolului).
+  if (viewer) {
+    slots.forEach((s, i) => {
+      if (!s.bookable) return;
+      let n = 1;
+      while (n < maxSlotsOf(viewer, r) && slots[i + n]?.bookable && slots[i + n].start === slots[i + n - 1].end) n++;
+      s.max_slots = n;
+    });
+  }
   return { resource_id: r.id, resource_name: r.name, slots };
 }
 

@@ -8,9 +8,15 @@ export type AvailabilityRow = Omit<ResourceAvailability, 'slots'> & { slots: Poo
 
 const isFree = (s: Slot) => s.status === 'free' && s.bookable;
 
-/** Culoarele libere și rezervabile la ora `start`, în ordinea numerelor. */
-export function freeLanesAt(lanes: ResourceAvailability[], start: string): ResourceAvailability[] {
-  return lanes.filter((l) => l.slots.some((s) => s.start === start && isFree(s)));
+/** Câte sloturi la rând poți rezerva din `start` pe resursa dată (0 = ora nu e liberă pentru tine). */
+export function slotsFrom(resource: ResourceAvailability, start: string): number {
+  const slot = resource.slots.find((s) => s.start === start);
+  return slot && isFree(slot) ? (slot.max_slots ?? 1) : 0;
+}
+
+/** Culoarele libere și rezervabile pentru `slots` ore la rând începând cu `start`, în ordinea numerelor. */
+export function freeLanesAt(lanes: ResourceAvailability[], start: string, slots = 1): ResourceAvailability[] {
+  return lanes.filter((l) => slotsFrom(l, start) >= slots);
 }
 
 /**
@@ -25,9 +31,10 @@ export function poolSlots(lanes: ResourceAvailability[]): PoolSlot[] {
     const end = at[0].end;
     const free = at.filter(isFree).length;
     const counts = { free_lanes: free, total_lanes: total };
+    const longest = Math.max(...at.map((s) => (isFree(s) ? (s.max_slots ?? 1) : 0)));
     const mine = at.find((s) => s.status === 'mine');
     if (mine) return { ...mine, ...counts };
-    if (free > 0) return { start, end, status: 'free', bookable: true, ...counts };
+    if (free > 0) return { start, end, status: 'free', bookable: true, max_slots: longest, ...counts };
     if (at.some((s) => s.waitlist_available)) return { start, end, status: 'occupied', bookable: false, waitlist_available: true, ...counts };
     if (at.every((s) => s.status === 'blocked')) return { start, end, status: 'blocked', bookable: false, block_kind: at[0].block_kind, ...counts };
     if (at.every((s) => s.status === 'free')) return { start, end, status: 'free', bookable: false, ...counts };

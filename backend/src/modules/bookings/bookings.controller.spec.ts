@@ -351,10 +351,10 @@ describe('Bookings controllers', () => {
     it('200 Quota for students (spec example)', async () => {
       const quota = {
         month: '2026-11-01',
-        limit: 4,
+        limit: 7,
         used: 3,
         refunded: 1,
-        remaining: 2,
+        remaining: 5,
         over_quota_last_24h_only: false,
       };
       bookings.myQuota.mockResolvedValue(quota);
@@ -365,12 +365,14 @@ describe('Bookings controllers', () => {
         .expect(200, quota);
     });
 
-    it('403 for other roles', async () => {
+    it('200 for every role, 401 anonymously', async () => {
+      bookings.myQuota.mockResolvedValue({ limit: null });
       await t
         .http()
         .get('/api/v1/me/quota')
         .set('Authorization', await t.bearer('teacher'))
-        .expect(403);
+        .expect(200, { limit: null });
+      await t.http().get('/api/v1/me/quota').expect(401);
     });
   });
 });

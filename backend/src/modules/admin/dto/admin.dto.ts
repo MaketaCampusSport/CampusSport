@@ -15,7 +15,11 @@ import { PageQueryDto } from '../../../common/http/pagination';
 
 /** `Settings` schema (SRS 9.2); the example values are the defaults. */
 export class SettingsDto {
-  @ApiProperty({ example: 4, description: 'BR-01.' }) @IsInt() @Min(0) @Max(100) monthly_quota: number;
+  @ApiProperty({ example: 7, description: 'BR-01, studenți și externi.' })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  monthly_quota: number;
 
   @ApiPropertyOptional({
     example: {},
@@ -25,7 +29,26 @@ export class SettingsDto {
   @IsObject()
   monthly_quota_per_sport?: Record<string, number>;
 
-  @ApiProperty({ example: 2, description: 'BR-02.' }) @IsInt() @Min(1) @Max(50) max_active_bookings: number;
+  @ApiProperty({ example: 3, description: 'BR-02, studenți și externi.' })
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  max_active_bookings: number;
+  @ApiProperty({ example: 5, description: 'BR-02, profesori.' })
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  max_active_bookings_teacher: number;
+  @ApiProperty({ example: 3, description: 'Ore consecutive într-o rezervare, studenți și externi.' })
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  max_consecutive_hours: number;
+  @ApiProperty({ example: 6, description: 'Ore consecutive într-o rezervare, profesori.' })
+  @IsInt()
+  @Min(1)
+  @Max(24)
+  max_consecutive_hours_teacher: number;
   @ApiProperty({ example: 7, description: 'BR-03.' })
   @IsInt()
   @Min(1)

@@ -5,9 +5,15 @@ import { Setting } from '../../database/entities';
 
 /** Configurable rules (SRS 9.2, `Settings` schema). Keys match the `settings` table. */
 export interface Rules {
+  /** Bookings per month for students and externals; teachers have no quota. */
   monthly_quota: number;
   monthly_quota_per_sport: Record<string, number>;
+  /** Active future bookings at once: students and externals, then teachers. */
   max_active_bookings: number;
+  max_active_bookings_teacher: number;
+  /** Longest single booking, in hours: students and externals, then teachers. */
+  max_consecutive_hours: number;
+  max_consecutive_hours_teacher: number;
   booking_window_days_student: number;
   booking_window_days_teacher: number;
   booking_window_hours_external: number;
@@ -24,9 +30,12 @@ export interface Rules {
 
 /** Defaults from the schema's INSERT INTO settings (SRS 9.2); used when a row is missing. */
 export const DEFAULT_RULES: Rules = {
-  monthly_quota: 4,
+  monthly_quota: 7,
   monthly_quota_per_sport: {},
-  max_active_bookings: 2,
+  max_active_bookings: 3,
+  max_active_bookings_teacher: 5,
+  max_consecutive_hours: 3,
+  max_consecutive_hours_teacher: 6,
   booking_window_days_student: 7,
   booking_window_days_teacher: 14,
   booking_window_hours_external: 24,

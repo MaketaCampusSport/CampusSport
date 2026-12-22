@@ -16,7 +16,7 @@ export type Error = {
     };
 };
 
-export type ErrorCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'RATE_LIMITED' | 'INVALID_CREDENTIALS' | 'OTP_INVALID' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_SUSPENDED' | 'EXTERNAL_ACCESS_DENIED' | 'SLOT_TAKEN' | 'SLOT_BLOCKED' | 'QUOTA_EXHAUSTED' | 'ACTIVE_LIMIT_REACHED' | 'WINDOW_EXCEEDED' | 'OUTSIDE_OPENING_HOURS' | 'INVALID_SLOT' | 'RESOURCE_INACTIVE' | 'BOOKING_NOT_CANCELLABLE' | 'BOOKING_NOT_ACTIVE' | 'ALREADY_CHECKED_IN' | 'QR_INVALID' | 'CHECKIN_WINDOW_CLOSED' | 'ALREADY_ON_WAITLIST' | 'OFFER_TAKEN' | 'OFFER_EXPIRED' | 'BLOCK_CONFLICT' | 'CONFLICTS_NEED_CONFIRMATION' | 'SCHEDULE_FILE_INVALID' | 'IMAGE_INVALID' | 'USER_HAS_HISTORY';
+export type ErrorCode = 'BAD_REQUEST' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'RATE_LIMITED' | 'INVALID_CREDENTIALS' | 'OTP_INVALID' | 'EMAIL_ALREADY_USED' | 'ACCOUNT_SUSPENDED' | 'EXTERNAL_ACCESS_DENIED' | 'SLOT_TAKEN' | 'SLOT_BLOCKED' | 'QUOTA_EXHAUSTED' | 'ACTIVE_LIMIT_REACHED' | 'WINDOW_EXCEEDED' | 'DURATION_EXCEEDED' | 'OUTSIDE_OPENING_HOURS' | 'INVALID_SLOT' | 'RESOURCE_INACTIVE' | 'BOOKING_NOT_CANCELLABLE' | 'BOOKING_NOT_ACTIVE' | 'ALREADY_CHECKED_IN' | 'QR_INVALID' | 'CHECKIN_WINDOW_CLOSED' | 'ALREADY_ON_WAITLIST' | 'OFFER_TAKEN' | 'OFFER_EXPIRED' | 'BLOCK_CONFLICT' | 'CONFLICTS_NEED_CONFIRMATION' | 'SCHEDULE_FILE_INVALID' | 'IMAGE_INVALID' | 'USER_HAS_HISTORY';
 
 export type SlotConflictError = Error & {
     waitlist_offer: SlotReference;
@@ -241,6 +241,10 @@ export type Slot = {
      */
     bookable: boolean;
     /**
+     * Câte sloturi consecutive poate rezerva apelantul începând de aici; doar pentru sloturile cu `bookable` și utilizatori autentificați.
+     */
+    max_slots?: number;
+    /**
      * Slot ocupat, pe care apelantul se poate înscrie.
      */
     waitlist_available?: boolean;
@@ -294,6 +298,11 @@ export type BookingCreate = {
      * Trebuie să coincidă cu începutul unui slot al resursei.
      */
     start: string;
+    /**
+     * Câte sloturi consecutive ocupă rezervarea, începând cu `start`. Limita în ore depinde de rol (`max_consecutive_hours`, `max_consecutive_hours_teacher`); toate sloturile trebuie să fie libere și în același interval de program. Rezervarea consumă o singură intrare din cotă.
+     *
+     */
+    slots?: number;
     /**
      * Obligatoriu doar dacă este activă o cotă separată per sport (FR-25).
      */
@@ -366,18 +375,21 @@ export type Quota = {
      * Prima zi a lunii.
      */
     month: string;
-    limit: number;
+    /**
+     * `null` pentru rolurile fără cotă lunară (profesori, administratori).
+     */
+    limit: number | null;
     /**
      * Intrări folosite, inclusiv cele restituite ulterior.
      */
     used: number;
     refunded: number;
     /**
-     * `limit - (used - refunded)`, minimum 0.
+     * `limit - (used - refunded)`, minimum 0; `null` pentru rolurile fără cotă.
      */
-    remaining: number;
+    remaining: number | null;
     /**
-     * Cota este epuizată; se pot rezerva doar sloturile rămase libere în ultimele 24 h.
+     * Cota este epuizată; studenții mai pot rezerva doar sloturile rămase libere în ultimele 24 h, câte unul, iar externii nu mai pot rezerva până luna următoare.
      */
     over_quota_last_24h_only?: boolean;
     /**
@@ -385,9 +397,9 @@ export type Quota = {
      */
     active_bookings: number;
     /**
-     * Câte rezervări viitoare active poate avea simultan un student (BR-02, FR-29).
+     * Câte rezervări viitoare active poate avea simultan apelantul (BR-02, FR-29); `null` înseamnă fără limită.
      */
-    max_active_bookings: number;
+    max_active_bookings: number | null;
 };
 
 export type WaitlistJoin = {
@@ -583,7 +595,7 @@ export type AnnouncementCreate = {
  */
 export type Settings = {
     /**
-     * BR-01.
+     * BR-01, studenți și externi.
      */
     monthly_quota: number;
     /**
@@ -593,9 +605,21 @@ export type Settings = {
         [key: string]: number;
     };
     /**
-     * BR-02.
+     * BR-02, studenți și externi.
      */
     max_active_bookings: number;
+    /**
+     * BR-02, profesori.
+     */
+    max_active_bookings_teacher: number;
+    /**
+     * Ore consecutive într-o singură rezervare, studenți și externi.
+     */
+    max_consecutive_hours: number;
+    /**
+     * Ore consecutive într-o singură rezervare, profesori.
+     */
+    max_consecutive_hours_teacher: number;
     /**
      * BR-03.
      */
@@ -723,7 +747,7 @@ export type ResourceWritable = ResourceInput;
  */
 export type SettingsWritable = {
     /**
-     * BR-01.
+     * BR-01, studenți și externi.
      */
     monthly_quota: number;
     /**
@@ -733,9 +757,21 @@ export type SettingsWritable = {
         [key: string]: number;
     };
     /**
-     * BR-02.
+     * BR-02, studenți și externi.
      */
     max_active_bookings: number;
+    /**
+     * BR-02, profesori.
+     */
+    max_active_bookings_teacher: number;
+    /**
+     * Ore consecutive într-o singură rezervare, studenți și externi.
+     */
+    max_consecutive_hours: number;
+    /**
+     * Ore consecutive într-o singură rezervare, profesori.
+     */
+    max_consecutive_hours_teacher: number;
     /**
      * BR-03.
      */
@@ -1719,7 +1755,7 @@ export type CreateBookingErrors = {
      */
     409: SlotConflictError;
     /**
-     * O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
+     * O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
      *
      */
     422: Error;

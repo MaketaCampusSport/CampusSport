@@ -73,7 +73,11 @@ function setup(
     groupLanes?: boolean;
   } = {},
 ) {
-  const state = { row: options.row === undefined ? bookingRow() : options.row, insertError: null as unknown };
+  const state = {
+    row: options.row === undefined ? bookingRow() : options.row,
+    insertError: null as unknown,
+    taken: [{ kind: 'booking', start: START, end: END as Date | null }],
+  };
   const calls: { sql: string; params: unknown[] }[] = [];
   const handlers: [RegExp, (params: unknown[]) => unknown][] = [
     [/FROM resources WHERE parent_id/, () => (options.groupLanes ? [{ '?column?': 1 }] : [])],
@@ -87,7 +91,7 @@ function setup(
       },
     ],
     [/UPDATE monthly_quota SET refunded/, () => [1]],
-    [/SELECT kind FROM occupancy/, () => [{ kind: 'booking' }]],
+    [/SELECT kind, lower\(period\)/, () => state.taken],
     [/FROM occupancy o\s+JOIN resources r/, () => (state.row ? [state.row] : [])],
   ];
   const query = jest.fn(async (sql: string, params: unknown[] = []) => {
@@ -163,6 +167,71 @@ describe('BookingsService.create', () => {
     expect(sql(/INSERT INTO monthly_quota/)).toHaveLength(0);
   });
 
+  it('three hours in a row are one booking and one quota entry', async () => {
+    const { service, sql } = setup();
+    await service.create(TEST_USERS.student, { ...CREATE, slots: 3 }, { now: NOW });
+    expect(sql(/INSERT INTO occupancy/)).toHaveLength(1);
+    expect(sql(/INSERT INTO occupancy/)[0].params.slice(1, 3)).toEqual([
+      START,
+      new Date('2026-11-12T21:00:00+02:00'),
+    ]);
+    expect(sql(/INSERT INTO monthly_quota/)).toHaveLength(1);
+  });
+
+  it('externals consume the quota too, and get their own message when it is used up', async () => {
+    const now = new Date('2026-11-12T10:00:00+02:00');
+    const ok = setup();
+    await ok.service.create(TEST_USERS.external, CREATE, { now });
+    expect(ok.sql(/INSERT INTO monthly_quota/)).toHaveLength(1);
+    const full = setup({ quota: { used: 7, refunded: 0 } });
+    await expect(full.service.create(TEST_USERS.external, CREATE, { now })).rejects.toMatchObject({
+      code: 'QUOTA_EXHAUSTED',
+      body: expect.objectContaining({ message_ro: expect.stringContaining('luna viitoare') }),
+    });
+  });
+
+  it('DURATION_EXCEEDED names the limit; past closing time is OUTSIDE_OPENING_HOURS', async () => {
+    const { service, sql } = setup();
+    const from10 = { ...CREATE, start: '2026-11-12T10:00:00+02:00' };
+    await expect(
+      service.create(TEST_USERS.student, { ...from10, slots: 4 }, { now: NOW }),
+    ).rejects.toMatchObject({
+      code: 'DURATION_EXCEEDED',
+      body: expect.objectContaining({ message_ro: 'O rezervare poate avea cel mult 3 ore la rând.' }),
+    });
+    await expect(
+      service.create(TEST_USERS.teacher, { ...CREATE, slots: 6 }, { now: NOW }),
+    ).rejects.toMatchObject({ code: 'OUTSIDE_OPENING_HOURS' });
+    expect(sql(/INSERT/)).toHaveLength(0);
+  });
+
+  it('a longer booking that loses the race offers the waitlist for the first taken slot', async () => {
+    const { service, state } = setup();
+    state.insertError = new QueryFailedError(
+      'INSERT',
+      [],
+      Object.assign(new Error('no_overlap'), { code: '23P01' }),
+    );
+    state.taken = [
+      {
+        kind: 'booking',
+        start: new Date('2026-11-12T19:00:00+02:00'),
+        end: new Date('2026-11-12T21:00:00+02:00'),
+      },
+    ];
+    await expect(
+      service.create(TEST_USERS.student, { ...CREATE, slots: 3 }, { now: NOW }),
+    ).rejects.toMatchObject({
+      body: expect.objectContaining({
+        waitlist_offer: {
+          resource_id: COURT.id,
+          start: '2026-11-12T19:00:00+02:00',
+          end: '2026-11-12T20:00:00+02:00',
+        },
+      }),
+    });
+  });
+
   it('rejects slots off the grid and outside opening hours before touching the database', async () => {
     const { service, sql } = setup();
     await expect(
@@ -194,7 +263,7 @@ describe('BookingsService.create', () => {
   });
 
   it('QUOTA_EXHAUSTED names the month', async () => {
-    const { service } = setup({ quota: { used: 4, refunded: 0 } });
+    const { service } = setup({ quota: { used: 7, refunded: 0 } });
     await expect(service.create(TEST_USERS.student, CREATE, { now: NOW })).rejects.toMatchObject({
       code: 'QUOTA_EXHAUSTED',
       body: expect.objectContaining({
@@ -205,7 +274,7 @@ describe('BookingsService.create', () => {
   });
 
   it('ACTIVE_LIMIT_REACHED', async () => {
-    const { service } = setup({ active: 2 });
+    const { service } = setup({ active: 3 });
     await expect(service.create(TEST_USERS.student, CREATE, { now: NOW })).rejects.toMatchObject({
       code: 'ACTIVE_LIMIT_REACHED',
     });
@@ -411,13 +480,25 @@ describe('BookingsService.myQuota', () => {
     const { service } = setup({ quota: { used: 3, refunded: 1 }, active: 1 });
     expect(await service.myQuota(TEST_USERS.student, NOW)).toEqual({
       month: '2026-11-01',
-      limit: 4,
+      limit: 7,
       used: 3,
       refunded: 1,
-      remaining: 2,
+      remaining: 5,
       over_quota_last_24h_only: false,
       active_bookings: 1,
-      max_active_bookings: 2,
+      max_active_bookings: 3,
     });
+  });
+
+  it('teachers have no quota, only the active limit; admins have neither', async () => {
+    const { service } = setup({ active: 2 });
+    expect(await service.myQuota(TEST_USERS.teacher, NOW)).toMatchObject({
+      limit: null,
+      remaining: null,
+      over_quota_last_24h_only: false,
+      active_bookings: 2,
+      max_active_bookings: 5,
+    });
+    expect(await service.myQuota(TEST_USERS.admin, NOW)).toMatchObject({ max_active_bookings: null });
   });
 });

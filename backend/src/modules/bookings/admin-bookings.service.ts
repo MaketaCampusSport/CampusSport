@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { OccupancyEventsService } from '../events/occupancy-events.service';
 import { QuotaService } from '../quota/quota.service';
 import { BOOKING_SELECT, BookingRow, toBookingResponse } from './booking.presenter';
+import { hasQuota } from './booking-rules';
 import { BookingsService } from './bookings.service';
 import { AdminBookingsQueryDto } from './dto/admin-booking.dto';
 import { BookingResponse, CancellationResultResponse } from './dto/booking.dto';
@@ -79,7 +80,7 @@ export class AdminBookingsService {
         [id, reason],
       );
       const wasRefunded =
-        current.holder_role === 'student' && current.user_id
+        hasQuota(current.holder_role) && current.user_id
           ? await this.quota.refund(current.user_id, monthOf(current.start, this.zone), em)
           : false;
       await this.audit.record(

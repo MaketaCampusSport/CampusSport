@@ -123,8 +123,30 @@ describe('buildGrid', () => {
 
   it('bookable follows the caller rules (quota, active limit)', () => {
     expect(grid({ caller: TEST_USERS.student }).at('17').bookable).toBe(true);
-    expect(grid({ caller: TEST_USERS.student, activeBookings: 2 }).at('17').bookable).toBe(false);
+    expect(grid({ caller: TEST_USERS.student, activeBookings: 3 }).at('17').bookable).toBe(false);
     expect(grid({ caller: TEST_USERS.suspended }).at('17').bookable).toBe(false);
+  });
+
+  it('max_slots: consecutive free slots within the role limit, stopping at the first occupied one', () => {
+    const student = grid({ caller: TEST_USERS.student });
+    expect(student.at('10').max_slots).toBe(3);
+    expect(student.at('16').max_slots).toBe(2); // 18:00 is taken
+    expect(student.at('17').max_slots).toBe(1);
+    expect(student.at('18').max_slots).toBeUndefined();
+    const teacher = grid({ caller: TEST_USERS.teacher });
+    expect(teacher.at('10').max_slots).toBe(6);
+    expect(teacher.at('14').max_slots).toBe(4);
+    expect(grid().at('10').max_slots).toBeUndefined();
+  });
+
+  it('max_slots: stops at closing time; one slot when the quota is used up', () => {
+    expect(grid({ caller: TEST_USERS.teacher, occupancies: [] }).at('21').max_slots).toBe(1);
+    expect(grid({ caller: TEST_USERS.student, quota: { used: 7, refunded: 0 } }).at('10').max_slots).toBe(1);
+  });
+
+  it('max_slots: externals may extend past the 24 h horizon when the start is inside it', () => {
+    const now = new Date('2026-11-11T12:00:00+02:00');
+    expect(grid({ caller: TEST_USERS.external, now }).at('12').max_slots).toBe(3);
   });
 
   it('FR-24: members may replace an external only when the rule is on', () => {

@@ -137,8 +137,9 @@ Baza de date pornește doar cu datele necesare funcționării. Nu există utiliz
   Program: luni–vineri 07:00–22:00, sâmbătă 09:00–18:00. Utilizatorii externi au acces doar la locurile rămase libere. Toate aceste valori se pot schimba din panoul de administrare.
 - **Dotări:** catalogul fix al dotărilor (panou baschet, fileu volei, fileu tenis, porți fotbal, mingi, rachete, vestiar, duș, tribună, culoar, aparate fitness, nocturnă).
 - **Regulile implicite** (modificabile din *Reguli*):
-  - 4 rezervări pe lună pentru studenți;
-  - maximum 2 rezervări viitoare active pentru studenți;
+  - 7 rezervări pe lună pentru studenți și externi; profesorii nu au cotă lunară;
+  - maximum 3 rezervări viitoare active pentru studenți și externi, 5 pentru profesori;
+  - cel mult 3 ore la rând într-o rezervare pentru studenți și externi, 6 pentru profesori;
   - rezervare cu cel mult 7 zile înainte (studenți), 14 zile (profesori) sau 24 de ore (externi);
   - anulare gratuită cu cel puțin 2 ore înainte;
   - check-in între 10 minute înainte și 15 minute după începerea intervalului;
@@ -187,7 +188,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
    ![Alegerea orei la bazin](manual/03-student-cauta.jpg)
 
-2. **Confirmă.** Verifică data și ora și alege culoarul liber (la bazin). Dacă vii cu colegi, setează numărul de participanți. Ecranul arată câte intrări din cota lunară rămân și regulile de anulare și check-in. Apasă *Confirmă rezervarea*.
+2. **Confirmă.** Verifică data și ora. Dacă vrei să joci mai mult, alege *Durata*: apar doar duratele posibile, adică orele libere la rând. O rezervare de mai multe ore folosește o singură intrare din cotă, are un singur cod QR și se anulează toată odată. La bazin, alege și culoarul liber. Dacă vii cu colegi, setează numărul de participanți. Ecranul arată câte intrări din cota lunară rămân și regulile de anulare și check-in. Apasă *Confirmă rezervarea*.
 
    ![Confirmarea rezervării](manual/04-student-confirma.jpg)
 
@@ -206,10 +207,11 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 - Înscrierile tale sunt în *Profil → Lista de așteptare*.
 
 **Reguli pentru studenți:**
-- maximum 4 rezervări pe lună;
-- maximum 2 rezervări viitoare active în același timp;
+- maximum 7 rezervări pe lună;
+- maximum 3 rezervări viitoare active în același timp;
+- cel mult 3 ore la rând într-o rezervare, care contează ca o singură intrare din cotă;
 - rezervare cu cel mult 7 zile înainte;
-- cu cota lunară epuizată, poți lua în continuare locurile rămase libere în ultimele 24 de ore;
+- cu cota lunară epuizată, poți lua în continuare locurile rămase libere în ultimele 24 de ore, câte unul;
 - dacă nu faci check-in în cele 15 minute de la început, rezervarea devine neprezentare, iar intrarea se consumă;
 - după 3 neprezentări într-o lună, contul se suspendă 14 zile.
 
@@ -229,12 +231,15 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
 Profesorul folosește aceleași ecrane ca studentul. Diferențe:
 - poate rezerva cu până la **14 zile** înainte;
-- nu are cotă lunară și nici limita de 2 rezervări active.
+- nu are cotă lunară;
+- poate avea cel mult 5 rezervări viitoare active;
+- poate rezerva cel mult 6 ore la rând.
 
 ### 3.4. Utilizator extern
 
 Contul se creează din fila *Cont nou*, cu orice email din afara universității și cu număr de telefon obligatoriu; îl poate crea și administratorul. Utilizatorul extern folosește aceleași ecrane ca studentul. Diferențe:
 - poate rezerva cu cel mult **24 de ore** înainte;
+- cu cota lunară epuizată, poate rezerva din nou abia luna următoare;
 - are acces doar la resursele deschise externilor, după setarea fiecărei resurse: *niciodată*, *într-un interval orar* sau *locurile rămase libere*.
 
 ### 3.5. Administrator
@@ -275,7 +280,7 @@ Panoul de administrare se deschide pe calculator. Meniul din stânga conține to
 ![Utilizatorii](manual/14-admin-utilizatori.jpg)
 
 **Reguli.** Aici modifici regulile:
-- cota lunară și numărul de rezervări active;
+- cota lunară, numărul de rezervări active și numărul de ore la rând, pe roluri;
 - ferestrele de rezervare pe rol;
 - termenul de anulare gratuită;
 - fereastra de check-in;

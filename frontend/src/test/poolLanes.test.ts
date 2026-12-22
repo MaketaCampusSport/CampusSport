@@ -29,6 +29,13 @@ describe('culoarele bazinului (varianta C)', () => {
     expect(s).toMatchObject({ status: 'free', bookable: true, free_lanes: 2, total_lanes: 4 });
   });
 
+  it('durata: bazinul oferă cât cel mai lung culoar; pentru mai multe ore rămân doar culoarele potrivite', () => {
+    const lanes = [lane(1, { max_slots: 1 }), lane(2, { max_slots: 3 }), lane(3, { status: 'occupied', bookable: false })];
+    expect(poolSlots(lanes)[0]).toMatchObject({ max_slots: 3, free_lanes: 2 });
+    expect(freeLanesAt(lanes, AT, 1).map((l) => l.lane_number)).toEqual([1, 2]);
+    expect(freeLanesAt(lanes, AT, 2).map((l) => l.lane_number)).toEqual([2]);
+  });
+
   it('poolSlots: plin → ocupat cu listă de așteptare; „rezervarea mea” are prioritate', () => {
     const full = [1, 2, 3, 4].map((n) => lane(n, { status: 'occupied', bookable: false, waitlist_available: true }));
     expect(poolSlots(full)[0]).toMatchObject({ status: 'occupied', waitlist_available: true, free_lanes: 0 });

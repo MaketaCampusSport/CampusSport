@@ -19,6 +19,13 @@ function parts(iso: string | Date, opts: Intl.DateTimeFormatOptions, lang: Lang)
 /** `HH:mm` în fusul bazei. */
 export const fmtTime = (iso: string) => parts(iso, { hour: '2-digit', minute: '2-digit', hour12: false }, 'ro');
 export const fmtTimeRange = (start: string, end: string) => `${fmtTime(start)} – ${fmtTime(end)}`;
+/** Durata în minute, scurt: „1 h”, „1 h 30”, „45 min”. */
+export function fmtDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m}` : `${h} h`;
+}
 /** „joi, 24 oct.” */
 export const fmtDayLong = (iso: string, lang: Lang) => parts(iso, { weekday: 'long', day: 'numeric', month: 'short' }, lang);
 export const fmtWeekdayShort = (iso: string, lang: Lang) =>

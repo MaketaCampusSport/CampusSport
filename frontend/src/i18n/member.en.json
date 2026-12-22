@@ -18,7 +18,8 @@
       "remainingOfTotal": "of {{total}} entries left",
       "remainingProgressAria": "{{remaining}} of {{total}} entries left",
       "chooseSport": "Choose a sport",
-      "lastMinuteOnly": "Quota used up: you can only book slots still free in the last 24 h.",
+      "lastMinuteOnly": "Quota used up: you can only book slots still free in the last 24 h, one at a time.",
+      "quotaUsedExternal": "Quota used up: you can book again next month.",
       "noUpcomingTitle": "No upcoming bookings",
       "noUpcomingBody": "Pick a sport above and book a court.",
       "activeBookings": "Active bookings: {{active}} of {{max}}"
@@ -50,6 +51,7 @@
         "unavailable": "Unavailable"
       },
       "selectHint": "Select a free time slot to continue",
+      "durationHint": "You choose how long in the next step.",
       "continue": "Continue",
       "sportAria": "Choose the sport",
       "closed": "Closed on this day.",
@@ -57,7 +59,8 @@
       "blocked": {
         "title": "You cannot book right now",
         "activeLimit": "You already have {{count}} active bookings, the limit allowed. Cancel one to book another.",
-        "quota": "You have used your monthly quota: you can only book slots still free in the last 24 h, or join the waitlist.",
+        "quota": "You have used your monthly quota: you can only book slots still free in the last 24 h, one at a time, or join the waitlist.",
+        "quotaExternal": "You have used your monthly quota. You can book again next month.",
         "window": "The free times are outside your booking window."
       }
     },
@@ -69,6 +72,9 @@
       "detailsAria": "Booking details",
       "dateLabel": "Date",
       "timeLabel": "Time",
+      "durationLabel": "Duration",
+      "durationAria": "Choose the duration",
+      "durationHint": "However many hours you choose, it uses a single entry.",
       "participantsLabel": "Participants",
       "participantsHint": "Optional up to {{max}}",
       "decreaseParticipantsAria": "Decrease participants",

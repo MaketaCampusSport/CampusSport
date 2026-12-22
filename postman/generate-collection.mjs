@@ -34,9 +34,12 @@ function tokenFor(op) {
 }
 
 const SETTINGS = {
-  monthly_quota: 4,
+  monthly_quota: 7,
   monthly_quota_per_sport: {},
-  max_active_bookings: 2,
+  max_active_bookings: 3,
+  max_active_bookings_teacher: 5,
+  max_consecutive_hours: 3,
+  max_consecutive_hours_teacher: 6,
   booking_window_days_student: 7,
   booking_window_days_teacher: 14,
   booking_window_hours_external: 24,

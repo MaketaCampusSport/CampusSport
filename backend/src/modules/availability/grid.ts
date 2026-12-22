@@ -26,6 +26,8 @@ export interface SlotView {
   end: string;
   status: SlotState;
   bookable: boolean;
+  /** Consecutive slots the caller may book at once from here; only on bookable slots, for signed-in callers. */
+  max_slots?: number;
   waitlist_available?: boolean;
   replaceable?: boolean;
   block_kind?: BlockKind;
@@ -70,7 +72,8 @@ export function buildGrid(input: GridInput): ResourceAvailabilityView[] {
 
   return input.resources.map((resource) => {
     const occupancies = input.occupancies.filter((o) => o.resourceId === resource.id);
-    const slots = slotsForDay(resource.openingHours, resource.slotMinutes, input.date, zone)
+    const day = slotsForDay(resource.openingHours, resource.slotMinutes, input.date, zone);
+    const slots = day
       .filter((slot) => !horizon || slot.start <= horizon)
       .map((slot) => {
         const occ = occupancies.find((o) => overlaps(o, slot));
@@ -82,6 +85,7 @@ export function buildGrid(input: GridInput): ResourceAvailabilityView[] {
         };
         if (!occ) {
           view.bookable = caller ? isBookable(input, resource, slot) : slot.start > now;
+          if (caller && view.bookable) view.max_slots = maxSlots(input, resource, day, slot, occupancies);
           return view;
         }
         if (occ.kind !== 'booking') {
@@ -115,12 +119,32 @@ function stateOf(occ: GridOccupancy | undefined, caller: AuthUser | undefined): 
   return caller && occ.userId === caller.id ? 'mine' : 'occupied';
 }
 
-function isBookable(input: GridInput, resource: Resource, slot: Interval): boolean {
+/** Extends the booking slot by slot while the next one touches it, is free and the rules still allow it. */
+function maxSlots(
+  input: GridInput,
+  resource: Resource,
+  day: Interval[],
+  first: Interval,
+  occupancies: GridOccupancy[],
+): number {
+  let count = 1;
+  let end = first.end;
+  for (const next of day.slice(day.indexOf(first) + 1)) {
+    if (next.start.getTime() !== end.getTime() || occupancies.some((o) => overlaps(o, next))) break;
+    if (!isBookable(input, resource, { start: first.start, end: next.end }, count + 1)) break;
+    count++;
+    end = next.end;
+  }
+  return count;
+}
+
+function isBookable(input: GridInput, resource: Resource, slot: Interval, slotCount = 1): boolean {
   return (
     checkBookingRules({
       user: input.caller!,
       resource,
       slot,
+      slotCount,
       now: input.now,
       rules: input.rules,
       zone: input.zone,

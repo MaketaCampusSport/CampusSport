@@ -1913,7 +1913,7 @@
                 "quota"
               ]
             },
-            "description": "Intrări folosite și rămase în luna curentă\n\n**Operation:** `getMyQuota` · **Min role:** `student` · **SRS:** FR-25, FR-26, FR-27, FR-28, FR-29\n\n",
+            "description": "Intrări folosite și rămase în luna curentă\n\n**Operation:** `getMyQuota` · **Min role:** `utilizator` · **SRS:** FR-25, FR-26, FR-27, FR-28, FR-29\n\n",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2884,7 +2884,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"monthly_quota\": 4,\n  \"monthly_quota_per_sport\": {},\n  \"max_active_bookings\": 2,\n  \"booking_window_days_student\": 7,\n  \"booking_window_days_teacher\": 14,\n  \"booking_window_hours_external\": 24,\n  \"cancel_free_hours\": 2,\n  \"checkin_minutes_before\": 10,\n  \"checkin_minutes_after\": 15,\n  \"no_show_threshold\": 3,\n  \"no_show_suspension_days\": 14,\n  \"waitlist_offer_minutes\": 10,\n  \"waitlist_simultaneous_under_hours\": 2,\n  \"default_slot_minutes\": 60,\n  \"member_replaces_external\": false\n}",
+              "raw": "{\n  \"monthly_quota\": 7,\n  \"monthly_quota_per_sport\": {},\n  \"max_active_bookings\": 3,\n  \"max_active_bookings_teacher\": 5,\n  \"max_consecutive_hours\": 3,\n  \"max_consecutive_hours_teacher\": 6,\n  \"booking_window_days_student\": 7,\n  \"booking_window_days_teacher\": 14,\n  \"booking_window_hours_external\": 24,\n  \"cancel_free_hours\": 2,\n  \"checkin_minutes_before\": 10,\n  \"checkin_minutes_after\": 15,\n  \"no_show_threshold\": 3,\n  \"no_show_suspension_days\": 14,\n  \"waitlist_offer_minutes\": 10,\n  \"waitlist_simultaneous_under_hours\": 2,\n  \"default_slot_minutes\": 60,\n  \"member_replaces_external\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -23,7 +23,7 @@ info:
     | 404 | `NOT_FOUND` |
     | 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |
     | 410 | `OFFER_EXPIRED` |
-    | 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |
+    | 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |
     | 429 | `RATE_LIMITED` |
 
     ## Autentificare
@@ -1178,15 +1178,15 @@ paths:
                   end: '2026-11-12T19:00:00+02:00'
         '422':
           description: |
-            O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
+            O regulă de rezervare este încălcată: `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT` sau `RESOURCE_INACTIVE`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 code: QUOTA_EXHAUSTED
-                message_ro: Ți-ai folosit cele 4 intrări din noiembrie.
-                message_en: You have used all 4 entries for November.
+                message_ro: Ți-ai folosit cele 7 intrări din noiembrie.
+                message_en: You have used all 7 entries for November.
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /bookings/{id}:
@@ -1585,7 +1585,7 @@ paths:
       tags: [Cote]
       operationId: getMyQuota
       summary: Intrări folosite și rămase în luna curentă
-      x-min-role: student
+      x-min-role: utilizator
       x-srs: [FR-25, FR-26, FR-27, FR-28, FR-29]
       responses:
         '200':
@@ -2388,10 +2388,10 @@ components:
           $ref: '#/components/schemas/ErrorCode'
         message_ro:
           type: string
-          example: Ți-ai folosit cele 4 intrări din noiembrie.
+          example: Ți-ai folosit cele 7 intrări din noiembrie.
         message_en:
           type: string
-          example: You have used all 4 entries for November.
+          example: You have used all 7 entries for November.
         details:
           type: object
           description: Informații suplimentare, de exemplu câmpurile nevalide.
@@ -2415,6 +2415,7 @@ components:
         - QUOTA_EXHAUSTED
         - ACTIVE_LIMIT_REACHED
         - WINDOW_EXCEEDED
+        - DURATION_EXCEEDED
         - OUTSIDE_OPENING_HOURS
         - INVALID_SLOT
         - RESOURCE_INACTIVE
@@ -2879,6 +2880,11 @@ components:
         bookable:
           type: boolean
           description: Dacă apelantul îl poate rezerva acum; pentru public arată doar că slotul este liber.
+        max_slots:
+          type: integer
+          minimum: 1
+          description: Câte sloturi consecutive poate rezerva apelantul începând de aici; doar pentru sloturile cu `bookable` și utilizatori autentificați.
+          example: 3
         waitlist_available:
           type: boolean
           description: Slot ocupat, pe care apelantul se poate înscrie.
@@ -2968,6 +2974,14 @@ components:
           format: date-time
           description: Trebuie să coincidă cu începutul unui slot al resursei.
           example: '2026-11-12T18:00:00+02:00'
+        slots:
+          type: integer
+          minimum: 1
+          maximum: 48
+          default: 1
+          description: |
+            Câte sloturi consecutive ocupă rezervarea, începând cu `start`. Limita în ore depinde de rol (`max_consecutive_hours`, `max_consecutive_hours_teacher`); toate sloturile trebuie să fie libere și în același interval de program. Rezervarea consumă o singură intrare din cotă.
+          example: 2
         sport_id:
           type: string
           format: uuid
@@ -3101,7 +3115,9 @@ components:
           example: '2026-11-01'
         limit:
           type: integer
-          example: 4
+          nullable: true
+          description: '`null` pentru rolurile fără cotă lunară (profesori, administratori).'
+          example: 7
         used:
           type: integer
           description: Intrări folosite, inclusiv cele restituite ulterior.
@@ -3111,11 +3127,12 @@ components:
           example: 1
         remaining:
           type: integer
-          description: '`limit - (used - refunded)`, minimum 0.'
-          example: 2
+          nullable: true
+          description: '`limit - (used - refunded)`, minimum 0; `null` pentru rolurile fără cotă.'
+          example: 5
         over_quota_last_24h_only:
           type: boolean
-          description: Cota este epuizată; se pot rezerva doar sloturile rămase libere în ultimele 24 h.
+          description: Cota este epuizată; studenții mai pot rezerva doar sloturile rămase libere în ultimele 24 h, câte unul, iar externii nu mai pot rezerva până luna următoare.
           example: false
         active_bookings:
           type: integer
@@ -3123,8 +3140,9 @@ components:
           example: 1
         max_active_bookings:
           type: integer
-          description: Câte rezervări viitoare active poate avea simultan un student (BR-02, FR-29).
-          example: 2
+          nullable: true
+          description: Câte rezervări viitoare active poate avea simultan apelantul (BR-02, FR-29); `null` înseamnă fără limită.
+          example: 3
     WaitlistJoin:
       type: object
       required: [day]
@@ -3489,6 +3507,9 @@ components:
       required:
         - monthly_quota
         - max_active_bookings
+        - max_active_bookings_teacher
+        - max_consecutive_hours
+        - max_consecutive_hours_teacher
         - booking_window_days_student
         - booking_window_days_teacher
         - booking_window_hours_external
@@ -3504,8 +3525,8 @@ components:
       properties:
         monthly_quota:
           type: integer
-          description: BR-01.
-          example: 4
+          description: BR-01, studenți și externi.
+          example: 7
         monthly_quota_per_sport:
           type: object
           description: Cotă separată per sport (FR-25), cu `sport_id` drept cheie. Goală înseamnă cotă globală.
@@ -3513,8 +3534,20 @@ components:
             type: integer
         max_active_bookings:
           type: integer
-          description: BR-02.
-          example: 2
+          description: BR-02, studenți și externi.
+          example: 3
+        max_active_bookings_teacher:
+          type: integer
+          description: BR-02, profesori.
+          example: 5
+        max_consecutive_hours:
+          type: integer
+          description: Ore consecutive într-o singură rezervare, studenți și externi.
+          example: 3
+        max_consecutive_hours_teacher:
+          type: integer
+          description: Ore consecutive într-o singură rezervare, profesori.
+          example: 6
         booking_window_days_student:
           type: integer
           description: BR-03.

@@ -80,7 +80,7 @@ describe('fluxul de rezervare pe serverul simulat', () => {
 
     const booking = await client.bookings.create({ resource_id, start });
     expect(booking.qr_token).toContain(booking.id);
-    expect((await client.me.quota()).remaining).toBe(before.remaining - 1);
+    expect((await client.me.quota()).remaining).toBe(before.remaining! - 1);
     expect((await client.me.bookings({ scope: 'upcoming' })).items.map((b) => b.id)).toContain(booking.id);
 
     await expect(client.bookings.create({ resource_id, start })).rejects.toMatchObject({

@@ -445,14 +445,18 @@
     "updatedAt": "Last changed: {{at}}.",
     "groups": {
       "quota": "Quotas",
+      "duration": "Booking length",
       "window": "Booking window",
       "cancel": "Cancellation and check-in",
       "noshow": "No-shows and waitlist",
       "slots": "Slots and priority"
     },
     "fields": {
-      "monthly_quota": "Monthly booking quota",
-      "max_active_bookings": "Active future bookings",
+      "monthly_quota": "Monthly quota, students and external users",
+      "max_active_bookings": "Active bookings, students and external users",
+      "max_active_bookings_teacher": "Active bookings, teachers",
+      "max_consecutive_hours": "Hours in a row, students and external users",
+      "max_consecutive_hours_teacher": "Hours in a row, teachers",
       "booking_window_days_student": "Window for students",
       "booking_window_days_teacher": "Window for teachers",
       "booking_window_hours_external": "Window for external users",
@@ -470,6 +474,9 @@
     "units": {
       "monthly_quota": "bookings / month",
       "max_active_bookings": "bookings",
+      "max_active_bookings_teacher": "bookings",
+      "max_consecutive_hours": "hours per booking",
+      "max_consecutive_hours_teacher": "hours per booking",
       "booking_window_days_student": "days ahead",
       "booking_window_days_teacher": "days ahead",
       "booking_window_hours_external": "hours ahead",

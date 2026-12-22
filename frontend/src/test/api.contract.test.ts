@@ -43,7 +43,7 @@ describe('Contract API (assets/livrabil05/openapi.yaml)', () => {
 
   it('setările circulă în snake_case (round-trip)', async () => {
     const s = await client.admin.settings();
-    expect(s.monthly_quota).toBe(4);
+    expect(s.monthly_quota).toBe(7);
     const { updated_at: _a, updated_by: _b, ...writable } = s;
     const saved = await client.admin.updateSettings({ ...writable, monthly_quota: 5 });
     expect(saved.monthly_quota).toBe(5);

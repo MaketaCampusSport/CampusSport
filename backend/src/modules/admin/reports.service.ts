@@ -44,7 +44,7 @@ export class ReportsService {
       ) as Promise<{ no_shows: string; members: string; externals: string }[]>,
       this.settings.rules(),
     ]);
-    // Students whose consumed entries (used - refunded) reached the monthly quota currently configured (BR-01).
+    // Users whose consumed entries (used - refunded) reached the monthly quota currently configured (BR-01).
     const [limit]: { n: string }[] = await this.dataSource.query(
       `SELECT count(*) AS n FROM monthly_quota WHERE month = $1 AND used - refunded >= $2`,
       [`${month}-01`, rules.monthly_quota],

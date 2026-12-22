@@ -18,7 +18,8 @@
       "remainingOfTotal": "din {{total}} intrări rămase",
       "remainingProgressAria": "{{remaining}} din {{total}} intrări rămase",
       "chooseSport": "Alege sportul",
-      "lastMinuteOnly": "Cota e epuizată: poți rezerva doar sloturi rămase libere în ultimele 24 h.",
+      "lastMinuteOnly": "Cota e epuizată: poți rezerva doar sloturi rămase libere în ultimele 24 h, câte unul.",
+      "quotaUsedExternal": "Cota e epuizată: poți rezerva din nou luna viitoare.",
       "noUpcomingTitle": "Nicio rezervare viitoare",
       "noUpcomingBody": "Alege un sport de mai sus și rezervă un teren.",
       "activeBookings": "Rezervări active: {{active}} din {{max}}"
@@ -52,6 +53,7 @@
         "unavailable": "Indisponibil"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",
+      "durationHint": "Alegi durata la pasul următor.",
       "continue": "Continuă",
       "sportAria": "Alege sportul",
       "closed": "Închis în această zi.",
@@ -59,7 +61,8 @@
       "blocked": {
         "title": "Nu poți rezerva acum",
         "activeLimit": "Ai deja {{count}} rezervări active, cât permite limita. Anulează una ca să poți rezerva alta.",
-        "quota": "Ți-ai folosit cota lunară: poți rezerva doar locuri rămase libere în ultimele 24 h sau poți intra pe lista de așteptare.",
+        "quota": "Ți-ai folosit cota lunară: poți rezerva doar locuri rămase libere în ultimele 24 h, câte unul, sau poți intra pe lista de așteptare.",
+        "quotaExternal": "Ți-ai folosit cota lunară. Poți rezerva din nou luna viitoare.",
         "window": "Orele libere sunt în afara ferestrei tale de rezervare."
       }
     },
@@ -71,6 +74,9 @@
       "detailsAria": "Detalii rezervare",
       "dateLabel": "Data",
       "timeLabel": "Ora",
+      "durationLabel": "Durata",
+      "durationAria": "Alege durata",
+      "durationHint": "Oricâte ore alegi, folosești o singură intrare.",
       "participantsLabel": "Participanți",
       "participantsHint": "Opțional până la {{max}}",
       "decreaseParticipantsAria": "Scade numărul de participanți",

@@ -21,6 +21,7 @@ export const ERROR_CODES = [
   'QUOTA_EXHAUSTED',
   'ACTIVE_LIMIT_REACHED',
   'WINDOW_EXCEEDED',
+  'DURATION_EXCEEDED',
   'OUTSIDE_OPENING_HOURS',
   'INVALID_SLOT',
   'RESOURCE_INACTIVE',
@@ -132,6 +133,11 @@ export const ERRORS: Record<ErrorCode, ErrorDefinition> = {
     status: 422,
     ro: 'Nu poți rezerva atât de departe în viitor.',
     en: 'You cannot book that far in advance.',
+  },
+  DURATION_EXCEEDED: {
+    status: 422,
+    ro: 'Rezervarea are prea multe ore la rând.',
+    en: 'The booking has too many hours in a row.',
   },
   EXTERNAL_ACCESS_DENIED: {
     status: 422,

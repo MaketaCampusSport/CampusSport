@@ -41,8 +41,11 @@ describe('AdminController', () => {
         .set('Authorization', await t.bearer('admin'))
         .expect(200);
       expect(res.body).toMatchObject({
-        monthly_quota: 4,
-        max_active_bookings: 2,
+        monthly_quota: 7,
+        max_active_bookings: 3,
+        max_active_bookings_teacher: 5,
+        max_consecutive_hours: 3,
+        max_consecutive_hours_teacher: 6,
         booking_window_days_student: 7,
         member_replaces_external: false,
       });
