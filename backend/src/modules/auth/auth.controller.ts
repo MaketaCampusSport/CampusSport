@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -15,15 +16,22 @@ import { Public } from '../../common/auth/decorators';
 import { TokenService } from '../../common/auth/token.service';
 import { AppException } from '../../common/errors/app.exception';
 import type { User } from '../../database/entities';
-import { PasswordLoginDto, PasswordRegistrationDto, SessionResponse } from './dto/auth.dto';
+import {
+  PasswordLoginDto,
+  PasswordRegistrationDto,
+  RegistrationStartedResponse,
+  RegistrationVerifyDto,
+  SessionResponse,
+} from './dto/auth.dto';
 import { PasswordAuthService } from './password-auth.service';
+import { RegistrationService } from './registration.service';
 // DISABLED with SSO / 2FA / external OTP (used by the commented-out handlers below):
-// Get, Query, ApiAcceptedResponse, ApiFoundResponse, AuthFlowsService, ExternalLoginDto, ExternalRegistrationDto,
+// Get, Query, ApiFoundResponse, AuthFlowsService, ExternalLoginDto, ExternalRegistrationDto,
 // ExternalVerifyDto, OtpSentResponse, SsoCallbackQueryDto, SsoLoginQueryDto, TwoFactorVerifyDto.
 import { REFRESH_COOKIE, SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
 
-/** Register and login: 5 attempts per minute per caller. */
+/** Register, verify and login, each: 5 attempts per minute per caller. */
 const STRICT = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('Auth')
@@ -31,6 +39,7 @@ const STRICT = { default: { limit: 5, ttl: 60_000 } };
 export class AuthController {
   constructor(
     private readonly passwords: PasswordAuthService,
+    private readonly registrations: RegistrationService,
     // DISABLED: private readonly flows: AuthFlowsService,
     private readonly sessions: SessionsService,
     private readonly tokens: TokenService,
@@ -40,16 +49,29 @@ export class AuthController {
   @Public()
   @Throttle(STRICT)
   @Post('register')
-  @HttpCode(201)
+  @HttpCode(202)
   @ApiOperation({ operationId: 'registerWithPassword', summary: 'Înregistrare cu email și parolă' })
-  @ApiCreatedResponse({ type: SessionResponse, description: 'Cont creat, sesiune deschisă.' })
+  @ApiAcceptedResponse({ type: RegistrationStartedResponse, description: 'Cod trimis pe email.' })
   @ApiConflictResponse({ description: 'Există deja un cont cu acest email (`EMAIL_ALREADY_USED`).' })
   @ApiTooManyRequestsResponse()
-  async register(
-    @Body() dto: PasswordRegistrationDto,
+  register(@Body() dto: PasswordRegistrationDto): Promise<RegistrationStartedResponse> {
+    return this.registrations.start(dto);
+  }
+
+  @Public()
+  @Throttle(STRICT)
+  @Post('register/verify')
+  @HttpCode(201)
+  @ApiOperation({ operationId: 'verifyRegistration', summary: 'Confirmă emailul și creează contul' })
+  @ApiCreatedResponse({ type: SessionResponse, description: 'Cont creat, sesiune deschisă.' })
+  @ApiUnauthorizedResponse({ description: 'Cod greșit sau expirat (`OTP_INVALID`).' })
+  @ApiConflictResponse({ description: 'Există deja un cont cu acest email (`EMAIL_ALREADY_USED`).' })
+  @ApiTooManyRequestsResponse()
+  async verifyRegistration(
+    @Body() dto: RegistrationVerifyDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SessionResponse> {
-    return this.startSession(await this.passwords.register(dto), res);
+    return this.startSession(await this.registrations.verify(dto), res);
   }
 
   @Public()

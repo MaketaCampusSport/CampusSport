@@ -88,11 +88,8 @@ describe('Security (e2e, real PostgreSQL)', () => {
   describe('Cross-site scripting', () => {
     it('a script in a name is stored and returned as JSON data, never as HTML', async () => {
       const email = `xss.${Date.now()}@student.usv.ro`;
-      const created = await t
-        .http()
-        .post('/api/v1/auth/register')
-        .send({ full_name: XSS, email, password: 'parola-xss-1' })
-        .expect(201);
+      const created = await t.register({ full_name: XSS, email, password: 'parola-xss-1' });
+      expect(created.status).toBe(201);
       expect(created.headers['content-type']).toMatch(/^application\/json/);
       expect(created.body.user.full_name).toBe(XSS);
 

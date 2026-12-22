@@ -9,7 +9,7 @@ describe('create account', () => {
   });
 
   it('keeps the button disabled until name, email and password are valid', () => {
-    const submit = () => cy.contains('button', 'Creează contul');
+    const submit = () => cy.contains('button', 'Trimite codul');
     submit().should('be.disabled');
 
     cy.field('Nume complet').type('I');
@@ -36,7 +36,7 @@ describe('create account', () => {
     cy.field('Email').type(STUDENT.email);
     cy.field('Telefon').type('0740 000 001'); // the demo address is outside the university domains
     cy.field('Parolă').type('Parola2026');
-    cy.contains('button', 'Creează contul').click();
+    cy.contains('button', 'Trimite codul').click();
 
     cy.contains('[role="alert"]', 'Există deja un cont cu acest email.').should('be.visible');
     cy.location('pathname').should('eq', '/login');
@@ -48,6 +48,9 @@ describe('create account', () => {
     cy.field('Parolă').type('Parola2026');
     cy.contains('Vei avea cont de student.').should('be.visible');
     cy.contains('label', 'Telefon').should('not.exist');
+    cy.contains('button', 'Trimite codul').click();
+
+    cy.field('Codul din email').type('123456'); // the demo code
     cy.contains('button', 'Creează contul').click();
 
     cy.location('pathname').should('match', /^\/user\/?$/);

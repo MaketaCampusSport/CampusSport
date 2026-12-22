@@ -39,7 +39,7 @@ import { hashPassword } from './password';
 export interface NewPasswordUser {
   fullName: string;
   email: string;
-  password: string;
+  passwordHash: string;
   phone: string | null;
   role: Exclude<Role, 'admin'>;
 }
@@ -104,7 +104,7 @@ export class UsersService {
     return row?.passwordHash ?? null;
   }
 
-  /** Self-service registration with email + password (FR-01, FR-02). Externals need a phone number. */
+  /** Account of a confirmed registration (RegistrationService; FR-01, FR-02). Externals need a phone number. */
   async createWithPassword(input: NewPasswordUser): Promise<User> {
     const email = normalizeEmail(input.email);
     if (input.role === 'external' && !input.phone) throw phoneRequired();
@@ -117,7 +117,8 @@ export class UsersService {
           phone: input.phone,
           role: input.role,
           ssoSubject: null,
-          passwordHash: await hashPassword(input.password),
+          passwordHash: input.passwordHash,
+          emailVerifiedAt: new Date(),
           lastActiveAt: new Date(),
         }),
       );
@@ -436,7 +437,7 @@ export class UsersService {
   }
 }
 
-function phoneRequired(): AppException {
+export function phoneRequired(): AppException {
   return new AppException('VALIDATION_FAILED', {
     details: { fields: { phone: ['required for the external role'] } },
   });

@@ -36,6 +36,8 @@ import type {
   NotificationPreferences,
   PasswordLogin,
   PasswordRegistration,
+  RegistrationStarted,
+  RegistrationVerify,
   Quota,
   Resource,
   ResourceInput,
@@ -81,8 +83,10 @@ function imageForm(image: Blob): FormData {
 
 export const client = {
   auth: {
-    /** POST /auth/register: cont nou, cu rolul dat de domeniul emailului; răspunsul deschide direct sesiunea. */
-    register: (input: PasswordRegistration) => http.post<Session>('/auth/register', input),
+    /** POST /auth/register: trimite codul pe email; contul nu există încă. Repetată, trimite alt cod. */
+    register: (input: PasswordRegistration) => http.post<RegistrationStarted>('/auth/register', input),
+    /** POST /auth/register/verify: creează contul, cu rolul dat de domeniul emailului, și deschide sesiunea. */
+    verifyRegistration: (input: RegistrationVerify) => http.post<Session>('/auth/register/verify', input),
     /** POST /auth/login: email și parolă, pentru toate rolurile (inclusiv administratori). */
     login: (input: PasswordLogin) => http.post<Session>('/auth/login', input),
     // DEZACTIVAT (autentificare cu email și parolă): SSO, 2FA pentru administratori și OTP pentru externi.

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
-import type { Session } from '@/api/generated';
+import type { PasswordRegistration, Session } from '@/api/generated';
 import { ApiError } from '@/api/http';
 import { useSession } from '@/auth/sessionStore';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +16,8 @@ function errorText(error: unknown, fallback: string): string | undefined {
   if (!error) return undefined;
   return error instanceof ApiError ? error.message : fallback;
 }
+
+const linkClasses = 'rounded-lg px-2 py-1 text-sm font-semibold text-brand-text hover:underline disabled:opacity-60';
 
 const looksLikeEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim());
 
@@ -72,12 +74,11 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: (s: Session) => 
 }
 
 /**
- * Cont nou (POST /auth/register): nume, email și parolă, plus telefonul pentru externi; sesiunea se deschide direct.
+ * Cont nou: nume, email și parolă, plus telefonul pentru externi (POST /auth/register), apoi codul primit pe email.
  * Rolul îl stabilește serverul după domeniul emailului; aici doar îl anunțăm.
  */
 export function PasswordRegisterForm({ onSignedIn }: { onSignedIn: (s: Session) => void }) {
   const { t } = useTranslation();
-  const signIn = useSession((s) => s.signIn);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,28 +88,34 @@ export function PasswordRegisterForm({ onSignedIn }: { onSignedIn: (s: Session) 
   const phoneNumber = toE164(phone);
 
   const register = useMutation({
-    mutationFn: () =>
-      client.auth.register({
-        full_name: fullName.trim(),
-        email: email.trim(),
-        password,
-        ...(isExternal ? { phone: phoneNumber } : {}),
-      }),
-    onSuccess: (session) => {
-      signIn(session);
-      onSignedIn(session);
-    },
+    mutationFn: (input: PasswordRegistration) => client.auth.register(input),
   });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    register.mutate();
+    register.mutate({
+      full_name: fullName.trim(),
+      email: email.trim(),
+      password,
+      ...(isExternal ? { phone: phoneNumber } : {}),
+    });
   };
   const ready =
     fullName.trim().length >= 2 &&
     accountType !== null &&
     password.length >= MIN_PASSWORD_LENGTH &&
     (!isExternal || phoneNumber !== null);
+
+  if (register.data) {
+    return (
+      <RegistrationCodeForm
+        registration={register.variables}
+        registrationId={register.data.registration_id}
+        onBack={() => register.reset()}
+        onSignedIn={onSignedIn}
+      />
+    );
+  }
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
@@ -144,6 +151,81 @@ export function PasswordRegisterForm({ onSignedIn }: { onSignedIn: (s: Session) 
       <Button type="submit" variant="accent" size="lg" className="w-full" loading={register.isPending} disabled={!ready}>
         {t('auth.password.submitRegister')}
       </Button>
+    </form>
+  );
+}
+
+/** Pasul 2: codul din email (POST /auth/register/verify) creează contul și deschide sesiunea. */
+function RegistrationCodeForm({
+  registration,
+  registrationId,
+  onBack,
+  onSignedIn,
+}: {
+  registration: PasswordRegistration;
+  registrationId: string;
+  onBack: () => void;
+  onSignedIn: (s: Session) => void;
+}) {
+  const { t } = useTranslation();
+  const signIn = useSession((s) => s.signIn);
+  const [code, setCode] = useState('');
+
+  const resend = useMutation({
+    mutationFn: () => client.auth.register(registration),
+    onSuccess: () => {
+      setCode('');
+      verify.reset();
+    },
+  });
+  // Un cod nou înseamnă o înregistrare nouă: codul vechi nu mai este bun aici.
+  const currentId = resend.data?.registration_id ?? registrationId;
+  const verify = useMutation({
+    mutationFn: () => client.auth.verifyRegistration({ registration_id: currentId, code }),
+    onSuccess: (session) => {
+      signIn(session);
+      onSignedIn(session);
+    },
+  });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    verify.mutate();
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <p role="status" className="text-sm text-muted">
+        {t(resend.isSuccess ? 'auth.password.codeResent' : 'auth.password.codeSent', { email: registration.email })}
+      </p>
+      <Field
+        label={t('auth.password.code')}
+        hint={t('auth.password.codeHint')}
+        error={errorText(verify.error ?? resend.error, t('errors.generic'))}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="000000"
+            autoFocus
+          />
+        )}
+      </Field>
+      <Button type="submit" variant="accent" size="lg" className="w-full" loading={verify.isPending} disabled={code.length !== 6}>
+        {t('auth.password.submitCode')}
+      </Button>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <button type="button" onClick={onBack} className={linkClasses}>
+          {t('auth.password.changeDetails')}
+        </button>
+        <button type="button" onClick={() => resend.mutate()} disabled={resend.isPending || verify.isPending} className={linkClasses}>
+          {t('auth.password.resendCode')}
+        </button>
+      </div>
     </form>
   );
 }

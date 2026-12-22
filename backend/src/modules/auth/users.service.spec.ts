@@ -63,12 +63,12 @@ describe('UsersService.createWithPassword (FR-01)', () => {
   const input = {
     fullName: '  Ana Rusu ',
     email: ' Ana.Rusu@Example.edu',
-    password: 'parola123',
+    passwordHash: 'hashed:parola123',
     phone: null,
     role: 'student' as const,
   };
 
-  it('normalizes name and email and stores the hash, never the password', async () => {
+  it('normalizes name and email and marks the email as verified', async () => {
     const { service, repo } = setup();
     const user = await service.createWithPassword(input);
     expect(user.id).toBe(NEW_ID);
@@ -79,6 +79,7 @@ describe('UsersService.createWithPassword (FR-01)', () => {
         role: 'student',
         ssoSubject: null,
         passwordHash: 'hashed:parola123',
+        emailVerifiedAt: expect.any(Date),
       }),
     );
   });

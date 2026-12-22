@@ -1,12 +1,15 @@
 import { delay, http, HttpResponse } from 'msw';
 import { API_BASE, MOCK_LATENCY } from '@/api/config';
-import type { PasswordLogin, PasswordRegistration, User } from '@/api/generated';
+import type { PasswordLogin, PasswordRegistration, RegistrationVerify, User } from '@/api/generated';
 import { accountTypeFor } from '@/features/auth/emailRole';
 import { imageInvalid, readAvatar, setAvatar } from './avatars';
 import { currentUser, MOCK_PASSWORD, MOCK_USERS, sessionFor, setCurrentUser } from './session';
 
 const url = (p: string) => `${API_BASE}${p}`;
-// DEZACTIVAT împreună cu 2FA și OTP: const DEMO_CODE = '123456';
+/** Codul „primit pe email” în demo. */
+const DEMO_CODE = '123456';
+/** Înregistrările care așteaptă codul. */
+const pendingRegistrations = new Map<string, PasswordRegistration>();
 
 /** Parolele conturilor create în demo; conturile demo predefinite folosesc MOCK_PASSWORD. */
 const registeredPasswords = new Map<string, string>();
@@ -25,8 +28,7 @@ export const unauthenticated = () =>
 
 const invalidCredentials = () =>
   apiError(401, 'INVALID_CREDENTIALS', 'Emailul sau parola nu sunt corecte.', 'The email or password is not correct.');
-// DEZACTIVAT împreună cu 2FA și OTP:
-// const otpInvalid = () => apiError(401, 'OTP_INVALID', 'Cod incorect sau expirat.', 'Wrong or expired code.');
+const otpInvalid = () => apiError(401, 'OTP_INVALID', 'Cod incorect sau expirat.', 'Wrong or expired code.');
 
 /** Autentificare (contractul din assets/livrabil05/openapi.yaml + rutele de dezvoltare /auth/dev/*). */
 export const authHandlers = [
@@ -80,12 +82,22 @@ export const authHandlers = [
     if (body.password.length < 8 || !role || 'role' in body || (role === 'external' && !body.phone)) {
       return apiError(422, 'VALIDATION_FAILED', 'Datele nu sunt valide.', 'The data is not valid.');
     }
+    const registrationId = crypto.randomUUID();
+    pendingRegistrations.set(registrationId, { ...body, email });
+    return HttpResponse.json({ registration_id: registrationId, expires_in: 600 }, { status: 202 });
+  }),
+  http.post(url('/auth/register/verify'), async ({ request }) => {
+    await lag();
+    const { registration_id, code } = (await request.json()) as RegistrationVerify;
+    const body = pendingRegistrations.get(registration_id);
+    if (!body || code !== DEMO_CODE) return otpInvalid();
+    pendingRegistrations.delete(registration_id);
     const user: User = {
       id: `u-registered-${MOCK_USERS.length + 1}`,
       full_name: body.full_name.trim(),
-      email,
+      email: body.email,
       phone: body.phone ?? null,
-      role,
+      role: accountTypeFor(body.email)!,
       status: 'active',
     };
     MOCK_USERS.push(user);

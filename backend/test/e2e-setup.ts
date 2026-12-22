@@ -16,6 +16,8 @@ import { ensureDatabase } from '../src/database/cli/ensure-database';
 import { createDataSource } from '../src/database/data-source';
 import { seedDevelopmentData } from '../src/database/seeds/seed';
 import { QUEUES } from '../src/modules/jobs/queues';
+import { MailService } from '../src/modules/messaging/messaging.service';
+import type { EmailMessage } from '../src/modules/messaging/messaging.service';
 
 export interface RecordedJob {
   queue: string;
@@ -74,6 +76,10 @@ export interface E2eContext {
   http: () => ReturnType<typeof request>;
   db: Client;
   jobs: RecordedJob[];
+  /** Emails sent by the API, instead of SMTP. */
+  mails: EmailMessage[];
+  /** The two registration steps; returns the last response (an error of the first step included). */
+  register: (body: Record<string, unknown>) => Promise<request.Response>;
   bearer: (userId: string, role: string) => string;
   close: () => Promise<void>;
 }
@@ -90,6 +96,7 @@ export async function createE2eApp(): Promise<E2eContext> {
   });
 
   const jobs: RecordedJob[] = [];
+  const mails: EmailMessage[] = [];
   const fakeQueue = (queue: string) => ({
     name: queue,
     add: async (name: string, data: Record<string, unknown>) => {
@@ -103,7 +110,9 @@ export async function createE2eApp(): Promise<E2eContext> {
     .overrideProvider(REDIS)
     .useValue(fakeRedis)
     .overrideProvider(KV_STORE)
-    .useValue(new MemoryKvStore());
+    .useValue(new MemoryKvStore())
+    .overrideProvider(MailService)
+    .useValue({ send: async (message: EmailMessage) => void mails.push(message) });
   for (const queue of Object.values(QUEUES))
     builder = builder.overrideProvider(getQueueToken(queue)).useValue(fakeQueue(queue));
   const moduleRef = await builder.compile();
@@ -119,6 +128,15 @@ export async function createE2eApp(): Promise<E2eContext> {
     http: () => request(app.getHttpServer()),
     db,
     jobs,
+    mails,
+    register: async (body) => {
+      const started = await request(app.getHttpServer()).post('/api/v1/auth/register').send(body);
+      if (started.status !== 202) return started;
+      const code = /\b\d{6}\b/.exec(mails.at(-1)!.text)![0];
+      return request(app.getHttpServer())
+        .post('/api/v1/auth/register/verify')
+        .send({ registration_id: started.body.registration_id, code });
+    },
     bearer: (userId, role) => `Bearer ${jwt.sign({ sub: userId, role, typ: 'access' })}`,
     close: async () => {
       await db.end();

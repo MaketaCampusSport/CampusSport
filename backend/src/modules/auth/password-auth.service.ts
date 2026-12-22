@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppException } from '../../common/errors/app.exception';
 import type { User } from '../../database/entities';
-import { PasswordLoginDto, PasswordRegistrationDto } from './dto/auth.dto';
-import { roleForEmail } from './email-role';
+import { PasswordLoginDto } from './dto/auth.dto';
 import { dummyPasswordHash, verifyPassword } from './password';
 import { UsersService } from './users.service';
 
@@ -13,17 +12,6 @@ import { UsersService } from './users.service';
 @Injectable()
 export class PasswordAuthService {
   constructor(private readonly users: UsersService) {}
-
-  /** The role comes from the email domain: student, teacher or, for any other address, external. */
-  register(dto: PasswordRegistrationDto): Promise<User> {
-    return this.users.createWithPassword({
-      fullName: dto.full_name,
-      email: dto.email,
-      password: dto.password,
-      phone: dto.phone ?? null,
-      role: roleForEmail(dto.email),
-    });
-  }
 
   /** Unknown email, account without a password and wrong password all answer INVALID_CREDENTIALS. */
   async login(dto: PasswordLoginDto): Promise<User> {

@@ -314,7 +314,7 @@
       "ssoNote": "Folosește autentificarea unică (SSO) a universității.",
       "expiredTitle": "Sesiunea a expirat",
       "expiredBody": "Autentifică-te din nou pentru a continua.",
-      "demoHint": "Mod demo: conturile de exemplu au parola parola123. Contul nou se păstrează până la reîncărcarea paginii.",
+      "demoHint": "Mod demo: conturile de exemplu au parola parola123, iar codul din email este 123456. Contul nou se păstrează până la reîncărcarea paginii.",
       "adminLink": "Ești administrator? Intră în panoul de administrare"
     },
     "external": {
@@ -349,7 +349,14 @@
       "phone": "Telefon",
       "phoneHint": "Obligatoriu pentru conturile externe, ex. 0740 000 001.",
       "submitSignIn": "Intră",
-      "submitRegister": "Creează contul"
+      "submitRegister": "Trimite codul",
+      "codeSent": "Am trimis un cod la {{email}}. Contul se creează după ce îl introduci.",
+      "codeResent": "Am trimis un cod nou la {{email}}. Codul vechi nu mai este valabil.",
+      "code": "Codul din email",
+      "codeHint": "Are 6 cifre și este valabil 10 minute. Verifică și dosarul Spam.",
+      "submitCode": "Creează contul",
+      "resendCode": "Trimite alt cod",
+      "changeDetails": "Schimbă datele"
     }
   }
 }

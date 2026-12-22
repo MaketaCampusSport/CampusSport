@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
-// Used by the disabled DTOs below: IsUUID.
+import { IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 import { E164, phone, UserResponse } from './user.dto';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -58,6 +57,27 @@ export class PasswordRegistrationDto {
   @IsOptional()
   @Matches(E164)
   phone?: string | null;
+}
+
+/** `RegistrationStarted` schema. */
+export class RegistrationStartedResponse {
+  @ApiProperty({ format: 'uuid', description: 'Identifică înregistrarea la confirmare.' })
+  registration_id: string;
+
+  @ApiProperty({ example: 600, description: 'Valabilitatea codului, în secunde.' })
+  expires_in: number;
+}
+
+/** `RegistrationVerify` schema. */
+export class RegistrationVerifyDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  registration_id: string;
+
+  @ApiProperty({ pattern: '^\\d{6}$', example: '583021', description: 'Codul din email.' })
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code: string;
 }
 
 /** `PasswordLogin` schema. */

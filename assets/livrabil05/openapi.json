@@ -3,7 +3,7 @@
   "info": {
     "title": "CampusSport API",
     "version": "1.0.0",
-    "description": "API REST JSON pentru **CampusSport**, sistemul de programare a bazei sportive universitare.\nImplementează interfața descrisă în SDD cap. 6 și cerințele din SRS cap. 8.\n\n## Convenții\n- **Versionare:** toate rutele sunt sub `/api/v1` (SDD 6).\n- **Transport:** HTTPS cu TLS 1.2+ (NFR-08, SRS 8.3.4).\n- **Timp:** intervalele se transmit ca `start` / `end` în ISO 8601 cu fus orar; în baza de date sunt un singur `tstzrange` (`period`). Parametrii de tip `date` se interpretează în fusul orar al bazei sportive.\n- **Denumiri:** câmpurile JSON folosesc `snake_case`, ca în tabelele din SDD 5.1.\n- **Erori:** orice eroare are un `code` stabil și mesaje pentru utilizator în română și engleză (SDD 6.1).\n- **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1).\n\n## Coduri de eroare\n| HTTP | Coduri |\n|---|---|\n| 400 | `BAD_REQUEST` |\n| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `OTP_INVALID` |\n| 403 | `FORBIDDEN`, `ACCOUNT_SUSPENDED` |\n| 404 | `NOT_FOUND` |\n| 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |\n| 410 | `OFFER_EXPIRED` |\n| 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |\n| 429 | `RATE_LIMITED` |\n\n## Autentificare\n- **Toate rolurile:** email și parolă păstrate în baza de date (hash scrypt). Înregistrarea publică creează conturi de student sau profesor; rolurile `external` și `admin` se atribuie altfel (date inițiale, administrare).\n- **Dezactivat:** SSO prin OpenID Connect (SDD 6.3), OTP pentru externi și 2FA pentru administratori (NFR-08). Rutele sunt comentate în acest fișier.\n- **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1).\n\n## Roluri\n| Valoare | Semnificație | Prioritate (SRS 3.3) |\n|---|---|---|\n| `teacher` | Cadru didactic | 1 |\n| `student` | Student | 2 |\n| `external` | Persoană externă | 3 |\n| `admin` | Administrator al bazei sportive | – |\n\nFiecare operație indică rolul minim în `x-min-role` și cerințele SRS acoperite în `x-srs`.\n`x-sdd-route: false` marchează rutele care nu sunt în lista „rute principale” din SDD 6.1, dar sunt necesare pentru cerințele SRS.\n",
+    "description": "API REST JSON pentru **CampusSport**, sistemul de programare a bazei sportive universitare.\nImplementează interfața descrisă în SDD cap. 6 și cerințele din SRS cap. 8.\n\n## Convenții\n- **Versionare:** toate rutele sunt sub `/api/v1` (SDD 6).\n- **Transport:** HTTPS cu TLS 1.2+ (NFR-08, SRS 8.3.4).\n- **Timp:** intervalele se transmit ca `start` / `end` în ISO 8601 cu fus orar; în baza de date sunt un singur `tstzrange` (`period`). Parametrii de tip `date` se interpretează în fusul orar al bazei sportive.\n- **Denumiri:** câmpurile JSON folosesc `snake_case`, ca în tabelele din SDD 5.1.\n- **Erori:** orice eroare are un `code` stabil și mesaje pentru utilizator în română și engleză (SDD 6.1).\n- **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1).\n\n## Coduri de eroare\n| HTTP | Coduri |\n|---|---|\n| 400 | `BAD_REQUEST` |\n| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `OTP_INVALID` |\n| 403 | `FORBIDDEN`, `ACCOUNT_SUSPENDED` |\n| 404 | `NOT_FOUND` |\n| 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |\n| 410 | `OFFER_EXPIRED` |\n| 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |\n| 429 | `RATE_LIMITED` |\n\n## Autentificare\n- **Toate rolurile:** email și parolă păstrate în baza de date (hash scrypt). La înregistrare, emailul se confirmă cu un cod, iar rolul vine din domeniul lui (student, profesor sau extern); rolul `admin` se atribuie altfel (date inițiale, administrare).\n- **Dezactivat:** SSO prin OpenID Connect (SDD 6.3), OTP pentru externi și 2FA pentru administratori (NFR-08). Rutele sunt comentate în acest fișier.\n- **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1).\n\n## Roluri\n| Valoare | Semnificație | Prioritate (SRS 3.3) |\n|---|---|---|\n| `teacher` | Cadru didactic | 1 |\n| `student` | Student | 2 |\n| `external` | Persoană externă | 3 |\n| `admin` | Administrator al bazei sportive | – |\n\nFiecare operație indică rolul minim în `x-min-role` și cerințele SRS acoperite în `x-srs`.\n`x-sdd-route: false` marchează rutele care nu sunt în lista „rute principale” din SDD 6.1, dar sunt necesare pentru cerințele SRS.\n",
     "x-documents": [
       "MA-Software Requirements Specifications - Sistem de programare a bazei sportive universitare",
       "MA-Software Design Descriptions - Sistem de programare a bazei sportive universitare"
@@ -74,7 +74,7 @@
         ],
         "operationId": "registerWithPassword",
         "summary": "Înregistrare cu email și parolă",
-        "description": "Creează un cont activ și deschide sesiunea. Rolul vine din domeniul exact al emailului, nu se poate alege: `@student.usv.ro` este student, `@usm.ro` este profesor, orice altă adresă este cont extern, cu telefon obligatoriu. Parola se păstrează doar ca hash (scrypt).",
+        "description": "Trimite pe email un cod de 6 cifre, valabil 10 minute; contul se creează abia la `POST /auth/register/verify`. Pentru un cod nou se repetă cererea. Rolul vine din domeniul exact al emailului, nu se poate alege: `@student.usv.ro` este student, `@usm.ro` este profesor, orice altă adresă este cont extern, cu telefon obligatoriu. Parola se păstrează doar ca hash (scrypt).",
         "x-min-role": "public",
         "x-srs": [
           "FR-01",
@@ -88,6 +88,61 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PasswordRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Cod trimis pe email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationStarted"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Există deja un cont cu acest email (`EMAIL_ALREADY_USED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/auth/register/verify": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "verifyRegistration",
+        "summary": "Confirmă emailul și creează contul",
+        "description": "După codul corect creează contul și deschide sesiunea. Codul se anulează după 5 încercări greșite.",
+        "x-min-role": "public",
+        "x-srs": [
+          "FR-01",
+          "FR-02"
+        ],
+        "x-sdd-route": false,
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationVerify"
               }
             }
           }
@@ -107,6 +162,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cod greșit sau expirat (`OTP_INVALID`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3924,6 +3989,44 @@
             "pattern": "^\\+[1-9]\\d{7,14}$",
             "description": "Format E.164. Obligatoriu pentru conturile externe.",
             "example": "+40740000001"
+          }
+        }
+      },
+      "RegistrationStarted": {
+        "type": "object",
+        "required": [
+          "registration_id",
+          "expires_in"
+        ],
+        "properties": {
+          "registration_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifică înregistrarea la confirmare."
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "Valabilitatea codului, în secunde.",
+            "example": 600
+          }
+        }
+      },
+      "RegistrationVerify": {
+        "type": "object",
+        "required": [
+          "registration_id",
+          "code"
+        ],
+        "properties": {
+          "registration_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "Codul din email.",
+            "example": "583021"
           }
         }
       },

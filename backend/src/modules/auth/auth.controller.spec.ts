@@ -6,6 +6,7 @@ import { userEntity } from '../../testing/fixtures';
 import { toUserResponse } from './dto/user.dto';
 import { AuthController } from './auth.controller';
 import { PasswordAuthService } from './password-auth.service';
+import { RegistrationService } from './registration.service';
 import { SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
 
@@ -15,6 +16,7 @@ const REGISTRATION = {
   email: 'ion.popescu@student.usv.ro',
   password: 'parola123',
 };
+const REGISTRATION_ID = '9d8c7b6a-5f4e-4d3c-8b2a-190807060504';
 const LOGIN = { email: 'ion.popescu@student.example.edu', password: 'parola123' };
 // DISABLED with SSO / 2FA / external OTP:
 // const VERIFY = { email: 'ana.rusu@example.com', email_code: '583021', phone_code: '190274' };
@@ -27,7 +29,8 @@ function refreshCookie(res: { headers: Record<string, unknown> }): string | unde
 
 describe('AuthController', () => {
   let t: TestApp;
-  const passwords = { register: jest.fn(), login: jest.fn() };
+  const passwords = { login: jest.fn() };
+  const registrations = { start: jest.fn(), verify: jest.fn() };
   const users = {
     getById: jest.fn(),
     touch: jest.fn(),
@@ -41,6 +44,7 @@ describe('AuthController', () => {
         SessionsService,
         { provide: KV_STORE, useValue: new MemoryKvStore() },
         { provide: PasswordAuthService, useValue: passwords },
+        { provide: RegistrationService, useValue: registrations },
         { provide: UsersService, useValue: users },
       ],
     });
@@ -50,24 +54,21 @@ describe('AuthController', () => {
 
   // The route allows 5 requests per minute per caller, so this block sends exactly 5.
   describe('POST /auth/register', () => {
-    it('201 Session + refresh cookie; trims the name and lower-cases the email', async () => {
-      passwords.register.mockResolvedValue(userEntity('student'));
+    it('202 with the registration id, no session yet; trims the name and lower-cases the email', async () => {
+      const started = { registration_id: REGISTRATION_ID, expires_in: 600 };
+      registrations.start.mockResolvedValue(started);
       const res = await t
         .http()
         .post('/api/v1/auth/register')
         .send({ ...REGISTRATION, full_name: '  Ion Popescu ', email: ' Ion.Popescu@Student.USV.ro ' })
-        .expect(201);
-      expect(res.body).toMatchObject({ token_type: 'Bearer', expires_in: 900, user: { role: 'student' } });
-      expect(res.body.access_token).toEqual(expect.any(String));
-      const cookie = refreshCookie(res);
-      expect(cookie).toMatch(/HttpOnly/);
-      expect(cookie).toMatch(/SameSite=Strict/);
-      expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
-      expect(passwords.register).toHaveBeenCalledWith(REGISTRATION);
+        .expect(202);
+      expect(res.body).toEqual(started);
+      expect(refreshCookie(res)).toBeUndefined();
+      expect(registrations.start).toHaveBeenCalledWith(REGISTRATION);
     });
 
     it('409 EMAIL_ALREADY_USED', async () => {
-      passwords.register.mockRejectedValue(new AppException('EMAIL_ALREADY_USED'));
+      registrations.start.mockRejectedValue(new AppException('EMAIL_ALREADY_USED'));
       const res = await t.http().post('/api/v1/auth/register').send(REGISTRATION).expect(409);
       expect(res.body.code).toBe('EMAIL_ALREADY_USED');
     });
@@ -79,7 +80,7 @@ describe('AuthController', () => {
         .send({ ...REGISTRATION, role: 'teacher' })
         .expect(422);
       expect(res.body.details.fields.role).toBeDefined();
-      expect(passwords.register).not.toHaveBeenCalled();
+      expect(registrations.start).not.toHaveBeenCalled();
     });
 
     it('422 for a password shorter than 8 characters', async () => {
@@ -98,6 +99,39 @@ describe('AuthController', () => {
         .send({ ...REGISTRATION, phone: '0740 000 001' })
         .expect(422);
       expect(res.body.details.fields.phone).toBeDefined();
+    });
+  });
+
+  describe('POST /auth/register/verify', () => {
+    const VERIFY = { registration_id: REGISTRATION_ID, code: '583021' };
+
+    it('201 Session + refresh cookie', async () => {
+      registrations.verify.mockResolvedValue(userEntity('student'));
+      const res = await t.http().post('/api/v1/auth/register/verify').send(VERIFY).expect(201);
+      expect(res.body).toMatchObject({ token_type: 'Bearer', expires_in: 900, user: { role: 'student' } });
+      expect(res.body.access_token).toEqual(expect.any(String));
+      const cookie = refreshCookie(res);
+      expect(cookie).toMatch(/HttpOnly/);
+      expect(cookie).toMatch(/SameSite=Strict/);
+      expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
+      expect(registrations.verify).toHaveBeenCalledWith(VERIFY);
+    });
+
+    it('401 OTP_INVALID, no cookie', async () => {
+      registrations.verify.mockRejectedValue(new AppException('OTP_INVALID'));
+      const res = await t.http().post('/api/v1/auth/register/verify').send(VERIFY).expect(401);
+      expect(res.body.code).toBe('OTP_INVALID');
+      expect(refreshCookie(res)).toBeUndefined();
+    });
+
+    it('422 for a malformed code or registration id', async () => {
+      for (const body of [
+        { ...VERIFY, code: '12345' },
+        { ...VERIFY, registration_id: 'nope' },
+      ]) {
+        await t.http().post('/api/v1/auth/register/verify').send(body).expect(422);
+      }
+      expect(registrations.verify).not.toHaveBeenCalled();
     });
   });
 

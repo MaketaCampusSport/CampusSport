@@ -40,11 +40,13 @@ describe('API simulat – autentificare', () => {
     const admin = await client.auth.login({ email: MOCK_USERS[0].email, password: MOCK_PASSWORD });
     expect(admin.user.role).toBe('admin');
 
-    const created = await client.auth.register({
+    const { registration_id } = await client.auth.register({
       full_name: 'Elena Test',
       email: 'Elena.Test@usm.ro',
       password: 'parola-noua',
     });
+    await expect(client.auth.verifyRegistration({ registration_id, code: '000000' })).rejects.toMatchObject({ status: 401 });
+    const created = await client.auth.verifyRegistration({ registration_id, code: '123456' });
     expect(created.user).toMatchObject({ email: 'elena.test@usm.ro', role: 'teacher' });
     await expect(
       client.auth.register({ full_name: 'Elena Test', email: 'elena.test@usm.ro', password: 'parola-noua' }),
