@@ -13,14 +13,14 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { cn } from '@/lib/cn';
 import { BottomSheet } from '../components/BottomSheet';
-import { bookingCode, checkInWindow, fmtDayLong, fmtTime, langOf, sportImage, sportName } from '../lib';
+import { bookingCode, checkInWindow, fmtDayLong, fmtDayTitle, fmtTime, langOf, sportImage, sportName } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { useAcceptOffer, useLeaveWaitlist, useMyWaitlist, useSports, useTerms } from '../queries';
 
 const ACTIVE: WaitlistEntry['status'][] = ['waiting', 'offered'];
 
 const TAB =
-  'flex-1 rounded-full data-[state=active]:!bg-sun data-[state=active]:!text-onsun data-[state=active]:shadow-card';
+  'flex-1 !rounded-full data-[state=active]:!bg-sun data-[state=active]:!text-onsun data-[state=active]:shadow-card';
 
 const STATUS_PILL: Record<WaitlistEntry['status'], string> = {
   offered: 'bg-brand text-white',
@@ -96,8 +96,8 @@ function EntryCard({ entry, onOpenOffer }: { entry: WaitlistEntry; onOpenOffer: 
           </span>
         </div>
         <p className="heading mt-1 text-2xl normal-case leading-tight text-ink">{name}</p>
-        <p className="mt-0.5 text-sm font-medium capitalize text-muted">
-          {fmtDayLong(slot?.start ?? `${entry.day}T10:00:00Z`, lang)} | {slot ? fmtTime(slot.start) : t('user.waitlist.anyTime')}
+        <p className="mt-0.5 text-sm font-medium text-muted">
+          {fmtDayTitle(slot?.start ?? `${entry.day}T10:00:00Z`, lang)} | {slot ? fmtTime(slot.start) : t('user.waitlist.anyTime')}
         </p>
         {active && (
           <div className="mt-3 flex items-center justify-between gap-3">
@@ -114,7 +114,7 @@ function EntryCard({ entry, onOpenOffer }: { entry: WaitlistEntry; onOpenOffer: 
                 {t('user.waitlist.waitingNote')}
               </span>
             )}
-            <Button size="sm" variant="danger" loading={leave.isPending} onClick={() => leave.mutate(entry.id)} className="rounded-full px-5">
+            <Button variant="danger" loading={leave.isPending} onClick={() => leave.mutate(entry.id)}>
               {t('user.waitlist.leave')}
             </Button>
           </div>
@@ -259,7 +259,7 @@ export default function WaitlistPage() {
         title={`${sportOf(offer ?? ({} as WaitlistEntry)) ? `${sportOf(offer!)} · ` : ''}${offerResource?.name ?? ''}`}
         description={
           offer?.offered_slot
-            ? `${fmtDayLong(offer.offered_slot.start, lang)}, ${fmtTime(offer.offered_slot.start)} – ${fmtTime(offer.offered_slot.end)}`
+            ? `${fmtDayTitle(offer.offered_slot.start, lang)}, ${fmtTime(offer.offered_slot.start)} – ${fmtTime(offer.offered_slot.end)}`
             : undefined
         }
         icon={

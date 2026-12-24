@@ -9,6 +9,7 @@ import { API_BASE } from '@/api/config';
 import type { Booking, Slot } from '@/api/generated';
 import ConfirmPage from '@/features/user/booking/ConfirmPage';
 import SearchPage from '@/features/user/booking/SearchPage';
+import { fmtDayTitle } from '@/features/user/lib';
 import MyBookingsPage from '@/features/user/bookings/MyBookingsPage';
 import { dayKey, fmtTime } from '@/features/user/lib';
 import { db } from '@/mocks/db';
@@ -237,6 +238,8 @@ describe('Rezervările mele', () => {
     const row = (await screen.findByText(`#${created.id.slice(0, 8).toUpperCase()}`)).closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Anulează' }));
     const dialog = await screen.findByRole('dialog');
+    // Cu două rezervări pe același teren, ziua spune pe care o anulezi.
+    expect(dialog).toHaveTextContent(fmtDayTitle(slot.start, 'ro'));
     await user.click(within(dialog).getByRole('button', { name: 'Da, anulează' }));
 
     await waitFor(() =>

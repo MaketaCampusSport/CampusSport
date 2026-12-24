@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { Calendar, Home, Search, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
@@ -12,6 +12,7 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
 
   const items: {
     id: UserNavTab;
@@ -35,7 +36,7 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   return (
     <nav
       aria-label={t('user.nav.label')}
-      className="grid shrink-0 grid-cols-4 border-t border-line bg-surface px-2 py-1.5"
+      className="grid h-[var(--nav-h)] shrink-0 grid-cols-4 border-t border-line bg-surface px-2 pb-[calc(6px+env(safe-area-inset-bottom,0px))] pt-1.5"
     >
       {items.map(({ id, to, label, icon: Icon, end }) => {
         if (onTabChange) {
@@ -57,6 +58,10 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
             key={id}
             to={to}
             end={end}
+            onClick={() => {
+              // Încă o atingere pe tabul deschis duce pagina sus.
+              if (pathname === to) window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             className={({ isActive }) => itemClasses(isActive)}
           >
             <Icon size={20} strokeWidth={2.2} />

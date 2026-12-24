@@ -3,6 +3,8 @@ import type { Config } from 'tailwindcss';
 const rgb = (name: string) => `rgb(var(${name}) / <alpha-value>)`;
 
 export default {
+  // Pe telefon nu există mouse: fără asta, un buton atins rămâne colorat ca la trecerea cursorului.
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -32,4 +34,4 @@ export default {
     },
   },
   plugins: [],
-} satisfies Config;
+} satisfies Config;

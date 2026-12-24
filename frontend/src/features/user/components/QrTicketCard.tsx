@@ -8,7 +8,7 @@ import type { Booking } from '@/api/generated';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/feedback';
 import { Modal } from '@/components/ui/Modal';
-import { bookingCode, checkInWindow, fmtDayLong, fmtDayNumber, fmtTimeRange, fmtWeekdayShort, langOf } from '../lib';
+import { bookingCode, checkInWindow, fmtDayNumber, fmtDayTitle, fmtTimeRange, fmtWeekdayShort, langOf } from '../lib';
 import { useTerms } from '../queries';
 
 /** Codul QR al rezervării (semnat de server; valabil doar în ziua rezervării – FR-03, NFR-09). */
@@ -34,8 +34,8 @@ export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking;
         </div>
         <div className="mt-1 flex items-center gap-1.5 text-xs text-muted">
           <Calendar size={13} className="text-brand-text" aria-hidden />
-          <span className="capitalize">
-            {fmtDayLong(booking.start, lang)} · {fmtTimeRange(booking.start, booking.end)}
+          <span>
+            {fmtDayTitle(booking.start, lang)} · {fmtTimeRange(booking.start, booking.end)}
           </span>
         </div>
       </div>

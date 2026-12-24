@@ -19,7 +19,7 @@ import { toast } from '@/stores/toastStore';
 import { useUiStore, type ThemePreference } from '@/stores/uiStore';
 import { cn } from '@/lib/cn';
 import { useBookingSports } from '../bookings/sports';
-import { bookingCode, fmtDayLong, fmtMonth, fmtTimeRange, langOf } from '../lib';
+import { bookingCode, capitalFirst, fmtDayTitle, fmtMonth, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { useMyBookings, useNotificationPreferences, useQuota, useUpdateNotificationPreferences } from '../queries';
 
@@ -114,7 +114,6 @@ function MessageLanguage() {
 }
 
 const PAGE_SIZE = 4;
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** „Istoric rezervări” din Figma: toate rezervările, filtru după stare și lună, câte 4 pe pagină. */
 function BookingHistory() {
@@ -149,7 +148,7 @@ function BookingHistory() {
             setStatus(e.target.value as typeof status);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-line bg-subtle px-3 text-sm font-medium text-ink"
+          className="h-11 rounded-xl border border-line bg-subtle px-3 text-base font-medium md:text-sm text-ink"
         >
           <option value="all">{t('user.profile.allStatuses')}</option>
           {(['active', 'completed', 'cancelled', 'no_show'] as const).map((s) => (
@@ -165,12 +164,12 @@ function BookingHistory() {
             setMonth(e.target.value);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-line bg-subtle px-3 text-sm font-medium text-ink"
+          className="h-11 rounded-xl border border-line bg-subtle px-3 text-base font-medium md:text-sm text-ink"
         >
           <option value="all">{t('user.profile.allMonths')}</option>
           {months.map((m) => (
             <option key={m} value={m}>
-              {capitalize(fmtMonth(`${m}-15T12:00:00Z`, lang))} {m.slice(0, 4)}
+              {capitalFirst(fmtMonth(`${m}-15T12:00:00Z`, lang))} {m.slice(0, 4)}
             </option>
           ))}
         </select>
@@ -189,7 +188,7 @@ function BookingHistory() {
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-muted">
-                {b.resource_name} · <span className="capitalize">{fmtDayLong(b.start, lang)}</span> · {fmtTimeRange(b.start, b.end)}
+                {b.resource_name} · {fmtDayTitle(b.start, lang)} · {fmtTimeRange(b.start, b.end)}
               </p>
               <p className="mt-0.5 font-mono text-[11px] text-muted">{bookingCode(b)}</p>
             </li>

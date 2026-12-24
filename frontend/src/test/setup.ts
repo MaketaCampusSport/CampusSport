@@ -28,3 +28,5 @@ if (!window.matchMedia) {
 Element.prototype.scrollIntoView ??= () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
+// Ca în Chrome-ul recent: întoarce o promisiune (un efect React n-are voie s-o întoarcă mai departe).
+window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;

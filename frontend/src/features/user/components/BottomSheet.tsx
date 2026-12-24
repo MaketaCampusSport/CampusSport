@@ -22,8 +22,8 @@ export function BottomSheet({ open, onOpenChange, title, description, icon, chil
         <Dialog.Overlay className="fixed inset-0 z-40 bg-navy/90 [animation:cs-fade-in_0.15s_ease-out]" />
         <Dialog.Content
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-6 pt-3 text-center shadow-pop',
-            '[animation:cs-modal-in_0.18s_ease-out] focus:outline-none',
+            'fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-3 text-center shadow-pop',
+            '[animation:cs-slide-in_0.18s_ease-out] focus:outline-none',
           )}
         >
           <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-line" aria-hidden />

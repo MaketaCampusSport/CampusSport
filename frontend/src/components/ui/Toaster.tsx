@@ -22,7 +22,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   }, [toast.id, toast.tone, dismiss]);
 
   return (
-    <div className="pointer-events-auto flex w-[380px] items-start gap-3 rounded-2xl bg-surface p-4 shadow-pop ring-1 ring-line [animation:cs-slide-in_0.2s_ease-out]">
+    <div className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl bg-surface p-4 shadow-pop ring-1 ring-line sm:w-[380px] [animation:cs-slide-in_0.2s_ease-out]">
       <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', accents[toast.tone])}>
         <Icon className="h-5 w-5" aria-hidden />
       </div>
@@ -42,14 +42,14 @@ function ToastItem({ toast }: { toast: Toast }) {
   );
 }
 
-/** Notificări scurte, anunțate cititoarelor de ecran (aria-live). */
+/** Pe telefon apar sus (jos ar acoperi meniul și butoanele), pe ecran lat în colțul din dreapta jos. Notificări scurte, anunțate cititoarelor de ecran (aria-live). */
 export function Toaster() {
   const toasts = useToastStore((s) => s.toasts);
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-6 right-6 z-[60] flex flex-col gap-3"
+      className="pointer-events-none fixed inset-x-4 top-[calc(12px+env(safe-area-inset-top,0px))] z-[60] flex flex-col gap-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:top-auto"
     >
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />

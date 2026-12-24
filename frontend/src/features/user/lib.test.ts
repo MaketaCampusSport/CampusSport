@@ -3,6 +3,7 @@ import {
   bookingCode,
   dayKey,
   fmtDayLong,
+  fmtDayTitle,
   fmtDayNumber,
   fmtMonth,
   fmtTimeRange,
@@ -64,6 +65,8 @@ describe('formatarea în fusul bazei', () => {
     expect(fmtMonth(thursday, 'en')).toBe('November');
     expect(fmtDayLong(thursday, 'ro')).toMatch(/^joi, 12 nov/);
     expect(fmtDayLong(thursday, 'en')).toMatch(/^Thursday,? 12 Nov/);
+    // La început de rând: doar prima literă mare, luna rămâne cu literă mică.
+    expect(fmtDayTitle(thursday, 'ro')).toMatch(/^Joi, 12 nov/);
   });
 
   it('numărul zilei e al Chișinăului, nu al UTC', () => {

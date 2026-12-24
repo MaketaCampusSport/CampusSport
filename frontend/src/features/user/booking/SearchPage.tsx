@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
-import { bookableDays, dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, placeLabel, sportImage, sportName } from '../lib';
+import { useCenterSelected } from '@/lib/useCenterSelected';
+import { bookableDays, capitalFirst, dayKey, fmtDayLong, fmtDayTitle, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, placeLabel, sportImage, sportName } from '../lib';
 import { useSession } from '@/auth/sessionStore';
 import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports, useTerms } from '../queries';
 import { groupLanes, type PoolSlot } from './lanes';
@@ -50,6 +51,8 @@ export default function SearchPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const availability = useAvailability(sportId, date);
   const waitlist = useJoinWaitlist();
+  const sportRow = useCenterSelected<HTMLDivElement>(sportId, sports.isSuccess);
+  const dayRow = useCenterSelected<HTMLDivElement>(date, days.some((d) => d.key === date));
   const catalog = useSportResources(sportId);
   const role = useSession((s) => s.user?.role);
   const quota = useQuota();
@@ -151,7 +154,7 @@ export default function SearchPage() {
       <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 pb-3 pt-3">
 
         {(sports.data?.length ?? 0) > 1 && (
-          <div className="scrollbar-touch-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
+          <div ref={sportRow} className="scrollbar-touch-none -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('user.availability.sportAria')}>
             {sports.data!.map((s) => (
               <button
                 key={s.id}
@@ -159,7 +162,7 @@ export default function SearchPage() {
                 aria-pressed={s.id === sportId}
                 onClick={() => update({ sport: s.id })}
                 className={cn(
-                  'h-9 shrink-0 rounded-full px-3.5 text-xs font-bold transition-colors',
+                  'h-10 shrink-0 rounded-full px-4 text-xs font-bold transition-colors',
                   s.id === sportId ? 'bg-brand text-white' : 'border border-line bg-surface text-muted hover:border-brand',
                 )}
               >
@@ -169,7 +172,7 @@ export default function SearchPage() {
           </div>
         )}
 
-        <div className="scrollbar-touch-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
+        <div ref={dayRow} className="scrollbar-touch-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 pt-2" role="group" aria-label={t('user.availability.selectDayAria')}>
           {days.map((day) => {
             const isSelected = day.key === date;
             return (
@@ -251,7 +254,7 @@ export default function SearchPage() {
             const thumb = info?.photo_url && !thumbFailed[resource.resource_id] ? info.photo_url : sportImage(sport?.icon);
             const subtitle = resource.lanes
               ? t('user.availability.laneCount', { count: resource.lanes.length })
-              : [info?.type, placeLabel(info?.location)].filter(Boolean).join(' · ');
+              : capitalFirst([info?.type, placeLabel(info?.location)].filter(Boolean).join(' · '));
             const hasSelection = selected?.resourceId === resource.resource_id;
             return (
               <Card
@@ -273,7 +276,7 @@ export default function SearchPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="heading truncate text-xl normal-case leading-tight text-ink">{resource.resource_name}</h3>
-                    {subtitle && <p className="truncate text-xs font-medium capitalize text-muted">{subtitle}</p>}
+                    {subtitle && <p className="truncate text-xs font-medium text-muted">{subtitle}</p>}
                   </div>
                   {hasSelection && <CheckCircle2 size={22} className="shrink-0 text-brand" aria-hidden />}
                 </div>
@@ -307,18 +310,18 @@ export default function SearchPage() {
                           )}
                         >
                           <span className="text-sm font-extrabold leading-tight">{fmtTime(slot.start)}</span>
-                          <span className={cn('mt-0.5 text-[11px]', style.tone)}>{label}</span>
+                          <span className={cn('mt-1 text-[11px] leading-tight', style.tone)}>{label}</span>
                         </button>
                       );
                     })}
                   </div>
                 )}
                 {resource.slots.length > COLLAPSED && (
-                  <div className="mt-3 flex justify-end">
+                  <div className="-mb-2 mt-1 flex justify-end">
                     <button
                       type="button"
                       onClick={() => setExpanded((p) => ({ ...p, [resource.resource_id]: !p[resource.resource_id] }))}
-                      className="min-h-[36px] px-1 text-xs font-bold text-muted hover:text-brand-text"
+                      className="min-h-[44px] px-1 text-xs font-bold text-muted hover:text-brand-text"
                     >
                       {isExpanded ? t('user.availability.showLess') : `${t('user.availability.showMore')} →`}
                     </button>
@@ -330,11 +333,11 @@ export default function SearchPage() {
         )}
       </main>
 
-      <footer className="sticky bottom-[61px] z-20 border-t border-line bg-surface px-4 py-3.5">
+      <footer className="sticky bottom-[calc(var(--nav-h)-2px)] z-20 border-t border-line bg-surface px-4 py-3.5">
         <p className="mb-2.5 text-center text-xs font-semibold text-muted">
           {selected ? (
             <>
-              <span className="font-bold capitalize text-ink">{fmtDayLong(selected.slot.start, lang)}</span> ·{' '}
+              <span className="font-bold text-ink">{fmtDayTitle(selected.slot.start, lang)}</span> ·{' '}
               <span className="font-bold text-ink">{fmtTime(selected.slot.start)}</span> ·{' '}
               <span className="font-bold text-ink">{resourceName}</span>
             </>

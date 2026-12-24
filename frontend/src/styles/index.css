@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Înălțimea meniului de jos (telefon), cu tot cu bara de gesturi a iPhone-ului. */
+    --nav-h: calc(61px + env(safe-area-inset-bottom, 0px));
     --c-canvas: 243 246 251;  --c-surface: 255 255 255;  --c-subtle: 243 246 251;
     --c-line: 226 232 240;    --c-ink: 14 23 38;         --c-muted: 88 101 121;
     --c-navy: 14 23 38;       --c-navy-2: 31 40 54;

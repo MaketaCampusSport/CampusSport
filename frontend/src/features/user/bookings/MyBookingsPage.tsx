@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toastStore';
 import { useNavigate } from 'react-router';
 import { cn } from '@/lib/cn';
-import { bookingCode, fmtDayLong, fmtTimeRange, isUpcoming, langOf } from '../lib';
+import { bookingCode, fmtDayTitle, fmtTimeRange, isUpcoming, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { useBookingSports } from './sports';
 import {
@@ -54,8 +54,8 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
           </span>
         </div>
         <p className="heading mt-1 text-2xl normal-case leading-tight text-ink">{booking.resource_name}</p>
-        <p className="mt-0.5 text-sm font-medium capitalize text-muted">
-          {fmtDayLong(booking.start, lang)} | {fmtTimeRange(booking.start, booking.end)}
+        <p className="mt-0.5 text-sm font-medium text-muted">
+          {fmtDayTitle(booking.start, lang)} | {fmtTimeRange(booking.start, booking.end)}
         </p>
         {booking.status === 'cancelled' && booking.cancel_reason && (
           <p className="mt-2 text-xs text-muted">{t('user.bookings.cancelReason', { reason: booking.cancel_reason })}</p>
@@ -67,7 +67,7 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
             {code}
           </span>
           {upcoming && onCancel && (
-            <Button size="sm" variant="danger" onClick={() => onCancel(booking)} className="rounded-full px-5">
+            <Button variant="danger" onClick={() => onCancel(booking)}>
               {t('user.bookings.cancel')}
             </Button>
           )}
@@ -83,7 +83,8 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
 }
 
 function BookingList({ scope }: { scope: 'upcoming' | 'history' }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = langOf(i18n.language);
   const bookings = useMyBookings(scope);
   const sportOf = useBookingSports();
   const cancel = useCancelBooking();
@@ -129,7 +130,14 @@ function BookingList({ scope }: { scope: 'upcoming' | 'history' }) {
         tone="danger"
         size="sm"
         title={t('user.bookings.cancelTitle')}
-        description={toCancel ? `${toCancel.resource_name} · ${fmtTimeRange(toCancel.start, toCancel.end)}` : undefined}
+        description={
+          toCancel && (
+            <>
+              {toCancel.resource_name} · {fmtDayTitle(toCancel.start, lang)} ·{' '}
+              <span className="whitespace-nowrap">{fmtTimeRange(toCancel.start, toCancel.end)}</span>
+            </>
+          )
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setToCancel(null)}>
@@ -189,7 +197,7 @@ function WaitlistLink() {
 
 /** Taburile galbene din Figma („Viitoare 2” / „Istoric”). */
 const TAB =
-  'flex-1 rounded-full data-[state=active]:!bg-sun data-[state=active]:!text-onsun data-[state=active]:shadow-card';
+  'flex-1 !rounded-full data-[state=active]:!bg-sun data-[state=active]:!text-onsun data-[state=active]:shadow-card';
 
 /** Rezervările mele (FR-12, FR-13) și lista de așteptare (FR-27). */
 export default function MyBookingsPage() {

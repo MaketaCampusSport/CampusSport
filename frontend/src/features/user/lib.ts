@@ -20,6 +20,8 @@ function parts(iso: string | Date, opts: Intl.DateTimeFormatOptions, lang: Lang)
   return new Intl.DateTimeFormat(locale(lang), { timeZone: FACILITY_TZ, ...opts }).format(new Date(iso));
 }
 
+export const capitalFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** `HH:mm` în fusul bazei. */
 export const fmtTime = (iso: string) => parts(iso, { hour: '2-digit', minute: '2-digit', hour12: false }, 'ro');
 export const fmtTimeRange = (start: string, end: string) => `${fmtTime(start)} – ${fmtTime(end)}`;
@@ -32,6 +34,8 @@ export function fmtDuration(minutes: number): string {
 }
 /** „joi, 24 oct.” */
 export const fmtDayLong = (iso: string, lang: Lang) => parts(iso, { weekday: 'long', day: 'numeric', month: 'short' }, lang);
+/** La început de rând: „Joi, 24 oct.” (doar prima literă mare; luna rămâne cu literă mică). */
+export const fmtDayTitle = (iso: string, lang: Lang) => capitalFirst(fmtDayLong(iso, lang));
 export const fmtWeekdayShort = (iso: string, lang: Lang) =>
   parts(iso, { weekday: 'short' }, lang).replace('.', '').toUpperCase();
 export const fmtDayNumber = (iso: string) => parts(iso, { day: 'numeric' }, 'ro');

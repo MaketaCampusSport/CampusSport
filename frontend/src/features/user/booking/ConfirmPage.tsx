@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Calendar, CalendarPlus, Check, ChevronLeft, Clock, Info, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -14,6 +14,7 @@ import {
   checkInWindow,
   dayKey,
   fmtDayLong,
+  fmtDayTitle,
   fmtDuration,
   fmtTime,
   fmtTimeRange,
@@ -35,6 +36,11 @@ function SuccessScreen({ booking }: { booking: Booking }) {
   const navigate = useNavigate();
   const [calendar, setCalendar] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const code = bookingCode(booking);
+
+  // Apare pe aceeași adresă ca pasul 2, deci pagina ar rămâne derulată.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   async function addToCalendar() {
     setCalendar('busy');
@@ -72,12 +78,12 @@ function SuccessScreen({ booking }: { booking: Booking }) {
         <div className="mt-5 grid w-full grid-cols-[1.3fr_1fr_auto] gap-3 border-t border-dashed border-line pt-4 text-left">
           {[
             [t('user.confirm.success.courtCol'), booking.resource_name],
-            [t('user.confirm.success.dateCol'), fmtDayLong(booking.start, lang)],
+            [t('user.confirm.success.dateCol'), fmtDayTitle(booking.start, lang)],
             [t('user.confirm.success.timeCol'), fmtTimeRange(booking.start, booking.end)],
-          ].map(([label, value], i) => (
+          ].map(([label, value]) => (
             <div key={label} className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{label}</p>
-              <p className={cn('mt-0.5 truncate text-sm font-extrabold text-ink', i === 1 && 'capitalize')}>{value}</p>
+              <p className="mt-0.5 truncate text-sm font-extrabold text-ink">{value}</p>
             </div>
           ))}
         </div>
@@ -276,7 +282,7 @@ export default function ConfirmPage() {
               </span>
               <span className="text-xs font-semibold">{t('user.confirm.dateLabel')}</span>
             </div>
-            <span className="text-sm font-bold capitalize text-ink">{fmtDayLong(start, lang)}</span>
+            <span className="text-sm font-bold text-ink">{fmtDayTitle(start, lang)}</span>
           </div>
           <div className="flex items-center justify-between gap-3 py-3">
             <div className="flex items-center gap-2.5 text-muted">
@@ -366,7 +372,7 @@ export default function ConfirmPage() {
                   type="button"
                   aria-label={t('user.confirm.decreaseParticipantsAria')}
                   onClick={() => setParticipants((p) => Math.max(1, p - 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-subtle font-bold text-ink transition-colors hover:bg-line/70"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-subtle font-bold text-ink transition-colors hover:bg-line/70"
                 >
                   -
                 </button>
@@ -377,7 +383,7 @@ export default function ConfirmPage() {
                   type="button"
                   aria-label={t('user.confirm.increaseParticipantsAria')}
                   onClick={() => setParticipants((p) => Math.min(maxCapacity, p + 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-subtle font-bold text-ink transition-colors hover:bg-line/70"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-subtle font-bold text-ink transition-colors hover:bg-line/70"
                 >
                   +
                 </button>
@@ -418,7 +424,10 @@ export default function ConfirmPage() {
         </div>
       </main>
 
-      <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">
+      <footer className="sticky bottom-[calc(var(--nav-h)-2px)] z-20 flex gap-2.5 border-t border-line bg-surface px-4 py-3.5">
+        <Button variant="outline" size="lg" onClick={back} className="!px-5">
+          {t('user.confirm.back')}
+        </Button>
         <Button
           variant="accent"
           size="lg"
@@ -442,12 +451,9 @@ export default function ConfirmPage() {
               },
             )
           }
-          className="w-full"
+          className="flex-1 !px-4"
         >
           {create.isPending ? t('user.confirm.submitting') : t('user.confirm.submit')}
-        </Button>
-        <Button variant="outline" size="md" onClick={back} className="w-full">
-          {t('user.confirm.back')}
         </Button>
       </footer>
     </div>

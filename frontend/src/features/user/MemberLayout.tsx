@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/feedback';
 /** Cadrul PWA pentru studenți, profesori și externi: o coloană de telefon + navigarea de jos (UI-02). */
 export function MemberLayout() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col border-x border-line bg-canvas shadow-card">
+    <div className="mx-auto flex min-h-screen min-h-dvh max-w-md flex-col border-line bg-canvas sm:border-x sm:shadow-card">
       <div className="flex min-h-0 flex-1 flex-col">
         <Suspense
           fallback={

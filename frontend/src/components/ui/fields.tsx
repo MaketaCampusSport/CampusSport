@@ -50,8 +50,9 @@ export function Field({ label, hint, error, className, srOnlyLabel, children }: 
   );
 }
 
+/** Sub 16px, Safari pe iPhone mărește pagina când atingi câmpul; de aceea textul e mai mare pe telefon. */
 export const controlClasses =
-  'h-12 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink transition-colors placeholder:text-muted/70 hover:border-muted/50 focus-visible:border-brand aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
+  'h-12 w-full rounded-2xl border border-line bg-surface px-4 text-base text-ink md:text-[15px] transition-colors placeholder:text-muted/70 hover:border-muted/50 focus-visible:border-brand aria-[invalid=true]:border-danger disabled:cursor-not-allowed disabled:opacity-60';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },

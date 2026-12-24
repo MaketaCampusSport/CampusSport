@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ErrorState, Spinner } from '@/components/ui/feedback';
 import { toast } from '@/stores/toastStore';
-import { bookingCode, checkInWindow, fmtDayLong, fmtTimeRange, langOf } from '../lib';
+import { bookingCode, checkInWindow, fmtDayTitle, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { downloadBookingCalendar, useTerms } from '../queries';
 import { useBookingSports } from './sports';
@@ -55,9 +55,9 @@ export default function QrPage() {
                 <span className="font-mono text-xs font-bold text-muted">{code}</span>
               </div>
               <p className="heading mt-1 text-2xl normal-case leading-tight text-ink">{b.resource_name}</p>
-              <p className="mt-1.5 flex items-center gap-2 text-sm font-medium capitalize text-ink/80">
+              <p className="mt-1.5 flex items-center gap-2 text-sm font-medium text-ink/80">
                 <Calendar size={17} className="text-ink/70" aria-hidden />
-                {fmtDayLong(b.start, lang)} · {fmtTimeRange(b.start, b.end)}
+                {fmtDayTitle(b.start, lang)} · {fmtTimeRange(b.start, b.end)}
               </p>
             </Card>
 
