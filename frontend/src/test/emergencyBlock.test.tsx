@@ -153,7 +153,7 @@ describe('Check-in la intrare (FR-15)', () => {
     );
     const user = userEvent.setup();
     wrap(<CheckInPage />);
-    await user.type(screen.getByLabelText(/conținutul codului qr/i), 'bk-7.n0nce.s1g');
+    await user.type(screen.getByLabelText(/codul rezervării/i), 'bk-7.n0nce.s1g');
     await user.click(screen.getByRole('button', { name: /verifică/i }));
     expect(await screen.findByText('Ana Rusu')).toBeInTheDocument();
     expect(screen.getByText(/persoană externă/i)).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('Check-in la intrare (FR-15)', () => {
     );
     const user = userEvent.setup();
     wrap(<CheckInPage />);
-    await user.type(screen.getByLabelText(/conținutul codului qr/i), 'bk-7.n0nce.s1g');
+    await user.type(screen.getByLabelText(/codul rezervării/i), 'bk-7.n0nce.s1g');
     await user.click(screen.getByRole('button', { name: /verifică/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/nu este permis acum/i);
   });
@@ -176,8 +176,8 @@ describe('Check-in la intrare (FR-15)', () => {
   it('un cod fără forma tokenului e respins local', async () => {
     const user = userEvent.setup();
     wrap(<CheckInPage />);
-    await user.type(screen.getByLabelText(/conținutul codului qr/i), 'DEMO-OK');
+    await user.type(screen.getByLabelText(/codul rezervării/i), 'DEMO-OK');
     await user.click(screen.getByRole('button', { name: /verifică/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/nu este valid/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nu are forma corectă/i);
   });
 });

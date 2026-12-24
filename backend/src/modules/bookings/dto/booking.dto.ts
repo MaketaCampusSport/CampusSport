@@ -133,6 +133,16 @@ export class BookingPage {
   @ApiProperty({ type: [BookingResponse] }) items: BookingResponse[];
 }
 
+/** `BookingTerms` schema: the rules of the caller's role that the app shows as text. */
+export class BookingTermsResponse {
+  @ApiProperty({ example: 168, description: 'Cu câte ore înainte se poate rezerva (BR-03).' })
+  booking_window_hours: number;
+  @ApiProperty({ example: 2, description: 'BR-04.' }) cancel_free_hours: number;
+  @ApiProperty({ example: 10, description: 'BR-05.' }) checkin_minutes_before: number;
+  @ApiProperty({ example: 15, description: 'BR-05.' }) checkin_minutes_after: number;
+  @ApiProperty({ example: 10, description: 'BR-07.' }) waitlist_offer_minutes: number;
+}
+
 /** `Quota` schema. */
 export class QuotaResponse {
   @ApiProperty({ format: 'date', example: '2026-11-01', description: 'Prima zi a lunii.' }) month: string;
@@ -151,4 +161,5 @@ export class QuotaResponse {
     description: 'Câte rezervări viitoare active poate avea simultan apelantul (BR-02); `null` fără limită.',
   })
   max_active_bookings: number | null;
+  @ApiProperty({ type: BookingTermsResponse }) terms: BookingTermsResponse;
 }

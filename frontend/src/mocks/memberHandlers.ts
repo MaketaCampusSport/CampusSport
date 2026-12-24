@@ -68,6 +68,18 @@ function quotaOf(user: User) {
     active_bookings: active,
     max_active_bookings:
       user.role === 'admin' ? null : hasQuota ? db.settings.max_active_bookings : db.settings.max_active_bookings_teacher,
+    terms: {
+      booking_window_hours:
+        user.role === 'student'
+          ? db.settings.booking_window_days_student * 24
+          : user.role === 'external'
+            ? db.settings.booking_window_hours_external
+            : db.settings.booking_window_days_teacher * 24,
+      cancel_free_hours: db.settings.cancel_free_hours,
+      checkin_minutes_before: db.settings.checkin_minutes_before,
+      checkin_minutes_after: db.settings.checkin_minutes_after,
+      waitlist_offer_minutes: db.settings.waitlist_offer_minutes,
+    },
   };
 }
 

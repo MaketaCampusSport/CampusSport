@@ -11,7 +11,8 @@
     "prevPage": "Pagina anterioară",
     "nextPage": "Pagina următoare",
     "notAvailableTitle": "Funcție indisponibilă momentan pe server",
-    "notAvailableBody": "Serverul nu implementează încă această operație (501). Formularul se activează imediat ce ruta este disponibilă."
+    "notAvailableBody": "Funcția este în lucru. Formularul se activează când este gata.",
+    "showPassword": "Arată parola"
   },
   "errors": {
     "generic": "Ceva nu a mers. Încearcă din nou.",
@@ -447,11 +448,12 @@
     "hourlyAlt": "Grafic cu bare: ocuparea medie pe fiecare oră",
     "hour": "Ora",
     "perResource": "Ocupare pe resurse",
-    "byCategory": "Rezervări: {{members}} ale membrilor, {{externals}} ale externilor"
+    "byCategory": "Rezervări: {{members}} ale membrilor, {{externals}} ale externilor",
+    "occupancy": "Ocupare"
   },
   "rules": {
     "title": "Reguli",
-    "subtitle": "Regulile de rezervare se aplică imediat, fără redeploy.",
+    "subtitle": "Regulile de rezervare se aplică imediat.",
     "updatedAt": "Ultima modificare: {{at}}.",
     "groups": {
       "quota": "Cote",
@@ -615,7 +617,7 @@
   },
   "users": {
     "title": "Utilizatori",
-    "subtitle": "Creează, modifică și șterge conturi; suspendă temporar utilizatorii (de ex. după no-show-uri repetate).",
+    "subtitle": "Creează, modifică și șterge conturi; suspendă temporar utilizatorii (de ex. după neprezentări repetate).",
     "search": "Caută după nume sau email",
     "filters": {
       "role": "Rol",
@@ -702,7 +704,7 @@
       "allStatuses": "Toate stările"
     },
     "status": {
-      "active": "Activă",
+      "active": "Confirmată",
       "completed": "Încheiată",
       "no_show": "Neprezentare",
       "cancelled": "Anulată"
@@ -739,12 +741,12 @@
   },
   "checkin": {
     "title": "Check-in la intrare",
-    "subtitle": "Scanează codul QR al rezervării sau introdu conținutul lui manual.",
+    "subtitle": "Scanează codul QR al rezervării sau scrie codul scurt de sub el.",
     "startCamera": "Pornește camera",
     "stopCamera": "Oprește camera",
     "cameraError": "Camera nu a putut fi pornită. Permite accesul la cameră sau folosește codul manual.",
-    "manualLabel": "Conținutul codului QR",
-    "manualHint": "Forma: <rezervare>.<nonce>.<semnătură>",
+    "manualLabel": "Codul rezervării",
+    "manualHint": "Cele 8 caractere afișate sub codul QR. Verifică apoi numele titularului.",
     "verify": "Verifică",
     "resultTitle": "Rezultat",
     "idle": "Rezultatul verificării apare aici.",
@@ -759,7 +761,8 @@
       "BOOKING_NOT_ACTIVE": "Rezervarea a fost anulată sau s-a încheiat.",
       "QR_INVALID": "Codul QR nu este valid sau nu este pentru azi.",
       "CHECKIN_WINDOW_CLOSED": "Check-in-ul nu este permis acum (în afara ferestrei din jurul orei de început).",
-      "NOT_FOUND": "Rezervarea nu există."
+      "NOT_FOUND": "Nu există o rezervare cu acest cod în jurul orei curente.",
+      "CODE_INVALID": "Codul nu are forma corectă. Scrie cele 8 caractere de sub codul QR."
     }
   },
   "account": {

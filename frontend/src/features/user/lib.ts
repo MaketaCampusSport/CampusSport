@@ -1,12 +1,16 @@
-import type { Booking, Sport } from '@/api/generated';
+import type { Booking, BookingTerms, Sport } from '@/api/generated';
 
 /** Ora bazei sportive (backend: FACILITY_TIMEZONE). Toate orele afișate sunt în acest fus, nu în cel al telefonului. */
 export const FACILITY_TZ = 'Europe/Bucharest';
 
-/** Implicitele din specificație (BR-04, BR-05); regulile reale le aplică serverul. */
-export const CHECKIN_BEFORE_MIN = 10;
-export const CHECKIN_AFTER_MIN = 15;
-export const FREE_CANCEL_HOURS = 2;
+/** Valorile implicite din SRS 9.2, folosite doar până răspunde serverul cu cele din Reguli (`GET /me/quota`). */
+export const DEFAULT_TERMS: BookingTerms = {
+  booking_window_hours: 24,
+  cancel_free_hours: 2,
+  checkin_minutes_before: 10,
+  checkin_minutes_after: 15,
+  waitlist_offer_minutes: 10,
+};
 
 export type Lang = 'ro' | 'en';
 export const langOf = (language: string | undefined): Lang => (language?.startsWith('en') ? 'en' : 'ro');
@@ -41,8 +45,8 @@ export function dayKey(date: Date | string = new Date()): string {
 }
 
 /** Următoarele `count` zile (începând de azi, în fusul bazei), ca chei `YYYY-MM-DD` + o oră de referință (prânz). */
-export function nextDays(count: number): { key: string; noon: string }[] {
-  const today = dayKey();
+export function nextDays(count: number, now = new Date()): { key: string; noon: string }[] {
+  const today = dayKey(now);
   const [y, m, d] = today.split('-').map(Number);
   return Array.from({ length: count }, (_, i) => {
     const noon = new Date(Date.UTC(y!, m! - 1, d! + i, 10));
@@ -50,10 +54,16 @@ export function nextDays(count: number): { key: string; noon: string }[] {
   });
 }
 
-export function checkInWindow(start: string): string {
+/** Zilele în care rolul poate rezerva: de azi până la ziua în care se închide fereastra de rezervare. */
+export function bookableDays(terms: BookingTerms, now = new Date()): { key: string; noon: string }[] {
+  const last = dayKey(new Date(now.getTime() + terms.booking_window_hours * 3_600_000));
+  return nextDays(Math.ceil(terms.booking_window_hours / 24) + 2, now).filter((d) => d.key <= last);
+}
+
+export function checkInWindow(start: string, terms: BookingTerms): string {
   const s = new Date(start).getTime();
-  return `${fmtTime(new Date(s - CHECKIN_BEFORE_MIN * 60_000).toISOString())} – ${fmtTime(
-    new Date(s + CHECKIN_AFTER_MIN * 60_000).toISOString(),
+  return `${fmtTime(new Date(s - terms.checkin_minutes_before * 60_000).toISOString())} – ${fmtTime(
+    new Date(s + terms.checkin_minutes_after * 60_000).toISOString(),
   )}`;
 }
 

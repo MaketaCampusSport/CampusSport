@@ -9,10 +9,12 @@ import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/feedback';
 import { Modal } from '@/components/ui/Modal';
 import { bookingCode, checkInWindow, fmtDayLong, fmtDayNumber, fmtTimeRange, fmtWeekdayShort, langOf } from '../lib';
+import { useTerms } from '../queries';
 
 /** Codul QR al rezervării (semnat de server; valabil doar în ziua rezervării – FR-03, NFR-09). */
 export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const code = bookingCode(booking);
   // Lista de rezervări poate omite tokenul; detaliul îl include pentru titular.
@@ -52,7 +54,7 @@ export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking;
       </div>
 
       <div className="mt-3 rounded-2xl bg-brand-soft p-3 text-left">
-        <p className="text-xs font-bold text-brand-text">{t('user.qr.window', { window: checkInWindow(booking.start) })}</p>
+        <p className="text-xs font-bold text-brand-text">{t('user.qr.window', { window: checkInWindow(booking.start, terms) })}</p>
         <p className="mt-0.5 text-[11px] leading-snug text-ink/80">{t('user.qr.hint')}</p>
       </div>
     </Modal>
@@ -70,8 +72,8 @@ export default function QrTicketCard({ booking }: { booking: Booking }) {
     <>
       <Card aria-label={t('user.qr.next')} className="flex items-center gap-3 border border-line/60 p-3.5">
         <div className="flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand text-white">
-          <span className="text-[10px] font-bold uppercase leading-none tracking-wider opacity-90">{fmtWeekdayShort(booking.start, lang)}</span>
-          <span className="heading mt-0.5 text-2xl leading-tight">{fmtDayNumber(booking.start)}</span>
+          <span className="text-[10px] font-bold uppercase leading-none tracking-wider">{fmtWeekdayShort(booking.start, lang)}</span>
+          <span className="heading mt-0.5 text-2xl leading-tight text-white">{fmtDayNumber(booking.start)}</span>
         </div>
 
         <button

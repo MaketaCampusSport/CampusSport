@@ -7,9 +7,9 @@ import { resetMemberMocks } from '@/mocks/memberHandlers';
 import { server } from '@/mocks/node';
 import { setCurrentUser } from '@/mocks/session';
 import { signInAs } from '@/test/session';
-import { slotView } from './booking/SearchPage';
+import { slotView, upcomingSlots } from './booking/SearchPage';
 import { placeLabel } from './lib';
-import { checkInWindow, dayKey, fmtTime } from './lib';
+import { bookableDays, checkInWindow, dayKey, DEFAULT_TERMS, fmtTime } from './lib';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -54,7 +54,34 @@ describe('orele bazei (Europe/Bucharest, DST)', () => {
   it('afișează ora locală a bazei, nu ora UTC din ISO', () => {
     expect(fmtTime('2026-07-01T15:00:00Z')).toBe('18:00'); // EEST, +03:00
     expect(fmtTime('2026-11-05T16:00:00Z')).toBe('18:00'); // EET, +02:00
-    expect(checkInWindow('2026-11-05T16:00:00Z')).toBe('17:50 – 18:15');
+    expect(checkInWindow('2026-11-05T16:00:00Z', DEFAULT_TERMS)).toBe('17:50 – 18:15');
+  });
+
+  it('termenele vin din Reguli, nu din aplicație', () => {
+    const terms = { ...DEFAULT_TERMS, checkin_minutes_before: 30, checkin_minutes_after: 5 };
+    expect(checkInWindow('2026-11-05T16:00:00Z', terms)).toBe('17:30 – 18:05');
+  });
+
+  it('căutarea arată toate zilele în care rolul poate rezerva', () => {
+    const days = (hours: number, now: string) => bookableDays({ ...DEFAULT_TERMS, booking_window_hours: hours }, new Date(now)).map((d) => d.key);
+    const noon = '2026-12-24T10:00:00Z';
+    expect(days(24, noon)).toEqual(['2026-12-24', '2026-12-25']);
+    expect(days(7 * 24, noon)).toHaveLength(8);
+    expect(days(14 * 24, noon).at(-1)).toBe('2027-01-07');
+    expect(days(1, noon)).toEqual(['2026-12-24']);
+  });
+
+  it('orele trecute dispar; rezervarea mea în desfășurare rămâne', () => {
+    const at = (h: number, over: Partial<Slot> = {}): Slot => ({
+      start: `2026-12-24T${h}:00:00Z`,
+      end: `2026-12-24T${h + 1}:00:00Z`,
+      status: 'free',
+      bookable: true,
+      ...over,
+    });
+    const now = Date.parse('2026-12-24T12:30:00Z');
+    expect(upcomingSlots([at(11), at(12), at(13)], now).map((s) => s.start.slice(11, 13))).toEqual(['13']);
+    expect(upcomingSlots([at(11, { status: 'mine' }), at(12, { status: 'mine' })], now)).toHaveLength(1);
   });
 
   it('cheia zilei folosește fusul bazei', () => {

@@ -51,9 +51,9 @@ const NAV: NavItem[] = [
 export function Sidebar({ user }: { user: User }) {
   const { t } = useTranslation();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 flex w-[264px] flex-col bg-navy px-4 py-6">
+    <aside className="fixed inset-y-0 left-0 z-30 flex w-[264px] flex-col bg-navy px-4 py-5">
       <div className="px-2">
-        <Logo />
+        <Logo onDark />
         {USE_MOCKS && (
           <span className="mt-3 inline-block rounded-full bg-sun px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-onsun">
             Demo
@@ -61,7 +61,8 @@ export function Sidebar({ user }: { user: User }) {
         )}
       </div>
 
-      <nav aria-label={t('nav.label')} className="mt-8 flex-1 space-y-1 overflow-y-auto">
+      {/* Paginile își împart înălțimea, ca să încapă toate și pe un ecran de laptop. */}
+      <nav aria-label={t('nav.label')} className="mt-5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
         {NAV.map(({ to, labelKey, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -69,7 +70,7 @@ export function Sidebar({ user }: { user: User }) {
             end={end}
             className={({ isActive }) =>
               cn(
-                'flex h-[52px] items-center gap-3.5 rounded-2xl px-4 text-[15px] font-semibold transition-colors',
+                'flex max-h-[52px] min-h-[34px] flex-1 items-center gap-3.5 rounded-2xl px-4 text-[15px] font-semibold transition-colors',
                 isActive ? 'bg-brand text-white' : 'text-slate-300 hover:bg-navy-2 hover:text-white',
               )
             }

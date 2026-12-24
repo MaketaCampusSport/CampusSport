@@ -10,12 +10,13 @@ import { ErrorState, Spinner } from '@/components/ui/feedback';
 import { toast } from '@/stores/toastStore';
 import { bookingCode, checkInWindow, fmtDayLong, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
-import { downloadBookingCalendar } from '../queries';
+import { downloadBookingCalendar, useTerms } from '../queries';
 import { useBookingSports } from './sports';
 
 /** „Codul tău de acces” (Figma 04 · Cod QR · Check-in): QR-ul semnat de server, valabil în ziua rezervării. */
 export default function QrPage() {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const { bookingId } = useParams();
   const booking = useQuery({
@@ -72,7 +73,7 @@ export default function QrPage() {
             </Card>
 
             <div className="rounded-2xl bg-brand-soft p-4">
-              <p className="heading text-lg normal-case text-brand-text">{t('user.qr.window', { window: checkInWindow(b.start) })}</p>
+              <p className="heading text-lg normal-case text-brand-text">{t('user.qr.window', { window: checkInWindow(b.start, terms) })}</p>
               <p className="mt-1 text-xs font-medium text-ink/80">{t('user.qr.windowBody')}</p>
             </div>
 

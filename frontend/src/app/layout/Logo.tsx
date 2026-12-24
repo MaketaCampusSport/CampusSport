@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/cn';
 
-/** `admin` adaugă eticheta „Administrare” sub nume (panoul și autentificarea administratorilor). */
-export function Logo({ admin = true }: { admin?: boolean }) {
+/** `onDark` = pe bara laterală, mereu închisă; altfel textul urmează tema. `admin` adaugă eticheta „Administrare” sub nume (panoul și autentificarea administratorilor). */
+export function Logo({ admin = true, onDark = false }: { admin?: boolean; onDark?: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3">
@@ -12,8 +13,8 @@ export function Logo({ admin = true }: { admin?: boolean }) {
         C
       </span>
       <div className="leading-tight">
-        <p className="heading text-lg !text-white">CampusSport</p>
-        {admin && <p className="text-[13px] text-slate-400">{t('nav.adminLabel')}</p>}
+        <p className={cn('heading text-lg', onDark && 'text-white')}>CampusSport</p>
+        {admin && <p className={cn('text-[13px]', onDark ? 'text-slate-400' : 'text-muted')}>{t('nav.adminLabel')}</p>}
       </div>
     </div>
   );

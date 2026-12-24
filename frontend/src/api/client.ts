@@ -163,6 +163,7 @@ export const client = {
     createResource: (input: ResourceInput) => http.post<Resource>('/admin/resources', input),
     updateResource: (id: string, input: ResourceInput) => http.patch<Resource>(`/admin/resources/${enc(id)}`, input),
 
+    checkInByCode: (code: string) => http.post<CheckInResult>('/admin/bookings/check-in', { code }),
     bookings: (q: ListBookingsData['query'] = {}) => http.get<BookingPage>('/admin/bookings', q),
     cancelBooking: (id: string, reason: string) =>
       http.post<CancellationResult>(`/admin/bookings/${enc(id)}/cancel`, { reason }),

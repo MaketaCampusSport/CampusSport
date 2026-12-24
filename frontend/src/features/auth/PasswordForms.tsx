@@ -6,7 +6,7 @@ import type { PasswordRegistration, Session } from '@/api/generated';
 import { ApiError } from '@/api/http';
 import { useSession } from '@/auth/sessionStore';
 import { Button } from '@/components/ui/Button';
-import { Field, Input } from '@/components/ui/fields';
+import { Field, Input, PasswordInput } from '@/components/ui/fields';
 import { accountTypeFor, toE164 } from './emailRole';
 
 /** Aceeași limită ca `PasswordRegistration.password` (minLength) din specificație. */
@@ -50,9 +50,8 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: (s: Session) => 
       </Field>
       <Field label={t('auth.password.password')} error={errorText(login.error, t('errors.generic'))}>
         {(control) => (
-          <Input
+          <PasswordInput
             {...control}
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
@@ -134,9 +133,8 @@ export function PasswordRegisterForm({ onSignedIn }: { onSignedIn: (s: Session) 
       ) : null}
       <Field label={t('auth.password.password')} hint={t('auth.password.passwordHint', { min: MIN_PASSWORD_LENGTH })}>
         {(control) => (
-          <Input
+          <PasswordInput
             {...control}
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"

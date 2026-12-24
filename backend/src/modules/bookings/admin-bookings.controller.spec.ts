@@ -9,7 +9,7 @@ const COURT = EXAMPLE_RESOURCES.basketballCourt.id;
 
 describe('AdminBookingsController', () => {
   let t: TestApp;
-  const adminBookings = { list: jest.fn(), cancel: jest.fn() };
+  const adminBookings = { list: jest.fn(), cancel: jest.fn(), checkInByCode: jest.fn() };
 
   beforeAll(async () => {
     t = await createTestApp({
@@ -19,6 +19,21 @@ describe('AdminBookingsController', () => {
   });
   afterAll(() => t.close());
   beforeEach(() => jest.clearAllMocks());
+
+  describe('POST /admin/bookings/check-in', () => {
+    const post = (auth: string, code: unknown) =>
+      t.http().post('/api/v1/admin/bookings/check-in').set('Authorization', auth).send({ code });
+
+    it('200 with the code in lower case; 422 for anything else; 403 for students', async () => {
+      adminBookings.checkInByCode.mockResolvedValue({ holder_name: 'Ion Popescu' });
+      const auth = await t.bearer('admin');
+      await post(auth, ' E3A94F60 ').expect(200, { holder_name: 'Ion Popescu' });
+      expect(adminBookings.checkInByCode).toHaveBeenCalledWith(expect.anything(), 'e3a94f60');
+      for (const bad of ['e3a9', '%%%%%%%%', 12345678, undefined]) await post(auth, bad).expect(422);
+      await post(await t.bearer('student'), 'e3a94f60').expect(403);
+      expect(adminBookings.checkInByCode).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe('GET /admin/bookings', () => {
     it('200 page of Booking with the filters passed through', async () => {

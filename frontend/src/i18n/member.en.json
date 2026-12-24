@@ -63,7 +63,8 @@
         "quota": "You have used your monthly quota: you can only book slots still free in the last 24 h, one at a time, or join the waitlist.",
         "quotaExternal": "You have used your monthly quota. You can book again next month.",
         "window": "The free times are outside your booking window."
-      }
+      },
+      "dayOver": "No more hours available today."
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRM",
@@ -84,7 +85,7 @@
       "quotaUsage": "Uses 1 entry from your quota",
       "quotaRemaining": "{{remaining}} of {{total}} left",
       "freeCancelRule": "Free cancellation up to {{hours}} h before",
-      "checkInRule": "QR check-in between -10 and +15 min ({{window}})",
+      "checkInRule": "QR check-in between {{window}}",
       "submit": "Confirm booking",
       "submitting": "Confirming…",
       "back": "Back",
@@ -131,12 +132,12 @@
       "aria": "Booking QR code {{code}}",
       "unavailable": "The QR code cannot be loaded right now.",
       "window": "Check-in: {{window}}",
-      "hint": "Show the QR code to the staff at the entrance (-10/+15 min around the booking time).",
+      "hint": "Show the QR code to the staff at the entrance during the check-in window.",
       "next": "Next booking",
       "openAria": "Open the QR code for {{name}}",
       "activeBooking": "Active booking",
       "codeLabel": "Code: {{code}}",
-      "windowBody": "Entry from 10 min before until 15 min after the booking starts (−10/+15 min).",
+      "windowBody": "Entry is allowed only during this window.",
       "help": "Show the QR code to the staff at the entrance. Turn up the screen brightness. If it cannot be scanned, give them {{code}}.",
       "backToBooking": "Back to booking"
     },
@@ -193,7 +194,7 @@
       "confirmSpot": "Confirm the spot",
       "wantSpot": "I want the spot",
       "noThanks": "No, thanks",
-      "rule": "The first to confirm gets the spot. Each offer is valid for 10 minutes, then it goes to the next person.",
+      "rule": "The first to confirm gets the spot. Each offer is valid for {{minutes}} min, then it goes to the next person.",
       "emptyActive": "You are not on any waitlist",
       "emptyHistory": "No history yet",
       "link_one": "Waitlist · {{count}} active",
@@ -209,7 +210,8 @@
         "title": "The spot was taken",
         "body": "Someone else confirmed first. Stay on the list and we will tell you about the next free spot.",
         "stay": "Stay on the list"
-      }
+      },
+      "browse": "Find a free spot"
     },
     "profile": {
       "eyebrow": "My account",
@@ -243,7 +245,7 @@
         "admin": "Administrator"
       },
       "userData": "User details",
-      "subscription": "Your plan",
+      "subscription": "Monthly quota",
       "remaining": "{{remaining}} of {{limit}} entries left",
       "renews": "Renews on {{date}}.",
       "history": "Booking history",

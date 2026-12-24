@@ -14,13 +14,13 @@ import { NUMERIC_RULE_KEYS, RULE_LIMITS, hasErrors, validateRules, type NumericR
 import { toast } from '@/stores/toastStore';
 import { errorMessage } from '../shared/errors';
 
-const GROUPS: { id: string; code: string; keys: NumericRuleKey[] }[] = [
-  { id: 'quota', code: 'BR-01 / BR-02', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
-  { id: 'duration', code: 'BR-08', keys: ['max_consecutive_hours', 'max_consecutive_hours_teacher'] },
-  { id: 'window', code: 'BR-03', keys: ['booking_window_days_student', 'booking_window_days_teacher', 'booking_window_hours_external'] },
-  { id: 'cancel', code: 'BR-04 / BR-05', keys: ['cancel_free_hours', 'checkin_minutes_before', 'checkin_minutes_after'] },
-  { id: 'noshow', code: 'BR-06 / BR-07', keys: ['no_show_threshold', 'no_show_suspension_days', 'waitlist_offer_minutes', 'waitlist_simultaneous_under_hours'] },
-  { id: 'slots', code: 'BR-08 / FR-24', keys: ['default_slot_minutes'] },
+const GROUPS: { id: string; keys: NumericRuleKey[] }[] = [
+  { id: 'quota', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
+  { id: 'duration', keys: ['max_consecutive_hours', 'max_consecutive_hours_teacher'] },
+  { id: 'window', keys: ['booking_window_days_student', 'booking_window_days_teacher', 'booking_window_hours_external'] },
+  { id: 'cancel', keys: ['cancel_free_hours', 'checkin_minutes_before', 'checkin_minutes_after'] },
+  { id: 'noshow', keys: ['no_show_threshold', 'no_show_suspension_days', 'waitlist_offer_minutes', 'waitlist_simultaneous_under_hours'] },
+  { id: 'slots', keys: ['default_slot_minutes'] },
 ];
 
 /** Starea formularului: numerele ca text, ca validarea să poată semnala valorile goale sau zecimale. */
@@ -96,7 +96,6 @@ export default function RulesPage() {
         <div className="grid grid-cols-2 gap-6">
           {GROUPS.map((g) => (
             <Card key={g.id} className="p-6">
-              <p className="eyebrow">{g.code}</p>
               <h2 className="heading mb-4 text-lg">{t(`rules.groups.${g.id}`)}</h2>
               <div className="space-y-4">
                 {g.keys.map((k) => {

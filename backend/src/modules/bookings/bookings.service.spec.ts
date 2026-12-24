@@ -514,6 +514,13 @@ describe('BookingsService.myQuota', () => {
       over_quota_last_24h_only: false,
       active_bookings: 1,
       max_active_bookings: 3,
+      terms: {
+        booking_window_hours: 168,
+        cancel_free_hours: 2,
+        checkin_minutes_before: 10,
+        checkin_minutes_after: 15,
+        waitlist_offer_minutes: 10,
+      },
     });
   });
 
@@ -525,6 +532,7 @@ describe('BookingsService.myQuota', () => {
       over_quota_last_24h_only: false,
       active_bookings: 2,
       max_active_bookings: 5,
+      terms: { booking_window_hours: 336 },
     });
     expect(await service.myQuota(TEST_USERS.admin, NOW)).toMatchObject({ max_active_bookings: null });
   });

@@ -29,9 +29,17 @@ function bookingRow(overrides: Partial<BookingRow> = {}): BookingRow {
 }
 
 /** Scripted database: each SQL statement is answered by the first matching handler. */
-function setup(options: { row?: BookingRow | null; refundable?: boolean; listed?: BookingRow[] } = {}) {
+function setup(
+  options: {
+    row?: BookingRow | null;
+    refundable?: boolean;
+    listed?: BookingRow[];
+    byCode?: { id: string }[];
+  } = {},
+) {
   const calls: { sql: string; params: unknown[] }[] = [];
   const handlers: [RegExp, (params: unknown[]) => unknown][] = [
+    [/left\(id::text, 8\)/, () => options.byCode ?? []],
     [/UPDATE monthly_quota SET refunded/, () => [options.refundable === false ? [] : [{}], 1]],
     [/^\s*SELECT o\.id, o\.resource_id/, () => options.listed ?? []],
     [/SELECT count\(\*\) AS n FROM occupancy o/, () => [{ n: String(options.listed?.length ?? 0) }]],
@@ -46,6 +54,7 @@ function setup(options: { row?: BookingRow | null; refundable?: boolean; listed?
   const current = options.row === undefined ? bookingRow() : options.row;
   const bookings = {
     loadRow: jest.fn(async () => current),
+    checkIn: jest.fn(async () => ({ holder_name: 'Ion Popescu' })),
   };
   const audit = { record: jest.fn() };
   const events = { bookingsCancelled: jest.fn() };
@@ -60,6 +69,33 @@ function setup(options: { row?: BookingRow | null; refundable?: boolean; listed?
   const sql = (re: RegExp) => calls.filter((c) => re.test(c.sql));
   return { service, bookings, audit, events, em, sql };
 }
+
+describe('AdminBookingsService.checkInByCode', () => {
+  const NOW = new Date('2026-11-12T17:55:00+02:00');
+
+  it('finds the booking by its first 8 characters and applies the usual check-in', async () => {
+    const { service, bookings, sql } = setup({ byCode: [{ id: EXAMPLE_BOOKING.id }] });
+    const code = EXAMPLE_BOOKING.id.slice(0, 8);
+    expect(await service.checkInByCode(TEST_USERS.admin, code, NOW)).toEqual({ holder_name: 'Ion Popescu' });
+    expect(sql(/left\(id::text, 8\)/)[0].params).toEqual([code, NOW]);
+    expect(bookings.checkIn).toHaveBeenCalledWith(
+      TEST_USERS.admin,
+      EXAMPLE_BOOKING.id,
+      { method: 'button' },
+      NOW,
+    );
+  });
+
+  it('NOT_FOUND for an unknown or ambiguous code', async () => {
+    for (const byCode of [[], [{ id: 'a' }, { id: 'b' }]]) {
+      const { service, bookings } = setup({ byCode });
+      await expect(service.checkInByCode(TEST_USERS.admin, 'e3a94f60', NOW)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      expect(bookings.checkIn).not.toHaveBeenCalled();
+    }
+  });
+});
 
 describe('AdminBookingsService.cancel', () => {
   const NOW = new Date('2026-11-12T17:30:00+02:00'); // 30 minutes before the start: too late for the holder

@@ -311,7 +311,7 @@ Modificările se aplică imediat.
 
 Check-in-ul se face din panoul de administrare, pagina **Check-in**, de pe un telefon sau o tabletă cu cameră.
 
-1. Apasă *Pornește camera* și scanează codul QR arătat de utilizator. Codul se poate și introduce manual, apoi apeși *Verifică*.
+1. Apasă *Pornește camera* și scanează codul QR arătat de utilizator. Dacă nu se poate scana, scrie cele 8 caractere de sub codul QR, apasă *Verifică* și compară numele afișat cu persoana.
 2. În dreapta apare rezultatul: check-in reușit sau motivul refuzului (cod invalid, check-in deja făcut, rezervare care nu mai este activă, în afara ferestrei de check-in).
 3. Check-in-ul este permis între 10 minute înainte și 15 minute după începerea rezervării. Fără check-in în acest interval, rezervarea devine neprezentare.
 

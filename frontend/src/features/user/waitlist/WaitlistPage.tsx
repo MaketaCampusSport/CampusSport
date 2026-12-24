@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 import { BottomSheet } from '../components/BottomSheet';
 import { bookingCode, checkInWindow, fmtDayLong, fmtTime, langOf, sportImage, sportName } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
-import { useAcceptOffer, useLeaveWaitlist, useMyWaitlist, useSports } from '../queries';
+import { useAcceptOffer, useLeaveWaitlist, useMyWaitlist, useSports, useTerms } from '../queries';
 
 const ACTIVE: WaitlistEntry['status'][] = ['waiting', 'offered'];
 
@@ -137,6 +137,7 @@ function EntryCard({ entry, onOpenOffer }: { entry: WaitlistEntry; onOpenOffer: 
 /** Figma 2.3 „Locul e al tău!”: rezervarea creată din ofertă, cu codul QR. */
 function SpotIsYours({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const code = bookingCode(booking);
@@ -153,7 +154,7 @@ function SpotIsYours({ booking }: { booking: Booking }) {
         <div className="mt-6 rounded-2xl bg-white p-2">
           {booking.qr_token && <QRCode value={booking.qr_token} size={168} fgColor="#0E1726" bgColor="#FFFFFF" aria-label={t('user.qr.aria', { code })} />}
         </div>
-        <p className="mt-2 text-xs font-medium text-muted">{t('user.waitlist.yours.checkIn', { window: checkInWindow(booking.start) })}</p>
+        <p className="mt-2 text-xs font-medium text-muted">{t('user.waitlist.yours.checkIn', { window: checkInWindow(booking.start, terms) })}</p>
       </main>
       <footer className="border-t border-line bg-surface px-4 py-4">
         <Button variant="accent" size="lg" onClick={() => navigate('/user/bookings')} className="w-full">
@@ -167,6 +168,7 @@ function SpotIsYours({ booking }: { booking: Booking }) {
 /** Lista de așteptare (FR-30 – FR-33): ofertele active, înscrierile în așteptare și istoricul. */
 export default function WaitlistPage() {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const { entryId } = useParams();
@@ -235,9 +237,14 @@ export default function WaitlistPage() {
             </TabsList>
             <TabsContent value="active">
               {list(active, t('user.waitlist.emptyActive'))}
+              {waitlist.isSuccess && active.length === 0 && (
+                <Button variant="accent" size="lg" onClick={() => navigate('/user/search')} className="w-full">
+                  {t('user.waitlist.browse')}
+                </Button>
+              )}
               <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-soft p-4 text-sm text-ink/80">
                 <Bell size={22} className="shrink-0 text-brand-text" aria-hidden />
-                <p>{t('user.waitlist.rule')}</p>
+                <p>{t('user.waitlist.rule', { minutes: terms.waitlist_offer_minutes })}</p>
               </div>
             </TabsContent>
             <TabsContent value="history">{list(history, t('user.waitlist.emptyHistory'))}</TabsContent>

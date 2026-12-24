@@ -13,7 +13,6 @@ import {
   bookingCode,
   checkInWindow,
   dayKey,
-  FREE_CANCEL_HOURS,
   fmtDayLong,
   fmtDuration,
   fmtTime,
@@ -24,13 +23,14 @@ import {
   sportImage,
   sportName,
 } from '../lib';
-import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, useQuota, useResource, useResourceDay, useSports } from '../queries';
+import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, useQuota, useResource, useResourceDay, useSports, useTerms } from '../queries';
 import { BottomSheet } from '../components/BottomSheet';
 import { freeLanesAt, slotsFrom } from './lanes';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
 function SuccessScreen({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const [calendar, setCalendar] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
@@ -65,7 +65,7 @@ function SuccessScreen({ booking }: { booking: Booking }) {
           )}
         </div>
         <p className="mt-2 text-xs font-medium text-muted">
-          {t('user.confirm.success.checkInNote')} <span className="font-bold text-ink">{checkInWindow(booking.start)}</span>
+          {t('user.confirm.success.checkInNote')} <span className="font-bold text-ink">{checkInWindow(booking.start, terms)}</span>
         </p>
         <span className="mt-1 font-mono text-[11px] font-bold text-muted">{code}</span>
 
@@ -109,6 +109,7 @@ function SuccessScreen({ booking }: { booking: Booking }) {
 /** Pasul 2 din 3: confirmarea rezervării (MAKETA-70). Slotul vine din URL: `/user/book/:resourceId?start&end&sport`. */
 export default function ConfirmPage() {
   const { t, i18n } = useTranslation();
+  const terms = useTerms();
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const { resourceId } = useParams();
@@ -357,7 +358,7 @@ export default function ConfirmPage() {
               </span>
                 <div>
                   <span className="block text-xs font-semibold">{t('user.confirm.participantsLabel')}</span>
-                  <span className="block text-[11px] text-muted/80">{t('user.confirm.participantsHint', { max: maxCapacity })}</span>
+                  <span className="block text-[11px] text-muted">{t('user.confirm.participantsHint', { max: maxCapacity })}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -411,8 +412,8 @@ export default function ConfirmPage() {
         <div className="flex gap-2.5 rounded-2xl bg-warn-soft px-4 py-3 text-warn-ink">
           <Info size={17} className="mt-0.5 shrink-0" aria-hidden />
           <div className="text-xs">
-            <p className="font-bold">{t('user.confirm.freeCancelRule', { hours: FREE_CANCEL_HOURS })}</p>
-            <p className="mt-0.5 font-medium">{t('user.confirm.checkInRule', { window: checkInWindow(start) })}</p>
+            <p className="font-bold">{t('user.confirm.freeCancelRule', { hours: terms.cancel_free_hours })}</p>
+            <p className="mt-0.5 font-medium">{t('user.confirm.checkInRule', { window: checkInWindow(start, terms) })}</p>
           </div>
         </div>
       </main>
