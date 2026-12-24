@@ -2436,6 +2436,55 @@
         }
       }
     },
+    "/admin/waitlist": {
+      "get": {
+        "tags": [
+          "Listă de așteptare"
+        ],
+        "operationId": "listWaitlist",
+        "summary": "Cine așteaptă un loc, în ordinea ofertelor",
+        "description": "Înscrierile active (`waiting`, `offered`), ordonate pe zile, apoi după prioritate și data înscrierii, ca la oferirea locului. Intervalele deja începute nu apar.",
+        "x-min-role": "admin",
+        "x-srs": [
+          "FR-30",
+          "FR-31",
+          "FR-43"
+        ],
+        "x-sdd-route": false,
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "Implicit toate zilele de azi încolo.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Înscrierile active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminWaitlistEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/me/waitlist": {
       "get": {
         "tags": [
@@ -4933,6 +4982,35 @@
           "offered",
           "accepted",
           "expired"
+        ]
+      },
+      "AdminWaitlistEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WaitlistEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "user_name",
+              "user_role",
+              "created_at"
+            ],
+            "properties": {
+              "user_name": {
+                "type": "string",
+                "example": "Ion Popescu"
+              },
+              "user_role": {
+                "$ref": "#/components/schemas/Role"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Data înscrierii."
+              }
+            }
+          }
         ]
       },
       "WaitlistEntry": {

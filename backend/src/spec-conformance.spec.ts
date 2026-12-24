@@ -20,7 +20,7 @@ import {
 } from './modules/bookings/bookings.controller';
 import { AdminCatalogController, CatalogController } from './modules/catalog/catalog.controller';
 import { NotificationsController } from './modules/notifications/notifications.controller';
-import { WaitlistController } from './modules/waitlist/waitlist.controller';
+import { AdminWaitlistController, WaitlistController } from './modules/waitlist/waitlist.controller';
 
 const CONTROLLERS = [
   AuthController,
@@ -35,6 +35,7 @@ const CONTROLLERS = [
   MyBookingsController,
   AdminBookingsController,
   WaitlistController,
+  AdminWaitlistController,
   NotificationsController,
   BlocksController,
   AdminController,
@@ -81,10 +82,10 @@ describe('API conformance with assets/livrabil05/openapi.json', () => {
   });
   afterAll(() => app.close());
 
-  it('implements all 67 operations with the same method and path', () => {
+  it('implements all 68 operations with the same method and path', () => {
     const expected = operations(spec);
     const actual = operations(generated);
-    expect(expected.size).toBe(67);
+    expect(expected.size).toBe(68);
     const missing = [...expected]
       .filter(([id, route]) => actual.get(id) !== route)
       .map(([id, route]) => `${id}: ${route} (got ${actual.get(id) ?? 'nothing'})`);
@@ -128,6 +129,6 @@ describe('API conformance with assets/livrabil05/openapi.json', () => {
       }
     }
     expect(problems).toEqual([]);
-    expect(checked).toBe(67);
+    expect(checked).toBe(68);
   });
 });

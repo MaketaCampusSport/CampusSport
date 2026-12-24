@@ -1,7 +1,7 @@
 import { AppException } from '../../common/errors/app.exception';
 import { EXAMPLE_BOOKING, EXAMPLE_SPORTS } from '../../database/seeds/example-data';
 import { createTestApp, TEST_USERS, TestApp } from '../../testing/test-app';
-import { WaitlistController } from './waitlist.controller';
+import { AdminWaitlistController, WaitlistController } from './waitlist.controller';
 import { WaitlistService } from './waitlist.service';
 
 /** `WaitlistJoin` example: slot entry. */
@@ -29,16 +29,40 @@ const ENTRY = {
 
 describe('WaitlistController', () => {
   let t: TestApp;
-  const waitlist = { join: jest.fn(), listMine: jest.fn(), leave: jest.fn(), accept: jest.fn() };
+  const waitlist = {
+    join: jest.fn(),
+    listMine: jest.fn(),
+    leave: jest.fn(),
+    accept: jest.fn(),
+    listForAdmin: jest.fn(),
+  };
 
   beforeAll(async () => {
     t = await createTestApp({
-      controllers: [WaitlistController],
+      controllers: [WaitlistController, AdminWaitlistController],
       providers: [{ provide: WaitlistService, useValue: waitlist }],
     });
   });
   afterAll(() => t.close());
   beforeEach(() => jest.clearAllMocks());
+
+  describe('GET /admin/waitlist', () => {
+    it('200 for administrators, with the optional day; 422 for a bad date; 403 and 401 otherwise', async () => {
+      const list = [
+        { ...ENTRY, user_name: 'Ion Popescu', user_role: 'student', created_at: JOIN_SLOT.start },
+      ];
+      waitlist.listForAdmin.mockResolvedValue(list);
+      const get = (q: string, auth: string) =>
+        t.http().get(`/api/v1/admin/waitlist${q}`).set('Authorization', auth);
+      const admin = await t.bearer('admin');
+      expect((await get('?date=2026-11-12', admin).expect(200)).body).toEqual(list);
+      await get('', admin).expect(200);
+      expect(waitlist.listForAdmin.mock.calls).toEqual([['2026-11-12'], [undefined]]);
+      await get('?date=12.11.2026', admin).expect(422);
+      await get('', await t.bearer('teacher')).expect(403);
+      await t.http().get('/api/v1/admin/waitlist').expect(401);
+    });
+  });
 
   describe('POST /waitlist', () => {
     it('201 WaitlistEntry for a slot', async () => {

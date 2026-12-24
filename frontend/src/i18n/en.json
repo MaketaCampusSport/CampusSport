@@ -108,7 +108,10 @@
       "loading": "Preparing the delivery report…",
       "progress": "Notified {{delivered}} of {{total}} users…",
       "done": "All {{total}} affected users were notified (push {{push}}, email {{email}}, SMS {{sms}})."
-    }
+    },
+    "waitlist": "Waitlist",
+    "waiting_one": "{{count}} person waiting",
+    "waiting_other": "{{count}} people waiting"
   },
   "resources": {
     "title": "Resources",
@@ -704,6 +707,7 @@
       "resource": "Resource",
       "holder": "Holder",
       "status": "Status",
+      "waitlist": "Waiting",
       "actions": "Actions"
     },
     "userId": "User {{id}}…",
@@ -726,6 +730,20 @@
     "toast": {
       "cancelled": "The booking on {{name}} was cancelled",
       "refunded": "The holder’s quota was refunded."
+    },
+    "waitlist": {
+      "title": "Waitlist",
+      "empty": "Nobody is waiting any more.",
+      "joined": "joined {{at}}",
+      "anyCourt": "any court",
+      "waiting": "Waiting",
+      "offeredUntil": "Offer until {{time}}",
+      "offeredAll": "Offer active",
+      "note": "If the slot frees up, it is offered in this order. Shortly before the start, it is offered to everyone at once.",
+      "open_one": "Waitlist: {{count}} person, {{name}}, {{time}}",
+      "open_other": "Waitlist: {{count}} people, {{name}}, {{time}}",
+      "cancelNote_one": "The slot will be offered to the person waiting.",
+      "cancelNote_other": "The slot will be offered to the {{count}} people waiting."
     }
   },
   "checkin": {

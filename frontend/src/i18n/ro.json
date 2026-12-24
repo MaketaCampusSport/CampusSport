@@ -108,7 +108,11 @@
       "loading": "Se pregătește raportul de trimitere…",
       "progress": "Anunțați {{delivered}} din {{total}} utilizatori…",
       "done": "Toți cei {{total}} utilizatori afectați au fost anunțați (push {{push}}, e-mail {{email}}, SMS {{sms}})."
-    }
+    },
+    "waitlist": "Listă de așteptare",
+    "waiting_one": "{{count}} persoană așteaptă",
+    "waiting_few": "{{count}} persoane așteaptă",
+    "waiting_other": "{{count}} de persoane așteaptă"
   },
   "resources": {
     "title": "Resurse",
@@ -714,6 +718,7 @@
       "resource": "Resursă",
       "holder": "Titular",
       "status": "Stare",
+      "waitlist": "Așteaptă",
       "actions": "Acțiuni"
     },
     "userId": "Utilizator {{id}}…",
@@ -737,6 +742,22 @@
     "toast": {
       "cancelled": "Rezervarea pe {{name}} a fost anulată",
       "refunded": "Cota titularului a fost restituită."
+    },
+    "waitlist": {
+      "title": "Lista de așteptare",
+      "empty": "Nu mai așteaptă nimeni.",
+      "joined": "înscris {{at}}",
+      "anyCourt": "orice teren",
+      "waiting": "Așteaptă",
+      "offeredUntil": "Ofertă până la {{time}}",
+      "offeredAll": "Ofertă activă",
+      "note": "Dacă locul se eliberează, este oferit în ordinea aceasta. Cu puțin timp înainte de oră, este oferit tuturor odată.",
+      "open_one": "Lista de așteptare: {{count}} persoană, {{name}}, {{time}}",
+      "open_few": "Lista de așteptare: {{count}} persoane, {{name}}, {{time}}",
+      "open_other": "Lista de așteptare: {{count}} de persoane, {{name}}, {{time}}",
+      "cancelNote_one": "Locul va fi oferit persoanei care așteaptă.",
+      "cancelNote_few": "Locul va fi oferit celor {{count}} persoane care așteaptă.",
+      "cancelNote_other": "Locul va fi oferit celor {{count}} de persoane care așteaptă."
     }
   },
   "checkin": {

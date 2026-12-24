@@ -248,7 +248,7 @@ Contul se creează din fila *Cont nou*, cu orice email din afara universității
 
 Panoul de administrare se deschide pe calculator. Meniul din stânga conține toate paginile.
 
-**Panou.** Arată situația zilei: rezervări, check-in-uri, neprezentări, gradul de ocupare și grila resurselor pe ore. Din grilă se poate bloca o resursă (butonul *Blochează*). *Exportă* descarcă situația zilei.
+**Panou.** Arată situația zilei: rezervări, check-in-uri, neprezentări, gradul de ocupare și grila resurselor pe ore. Clepsidra cu un număr arată că la ora aceea există listă de așteptare. Din grilă se poate bloca o resursă (butonul *Blochează*). *Exportă* descarcă situația zilei.
 
 ![Panoul de administrare](manual/10-admin-panou.jpg)
 
@@ -262,7 +262,7 @@ Panoul de administrare se deschide pe calculator. Meniul din stânga conține to
 
 **Sporturi.** Gestionezi lista sporturilor și dotările de care are nevoie fiecare (de exemplu, Tenis cere fileu de tenis). O resursă apare la un sport doar dacă are dotările cerute.
 
-**Rezervări.** Vezi toate rezervările pe zile, cu filtru după resursă și stare. O rezervare anulată de administrator îi restituie titularului intrarea din cotă, iar titularul primește o notificare.
+**Rezervări.** Vezi toate rezervările pe zile, cu filtru după resursă și stare. O rezervare anulată de administrator îi restituie titularului intrarea din cotă, iar titularul primește o notificare. Coloana *Așteaptă* arată câți sunt pe lista de așteptare a intervalului; la click vezi numele, în ordinea în care se oferă locul.
 
 ![Rezervările](manual/12-admin-rezervari.jpg)
 

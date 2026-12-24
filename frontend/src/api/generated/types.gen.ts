@@ -462,6 +462,15 @@ export type WaitlistJoin = {
 
 export type WaitlistStatus = 'waiting' | 'offered' | 'accepted' | 'expired';
 
+export type AdminWaitlistEntry = WaitlistEntry & {
+    user_name: string;
+    user_role: Role;
+    /**
+     * Data înscrierii.
+     */
+    created_at: string;
+};
+
 export type WaitlistEntry = {
     id: string;
     day: string;
@@ -2345,6 +2354,40 @@ export type JoinWaitlistResponses = {
 };
 
 export type JoinWaitlistResponse = JoinWaitlistResponses[keyof JoinWaitlistResponses];
+
+export type ListWaitlistData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Implicit toate zilele de azi încolo.
+         */
+        date?: string;
+    };
+    url: '/admin/waitlist';
+};
+
+export type ListWaitlistErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+    /**
+     * Rolul sau starea contului nu permite operația (`FORBIDDEN`, `ACCOUNT_SUSPENDED`).
+     */
+    403: Error;
+};
+
+export type ListWaitlistError = ListWaitlistErrors[keyof ListWaitlistErrors];
+
+export type ListWaitlistResponses = {
+    /**
+     * Înscrierile active.
+     */
+    200: Array<AdminWaitlistEntry>;
+};
+
+export type ListWaitlistResponse = ListWaitlistResponses[keyof ListWaitlistResponses];
 
 export type ListMyWaitlistData = {
     body?: never;

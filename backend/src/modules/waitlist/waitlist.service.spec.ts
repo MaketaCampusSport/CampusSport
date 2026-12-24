@@ -31,7 +31,7 @@ function setup(
 ) {
   const builderCalls: unknown[][] = [];
   const qb: Record<string, unknown> = {};
-  for (const name of ['where', 'andWhere', 'orderBy', 'addOrderBy']) {
+  for (const name of ['where', 'andWhere', 'orderBy', 'addOrderBy', 'innerJoinAndMapOne']) {
     qb[name] = (...args: unknown[]) => {
       builderCalls.push([name, ...args]);
       return qb;
@@ -183,6 +183,21 @@ describe('WaitlistService.join, validation (FR-13, FR-30)', () => {
     const boom = new Error('boom');
     entries.save.mockRejectedValueOnce(boom);
     await expect(waitlist.join(student, slotDto, NOW)).rejects.toBe(boom);
+  });
+});
+
+describe('WaitlistService.listForAdmin', () => {
+  it('one day or from today on, in the order in which a freed slot is offered', async () => {
+    const { waitlist, builderCalls } = setup();
+    await waitlist.listForAdmin(undefined, NOW);
+    expect(builderCalls).toContainEqual(['andWhere', 'w.day >= :day', { day: '2026-11-12' }]);
+    expect(builderCalls.filter(([m]) => String(m).endsWith('rderBy')).map(([, column]) => column)).toEqual([
+      'w.day',
+      'w.priority',
+      'w.created_at',
+    ]);
+    await waitlist.listForAdmin('2026-11-20', NOW);
+    expect(builderCalls).toContainEqual(['andWhere', 'w.day = :day', { day: '2026-11-20' }]);
   });
 });
 

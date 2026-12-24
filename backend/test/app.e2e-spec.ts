@@ -437,6 +437,29 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .send(join)
       .expect(201);
     expect(entry.body).toMatchObject({ priority: 2, status: 'waiting' });
+    // The administrator sees who waits, in the order of the offers: the teacher signed up later but goes first.
+    const [prof] = await teachers(1);
+    const teacher = t.bearer(prof, 'teacher');
+    const second = await t
+      .http()
+      .post('/api/v1/waitlist')
+      .set('Authorization', teacher)
+      .send(join)
+      .expect(201);
+    const waiting = async (auth: string, status = 200) =>
+      (
+        await t
+          .http()
+          .get(`/api/v1/admin/waitlist?date=${day.toISODate()}`)
+          .set('Authorization', auth)
+          .expect(status)
+      ).body;
+    expect(await waiting(admin)).toMatchObject([
+      { id: second.body.id, user_role: 'teacher', status: 'waiting', start: at(day, 20) },
+      { id: entry.body.id, user_role: 'student', user_name: expect.any(String) },
+    ]);
+    await waiting(student, 403);
+    await t.http().delete(`/api/v1/waitlist/${second.body.id}`).set('Authorization', teacher).expect(204);
     await t.http().post('/api/v1/waitlist').set('Authorization', student).send(join).expect(409);
 
     await t.http().delete(`/api/v1/bookings/${booked.body.id}`).set('Authorization', holder).expect(200);
@@ -446,6 +469,7 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .offerFreedPeriod(COURT, { start: new Date(at(day, 20)), end: new Date(at(day, 21)) });
     expect(offer.offeredTo).toEqual([entry.body.id]);
 
+    expect(await waiting(admin)).toMatchObject([{ id: entry.body.id, status: 'offered' }]);
     const mine = await t.http().get('/api/v1/me/waitlist').set('Authorization', student).expect(200);
     expect(mine.body[0]).toMatchObject({
       status: 'offered',
@@ -459,6 +483,7 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .expect(201);
     expect(accepted.body).toMatchObject({ resource_id: COURT, start: at(day, 20), status: 'active' });
     await t.http().post(`/api/v1/waitlist/${entry.body.id}/accept`).set('Authorization', student).expect(409);
+    expect(await waiting(admin)).toEqual([]);
   });
 
   it('check-in by button inside the window, then 409', async () => {
