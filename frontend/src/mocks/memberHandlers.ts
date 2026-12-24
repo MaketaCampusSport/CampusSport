@@ -24,6 +24,8 @@ interface MemberState {
 const state: Record<string, MemberState> = {};
 /** Rezervările anulate la timp, a căror intrare s-a restituit. */
 const refunded = new Set<string>();
+/** Data înscrierii pe lista de așteptare, pentru ordinea văzută de administrator. */
+const joined = new Map<string, string>();
 
 function stateOf(userId: string): MemberState {
   return (state[userId] ??= { waitlist: [], prefs: { push: true, email: true, sms: false, language: 'ro' } });
@@ -249,6 +251,24 @@ export const memberHandlers = [
   ),
 
   http.get(
+    url('/admin/waitlist'),
+    withUser((user, _s, { request }) => {
+      if (user.role !== 'admin') return apiError(403, 'FORBIDDEN', 'Nu ai acces.', 'Access denied.');
+      const date = new URL(request.url).searchParams.get('date');
+      const list = Object.entries(state).flatMap(([userId, s]) =>
+        s.waitlist
+          .filter((w) => (w.status === 'waiting' || w.status === 'offered') && (!date || w.day === date))
+          .map((w) => {
+            const u = db.users.find((x) => x.id === userId);
+            return { ...w, user_name: u?.full_name ?? userId, user_role: u?.role ?? 'student', created_at: joined.get(w.id) ?? new Date().toISOString() };
+          }),
+      );
+      list.sort((a, b) => a.day.localeCompare(b.day) || a.priority - b.priority || a.created_at.localeCompare(b.created_at));
+      return HttpResponse.json(list);
+    }),
+  ),
+
+  http.get(
     url('/me/waitlist'),
     withUser((_u, s) => HttpResponse.json(s.waitlist)),
   ),
@@ -270,6 +290,7 @@ export const memberHandlers = [
         status: 'waiting',
       };
       s.waitlist.push(entry);
+      joined.set(entry.id, new Date().toISOString());
       return HttpResponse.json(entry, { status: 201 });
     }),
   ),

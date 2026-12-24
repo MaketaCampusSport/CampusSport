@@ -15,6 +15,9 @@ export const keys = {
   delivery: (blockId: string) => ['blocks', 'delivery', blockId] as const,
   adminBookings: (q: ListBookingsData['query']) => ['admin-bookings', q ?? {}] as const,
   adminBookingsAll: ['admin-bookings'] as const,
+  /** Fără dată: toate zilele de azi încolo. */
+  waitlist: (date: string) => ['admin-waitlist', date] as const,
+  waitlistAll: ['admin-waitlist'] as const,
   report: (month: string) => ['report', month] as const,
   settings: ['settings'] as const,
   audit: (q: ListAuditLogData['query']) => ['audit', q ?? {}] as const,

@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { Hourglass, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Block } from '@/api/client';
@@ -49,6 +49,10 @@ export function DayGrid({ data, blockedBy, onBlock }: Props) {
             {t(`dashboard.state.${s}`)}
           </span>
         ))}
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
+          <Hourglass className="h-3.5 w-3.5" aria-hidden />
+          {t('dashboard.waitlist')}
+        </span>
       </div>
 
       <div role="table" aria-label={t('dashboard.gridLabel')} className="min-w-[960px]">
@@ -102,15 +106,28 @@ export function DayGrid({ data, blockedBy, onBlock }: Props) {
                 {row.cells.length === 0 && <span className="text-sm text-muted">{t('dashboard.closed')}</span>}
                 {row.cells.map((cell) => {
                   const range = `${fmtTime(cell.start)}–${fmtTime(cell.end)}`;
-                  const text = `${range} · ${t(`dashboard.state.${cell.state}`)}${cell.holder ? ` · ${cell.holder}` : ''}`;
+                  const text = `${range} · ${t(`dashboard.state.${cell.state}`)}${cell.holder ? ` · ${cell.holder}` : ''}${
+                    cell.waiting ? ` · ${t('dashboard.waiting', { count: cell.waiting })}` : ''
+                  }`;
                   return (
                     <span key={cell.start} className="absolute inset-y-0 px-[3px]" style={pos(cell.from, cell.to)}>
                       <Tooltip content={text}>
                         <button
                           type="button"
                           aria-label={`${row.name} · ${text}`}
-                          className={cn('block h-11 w-full rounded-xl transition-transform hover:scale-[1.06]', CELL_STYLES[cell.state])}
-                        />
+                          className={cn(
+                            'flex h-11 w-full items-center justify-center gap-0.5 rounded-xl text-xs font-bold transition-transform hover:scale-[1.06]',
+                            cell.state === 'booked' ? 'text-white' : 'text-ink',
+                            CELL_STYLES[cell.state],
+                          )}
+                        >
+                          {cell.waiting > 0 && (
+                            <>
+                              <Hourglass className="h-3 w-3" aria-hidden />
+                              {cell.waiting}
+                            </>
+                          )}
+                        </button>
                       </Tooltip>
                     </span>
                   );

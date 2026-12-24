@@ -14,6 +14,7 @@ import { downloadBlob } from '@/lib/download';
 import { toast } from '@/stores/toastStore';
 import { EmergencyBlockDialog } from '../blocks/EmergencyBlockDialog';
 import { activeBlockByResource, resourceName, useActiveBlocks, useResources } from '../shared/queries';
+import { useAdminWaitlist } from '../shared/waitlist';
 import { DayGrid } from './DayGrid';
 import { EmergencyBanner } from './EmergencyBanner';
 import { dashboardKpis, toDayGrid } from './grid';
@@ -29,6 +30,7 @@ export default function DashboardPage() {
   const [exporting, setExporting] = useState(false);
   const resources = useResources();
   const activeBlocks = useActiveBlocks();
+  const waitlist = useAdminWaitlist(dateKey);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: keys.dashboard(dateKey),
@@ -123,7 +125,7 @@ export default function DashboardPage() {
             <StatCard label={t('dashboard.kpi.occupancy')} value={`${kpis.occupancyPct}%`} tone="brand" />
           </div>
 
-          <DayGrid data={toDayGrid(data, resources.data)} blockedBy={blockedBy} onBlock={setBlocking} />
+          <DayGrid data={toDayGrid(data, resources.data, waitlist.data)} blockedBy={blockedBy} onBlock={setBlocking} />
         </>
       )}
 

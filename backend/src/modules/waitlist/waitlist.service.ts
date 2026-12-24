@@ -7,16 +7,17 @@ import type { AuthUser } from '../../common/auth/auth.types';
 import { isSuspended } from '../../common/auth/auth.types';
 import { AppException } from '../../common/errors/app.exception';
 import { pgErrorCode } from '../../common/errors/all-exceptions.filter';
-import { addHours, addMinutes, dayOf } from '../../common/time';
+import { addHours, addMinutes, dayOf, toIsoInZone } from '../../common/time';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
-import { Resource, Sport, WaitlistEntry } from '../../database/entities';
+import { Resource, Sport, User, WaitlistEntry } from '../../database/entities';
 import { ROLE_PRIORITY } from '../../database/enums';
 import { findSlot, Interval, slotsForDay } from '../availability/slots';
 import { BookingsService } from '../bookings/bookings.service';
 import type { BookingResponse } from '../bookings/dto/booking.dto';
 import { JobsService } from '../jobs/jobs.service';
 import { SettingsService } from '../settings/settings.service';
+import type { AdminWaitlistEntryResponse } from './dto/admin-waitlist.dto';
 import { toWaitlistResponse, WaitlistEntryResponse, WaitlistJoinDto } from './dto/waitlist.dto';
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -110,6 +111,31 @@ export class WaitlistService {
       .addOrderBy('w.created_at', 'ASC')
       .getMany();
     return rows.map((r) => this.toResponse(r));
+  }
+
+  /**
+   * Everyone who still waits or has an offer, in the order in which a freed slot is offered (FR-31):
+   * priority, then signup time. Slots that have started are left out.
+   */
+  async listForAdmin(date?: string, now = new Date()): Promise<AdminWaitlistEntryResponse[]> {
+    const query = this.dataSource
+      .getRepository(WaitlistEntry)
+      .createQueryBuilder('w')
+      .innerJoinAndMapOne('w.user', User, 'u', 'u.id = w.user_id')
+      .where(`w.status IN ('waiting', 'offered')`)
+      .andWhere('(w.period IS NULL OR lower(w.period) > :now)', { now })
+      .andWhere(date ? 'w.day = :day' : 'w.day >= :day', { day: date ?? dayOf(now, this.zone) });
+    const rows = (await query
+      .orderBy('w.day', 'ASC')
+      .addOrderBy('w.priority', 'ASC')
+      .addOrderBy('w.created_at', 'ASC')
+      .getMany()) as (WaitlistEntry & { user: User })[];
+    return rows.map((w) => ({
+      ...this.toResponse(w),
+      user_name: w.user.fullName,
+      user_role: w.user.role,
+      created_at: toIsoInZone(w.createdAt, this.zone),
+    }));
   }
 
   /** An offer in progress moves on to the next candidate immediately (FR-33). */

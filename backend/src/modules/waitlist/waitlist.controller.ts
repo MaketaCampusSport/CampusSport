@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -8,9 +8,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { AuthUser } from '../../common/auth/auth.types';
-import { CurrentUser } from '../../common/auth/decorators';
+import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { UuidParamPipe } from '../../common/http/uuid.pipe';
 import { BookingResponse } from '../bookings/dto/booking.dto';
+import { AdminWaitlistEntryResponse, AdminWaitlistQueryDto } from './dto/admin-waitlist.dto';
 import { WaitlistEntryResponse, WaitlistJoinDto } from './dto/waitlist.dto';
 import { WaitlistService } from './waitlist.service';
 
@@ -47,5 +48,20 @@ export class WaitlistController {
   @ApiCreatedResponse({ type: BookingResponse, description: 'Loc obținut; rezervarea a fost creată.' })
   accept(@CurrentUser() user: AuthUser, @Param('id', UuidParamPipe) id: string): Promise<BookingResponse> {
     return this.waitlist.accept(user, id);
+  }
+}
+
+@ApiTags('Listă de așteptare')
+@ApiBearerAuth('bearerAuth')
+@Roles('admin')
+@Controller('admin/waitlist')
+export class AdminWaitlistController {
+  constructor(private readonly waitlist: WaitlistService) {}
+
+  @Get()
+  @ApiOperation({ operationId: 'listWaitlist', summary: 'Cine așteaptă un loc, în ordinea ofertelor' })
+  @ApiOkResponse({ type: [AdminWaitlistEntryResponse] })
+  list(@Query() query: AdminWaitlistQueryDto): Promise<AdminWaitlistEntryResponse[]> {
+    return this.waitlist.listForAdmin(query.date);
   }
 }

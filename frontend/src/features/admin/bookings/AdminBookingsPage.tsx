@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, XCircle } from 'lucide-react';
+import { CalendarCheck, Hourglass, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { client, type Booking, type BookingStatus, type ListBookingsData } from '@/api/client';
@@ -16,6 +16,8 @@ import { toast } from '@/stores/toastStore';
 import { errorMessage } from '../shared/errors';
 import { Pagination } from '../shared/Pagination';
 import { useResources } from '../shared/queries';
+import { useAdminWaitlist, waitingFor } from '../shared/waitlist';
+import { WaitlistModal } from './WaitlistModal';
 
 const STATUSES: BookingStatus[] = ['active', 'completed', 'no_show', 'cancelled'];
 const STATUS_TONE: Record<BookingStatus, BadgeTone> = { active: 'brand', completed: 'success', no_show: 'danger', cancelled: 'neutral' };
@@ -56,6 +58,16 @@ export default function AdminBookingsPage() {
   };
   const bookings = useQuery({ queryKey: keys.adminBookings(query), queryFn: () => client.admin.bookings(query), placeholderData: keepPreviousData });
   const holders = useHolderNames(date);
+  const waitlist = useAdminWaitlist(date);
+  const [listed, setListed] = useState<Booking | null>(null);
+  const interval = (b: Booking) => `${b.resource_name} · ${fmtShortDay(b.start)} · ${fmtTime(b.start)}–${fmtTime(b.end)}`;
+
+  /** După anulare, pe rândul rezervării anulate rămân doar cei cărora li s-a oferit locul. */
+  function waitingAt(b: Booking) {
+    if (b.status !== 'active' && b.status !== 'cancelled') return [];
+    const list = waitingFor(waitlist.data ?? [], resources.data, b.resource_id, b, toDateKey(new Date(b.start)));
+    return b.status === 'active' ? list : list.filter((e) => e.status === 'offered');
+  }
 
   const cancel = useMutation({
     mutationFn: (v: { id: string; reason: string }) => client.admin.cancelBooking(v.id, v.reason),
@@ -64,6 +76,7 @@ export default function AdminBookingsPage() {
         qc.invalidateQueries({ queryKey: keys.adminBookingsAll }),
         qc.invalidateQueries({ queryKey: keys.dashboardAll }),
         qc.invalidateQueries({ queryKey: keys.auditAll }),
+        qc.invalidateQueries({ queryKey: keys.waitlistAll }),
       ]);
       toast.success(
         t('adminBookings.toast.cancelled', { name: res.booking.resource_name }),
@@ -138,11 +151,14 @@ export default function AdminBookingsPage() {
                 <th scope="col" className="table-head">{t('adminBookings.col.resource')}</th>
                 <th scope="col" className="table-head">{t('adminBookings.col.holder')}</th>
                 <th scope="col" className="table-head">{t('adminBookings.col.status')}</th>
+                <th scope="col" className="table-head">{t('adminBookings.col.waitlist')}</th>
                 <th scope="col" className="table-head pr-6 text-right">{t('adminBookings.col.actions')}</th>
               </tr>
             </thead>
             <tbody>
-              {d.items.map((b) => (
+              {d.items.map((b) => {
+                const waiting = waitingAt(b);
+                return (
                 <tr key={b.id} className="border-b border-line last:border-b-0">
                   <td className="whitespace-nowrap py-3 pl-6 pr-3 text-[15px] text-ink">
                     <span className="font-bold">{fmtShortDay(b.start)}</span> · {fmtTime(b.start)}–{fmtTime(b.end)}
@@ -159,6 +175,21 @@ export default function AdminBookingsPage() {
                     {b.checked_in_at && <p className="mt-1 text-xs text-muted">{t('adminBookings.checkedIn', { time: fmtTime(b.checked_in_at) })}</p>}
                     {b.status === 'cancelled' && b.cancel_reason && <p className="mt-1 text-xs text-muted">{b.cancel_reason}</p>}
                   </td>
+                  <td className="px-4 py-3">
+                    {waiting.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setListed(b)}
+                        aria-label={t('adminBookings.waitlist.open', { count: waiting.length, name: b.resource_name, time: fmtTime(b.start) })}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-warn-soft px-3 text-sm font-bold text-warn-ink hover:brightness-95"
+                      >
+                        <Hourglass className="h-3.5 w-3.5" aria-hidden />
+                        {waiting.length}
+                      </button>
+                    ) : (
+                      <span className="text-muted">–</span>
+                    )}
+                  </td>
                   <td className="py-3 pl-4 pr-6 text-right">
                     {b.status === 'active' && (
                       <Button
@@ -173,12 +204,15 @@ export default function AdminBookingsPage() {
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           <Pagination meta={d} onPage={setPage} />
         </Card>
       )}
+
+      <WaitlistModal title={listed ? interval(listed) : null} entries={listed ? waitingAt(listed) : []} onClose={() => setListed(null)} />
 
       <Modal
         open={target !== null}
@@ -188,7 +222,7 @@ export default function AdminBookingsPage() {
         size="sm"
         tone="danger"
         title={t('adminBookings.cancelTitle')}
-        description={target ? `${target.resource_name} · ${fmtShortDay(target.start)} · ${fmtTime(target.start)}–${fmtTime(target.end)}` : undefined}
+        description={target ? interval(target) : undefined}
         footer={
           <>
             <Button variant="outline" onClick={() => setTarget(null)}>
@@ -210,7 +244,10 @@ export default function AdminBookingsPage() {
             if (target && reasonOk) cancel.mutate({ id: target.id, reason: reason.trim() });
           }}
         >
-          <p className="text-sm text-muted">{t('adminBookings.cancelBody')}</p>
+          <p className="text-sm text-muted">
+            {t('adminBookings.cancelBody')}
+            {target && waitingAt(target).length > 0 && ` ${t('adminBookings.waitlist.cancelNote', { count: waitingAt(target).length })}`}
+          </p>
           <Field label={t('adminBookings.fields.reason')} error={submitted && !reasonOk ? t('adminBookings.errors.reason') : undefined}>
             {(c) => <Input {...c} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />}
           </Field>

@@ -1,5 +1,6 @@
-import type { Dashboard, Resource, Slot } from '@/api/client';
+import type { AdminWaitlistEntry, Dashboard, Resource, Slot } from '@/api/client';
 import { fromDateKey } from '@/lib/dates';
+import { waitingFor } from '../shared/waitlist';
 
 /** Culorile grilei din panou: sloturile contractului (`SlotState` + `block_kind`) pe înțelesul administratorului. */
 export type CellState = 'free' | 'booked' | 'pe_class' | 'event' | 'blocked';
@@ -12,6 +13,8 @@ export interface GridCell {
   to: number;
   state: CellState;
   holder?: string;
+  /** Câți așteaptă locul acesta (sau au o ofertă pentru el). */
+  waiting: number;
 }
 
 export interface GridRow {
@@ -36,7 +39,7 @@ export function cellState(slot: Slot): CellState {
   return 'blocked';
 }
 
-export function toDayGrid(d: Dashboard, resources: Resource[] | undefined): DayGridData {
+export function toDayGrid(d: Dashboard, resources: Resource[] | undefined, waitlist: AdminWaitlistEntry[] = []): DayGridData {
   const midnight = fromDateKey(d.date).getTime();
   const minutes = (iso: string) => Math.round((new Date(iso).getTime() - midnight) / 60_000);
   let first = Infinity;
@@ -47,7 +50,10 @@ export function toDayGrid(d: Dashboard, resources: Resource[] | undefined): DayG
       const to = minutes(s.end);
       first = Math.min(first, from);
       last = Math.max(last, to);
-      return { start: s.start, end: s.end, from, to, state: cellState(s), holder: s.holder_name };
+      const list = waitingFor(waitlist, resources, r.resource_id, s, d.date);
+      // Pe un loc liber contează doar ofertele: ceilalți așteaptă o oră ocupată.
+      const waiting = s.status === 'free' ? list.filter((e) => e.status === 'offered').length : s.status === 'blocked' ? 0 : list.length;
+      return { start: s.start, end: s.end, from, to, state: cellState(s), holder: s.holder_name, waiting };
     });
     return {
       resourceId: r.resource_id,
