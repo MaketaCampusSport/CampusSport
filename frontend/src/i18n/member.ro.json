@@ -65,7 +65,8 @@
         "quota": "Ți-ai folosit cota lunară: poți rezerva doar locuri rămase libere în ultimele 24 h, câte unul, sau poți intra pe lista de așteptare.",
         "quotaExternal": "Ți-ai folosit cota lunară. Poți rezerva din nou luna viitoare.",
         "window": "Orele libere sunt în afara ferestrei tale de rezervare."
-      }
+      },
+      "dayOver": "Nu mai sunt ore disponibile azi."
     },
     "confirm": {
       "stepConfirm": "02/03 CONFIRMĂ",
@@ -86,7 +87,7 @@
       "quotaUsage": "Folosești 1 intrare din cotă",
       "quotaRemaining": "{{remaining}} din {{total}} rămân",
       "freeCancelRule": "Anulare gratuită până la {{hours}} h înainte",
-      "checkInRule": "Check-in cu QR între -10 și +15 min ({{window}})",
+      "checkInRule": "Check-in cu QR între {{window}}",
       "submit": "Confirmă rezervarea",
       "submitting": "Se confirmă…",
       "back": "Înapoi",
@@ -133,12 +134,12 @@
       "aria": "Cod QR rezervare {{code}}",
       "unavailable": "Codul QR nu poate fi încărcat acum.",
       "window": "Check-in: {{window}}",
-      "hint": "Arată codul QR personalului de la intrare (-10/+15 min față de ora rezervării).",
+      "hint": "Arată codul QR personalului de la intrare, în intervalul de check-in.",
       "next": "Următoarea rezervare",
       "openAria": "Deschide codul QR pentru {{name}}",
       "activeBooking": "Rezervarea activă",
       "codeLabel": "Cod: {{code}}",
-      "windowBody": "Acces cu 10 min înainte și până la 15 min după începerea rezervării (−10/+15 min).",
+      "windowBody": "Accesul este permis doar în acest interval.",
       "help": "Arată codul QR personalului de la intrare. Mărește luminozitatea ecranului. Dacă nu poate fi scanat, comunică {{code}}.",
       "backToBooking": "Înapoi la rezervare"
     },
@@ -195,7 +196,7 @@
       "confirmSpot": "Confirmă locul",
       "wantSpot": "Vreau locul",
       "noThanks": "Nu, mulțumesc",
-      "rule": "Primul care confirmă primește locul. Fiecare ofertă e valabilă 10 minute, apoi trece la următorul din listă.",
+      "rule": "Primul care confirmă primește locul. Fiecare ofertă e valabilă {{minutes}} min, apoi trece la următorul din listă.",
       "emptyActive": "Nu ești pe nicio listă de așteptare",
       "emptyHistory": "Încă nu ai istoric",
       "link_one": "Lista de așteptare · {{count}} activă",
@@ -213,7 +214,8 @@
         "title": "Locul a fost luat",
         "body": "Altcineva a confirmat primul. Rămâi pe listă și te anunțăm la următorul loc liber.",
         "stay": "Rămân pe listă"
-      }
+      },
+      "browse": "Caută un loc liber"
     },
     "profile": {
       "eyebrow": "Contul meu",
@@ -247,7 +249,7 @@
         "admin": "Administrator"
       },
       "userData": "Date utilizator",
-      "subscription": "Abonamentul tău",
+      "subscription": "Cota lunară",
       "remaining": "{{remaining}} din {{limit}} intrări rămase",
       "renews": "Se reînnoiește la {{date}}.",
       "history": "Istoric rezervări",

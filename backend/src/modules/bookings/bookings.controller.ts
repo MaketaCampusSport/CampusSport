@@ -18,7 +18,7 @@ import { UuidParamPipe } from '../../common/http/uuid.pipe';
 import { API_PREFIX } from '../../app.setup';
 import { AdminBookingsService } from './admin-bookings.service';
 import { BookingsService } from './bookings.service';
-import { AdminBookingsQueryDto, AdminCancelDto } from './dto/admin-booking.dto';
+import { AdminBookingsQueryDto, AdminCancelDto, CheckInByCodeDto } from './dto/admin-booking.dto';
 import {
   BookingCreateDto,
   BookingPage,
@@ -182,6 +182,14 @@ export class AdminBookingsController {
   @ApiOkResponse({ type: BookingPage })
   list(@Query() query: AdminBookingsQueryDto) {
     return this.adminBookings.list(query);
+  }
+
+  @Post('check-in')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'checkInByCode', summary: 'Check-in cu codul scurt al rezervării' })
+  @ApiOkResponse({ type: CheckInResultResponse })
+  checkIn(@CurrentUser() actor: AuthUser, @Body() dto: CheckInByCodeDto): Promise<CheckInResultResponse> {
+    return this.adminBookings.checkInByCode(actor, dto.code);
   }
 
   @Patch(':id')

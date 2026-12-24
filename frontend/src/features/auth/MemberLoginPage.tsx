@@ -199,7 +199,7 @@ export default function MemberLoginPage() {
   const done = (session: Session) => navigate(isAdmin(session.user) ? '/admin' : from, { replace: true });
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-navy px-5 py-10">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-5 py-10">
       <div className="mb-6">
         <Logo admin={false} />
       </div>

@@ -4,6 +4,7 @@ import { client } from '@/api/client';
 import { USE_MOCKS } from '@/api/config';
 import type { BookingCreate, NotificationPreferences, WaitlistJoin } from '@/api/generated';
 import { useSession } from '@/auth/sessionStore';
+import { DEFAULT_TERMS } from './lib';
 
 /** Chei TanStack Query ale aplicației utilizatorilor (separate de cele ale panoului de admin). */
 export const memberKeys = {
@@ -51,6 +52,11 @@ export function useSportResources(sportId: string) {
 export function useQuota() {
   const signedIn = useSession((s) => !!s.user);
   return useQuery({ queryKey: memberKeys.quota, queryFn: () => client.me.quota(), enabled: signedIn });
+}
+
+/** Termenele din Reguli care se aplică utilizatorului (anulare, check-in, oferte, fereastra de rezervare). */
+export function useTerms() {
+  return useQuota().data?.terms ?? DEFAULT_TERMS;
 }
 
 export function useMyBookings(scope: 'upcoming' | 'history') {

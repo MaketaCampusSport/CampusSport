@@ -514,6 +514,13 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .set('Authorization', auth)
       .send({ method: 'button' })
       .expect(409);
+    // The short code finds the same booking, for administrators only.
+    const byCode = (auth_: string, code: string) =>
+      t.http().post('/api/v1/admin/bookings/check-in').set('Authorization', auth_).send({ code });
+    const again = await byCode(admin, booking.body.id.slice(0, 8).toUpperCase()).expect(409);
+    expect(again.body.code).toBe('ALREADY_CHECKED_IN');
+    await byCode(admin, '00000000').expect(404);
+    await byCode(auth, booking.body.id.slice(0, 8)).expect(403);
     await t.http().put('/api/v1/admin/settings').set('Authorization', admin).send(DEFAULT_RULES).expect(200);
   });
 

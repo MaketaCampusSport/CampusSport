@@ -95,6 +95,7 @@ const OVERRIDES = {
   checkInBooking: { body: { method: 'button' }, note: 'Only works from 10 min before to 15 min after the start; otherwise 422 CHECKIN_WINDOW_CLOSED. Staff (admin) send {"method":"qr","qr_token":"..."}.' },
   listMyBookings: { query: { scope: 'upcoming', page: '1', page_size: '20' } },
   listBookings: { query: { resource: '{{resourceId}}', date: '{{date}}' } },
+  checkInByCode: { body: { code: 'E3A94F60' }, note: 'The first 8 characters of a booking id, shown under its QR code. Same check-in window as the QR code.' },
   rescheduleBooking: { body: { start: '{{nextSlotStart}}', reason: 'Schimbare de program' } },
   adminCancelBooking: { body: { reason: 'Teren indisponibil' } },
   joinWaitlist: {

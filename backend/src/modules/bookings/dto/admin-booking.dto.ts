@@ -33,6 +33,14 @@ export class AdminBookingsQueryDto extends PageQueryDto {
   status?: OccupancyStatus;
 }
 
+/** Body of `POST /admin/bookings/check-in`: the short code printed under the QR code. */
+export class CheckInByCodeDto {
+  @ApiProperty({ example: 'E3A94F60', description: 'Primele 8 caractere ale rezervării, fără `#`.' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Matches(/^[0-9a-f]{8}$/)
+  code: string;
+}
+
 /** Body of `POST /admin/bookings/{id}/cancel`. */
 export class AdminCancelDto {
   @ApiProperty({ example: 'Teren indisponibil' })

@@ -21,7 +21,7 @@ import type {
 import { toCsv } from '@/lib/csv';
 import { addAudit, ADMIN, blockOverlaps, dateKey, db, hash, iso, nextId, parseDay, rng, type MockBooking, type MockResource } from './db';
 import { imageInvalid, readAvatar, setAvatar } from './avatars';
-import { availabilityFor, BLOCK_LEVEL, blocksOverlapping, bookingsOverlapping, cancelOverlapping } from './occupancy';
+import { availabilityFor, BLOCK_LEVEL, blocksOverlapping, bookingsOverlapping, cancelOverlapping, staffCheckIn } from './occupancy';
 import { currentUser } from './session';
 
 /**
@@ -316,6 +316,17 @@ export const handlers = [
       .sort((a, b) => (day ? a.start.localeCompare(b.start) : b.start.localeCompare(a.start)))
       .map(bookingDto);
     return HttpResponse.json(paginate(list, p));
+  }),
+  http.post(url('/admin/bookings/check-in'), async ({ request }) => {
+    await lag();
+    const denied = guard();
+    if (denied) return denied;
+    const { code } = (await request.json()) as { code: string };
+    const b = db.bookings.find((x) => x.id.slice(0, 8).toLowerCase() === code.toLowerCase());
+    if (!b) return notFound();
+    const outcome = staffCheckIn(b.id, b.qr_token);
+    if (!outcome.ok) return err(outcome.status, outcome.code, outcome.message_ro, outcome.message_en);
+    return HttpResponse.json(outcome.result);
   }),
   http.post(url('/admin/bookings/:id/cancel'), async ({ request, params }) => {
     await lag();

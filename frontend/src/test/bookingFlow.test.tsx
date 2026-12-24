@@ -28,10 +28,14 @@ beforeEach(() => {
 /** Un slot liber și rezervabil de poimâine (după fereastra de anulare gratuită), din grila serverului simulat. */
 async function freeSlot(matches: (s: Slot) => boolean = () => true) {
   const [sport] = await client.catalog.sports();
-  const date = dayKey(new Date(Date.now() + 2 * 86_400_000));
-  const grid = await client.availability.get({ sport: sport!.id, date });
-  const found = grid.resources.flatMap((r) => r.slots.map((s) => ({ r, s }))).find(({ s }) => s.bookable && matches(s))!;
-  return { sport: sport!, date, resourceId: found.r.resource_id, resourceName: found.r.resource_name, slot: found.s };
+  // Programul diferă pe zile (în weekend e mai scurt), deci căutăm prima zi care are un slot potrivit.
+  for (let day = 2; day <= 6; day++) {
+    const date = dayKey(new Date(Date.now() + day * 86_400_000));
+    const grid = await client.availability.get({ sport: sport!.id, date });
+    const found = grid.resources.flatMap((r) => r.slots.map((s) => ({ r, s }))).find(({ s }) => s.bookable && matches(s));
+    if (found) return { sport: sport!, date, resourceId: found.r.resource_id, resourceName: found.r.resource_name, slot: found.s };
+  }
+  throw new Error('Niciun slot potrivit în următoarele zile');
 }
 
 const confirmRoute = <Route path="/user/book/:resourceId" element={<ConfirmPage />} />;

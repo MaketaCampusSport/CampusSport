@@ -22,6 +22,7 @@ import { Rules, SettingsService } from '../settings/settings.service';
 import { BOOKING_SELECT, BookingRow, toBookingResponse } from './booking.presenter';
 import {
   activeLimit,
+  bookingHorizon,
   checkBookingRules,
   hasQuota,
   maxHours,
@@ -446,6 +447,13 @@ export class BookingsService {
         : { ...view, limit: null, remaining: null, over_quota_last_24h_only: false }),
       active_bookings: active,
       max_active_bookings: Number.isFinite(maxActive) ? maxActive : null,
+      terms: {
+        booking_window_hours: (bookingHorizon(user.role, now, rules).getTime() - now.getTime()) / 3_600_000,
+        cancel_free_hours: rules.cancel_free_hours,
+        checkin_minutes_before: rules.checkin_minutes_before,
+        checkin_minutes_after: rules.checkin_minutes_after,
+        waitlist_offer_minutes: rules.waitlist_offer_minutes,
+      },
     };
   }
 }

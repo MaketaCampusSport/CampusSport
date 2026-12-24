@@ -129,7 +129,7 @@ export default function ReportsPage() {
                     <XAxis dataKey="hour" tickFormatter={(h: number) => `${h}`} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
                     <YAxis tickFormatter={(v: number) => `${v}%`} domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
                     <Tooltip
-                      formatter={(v) => `${v}%`}
+                      formatter={(v) => [`${v}%`, t('reports.occupancy')]}
                       labelFormatter={(h) => `${h}:00`}
                       cursor={{ fill: 'rgb(var(--c-brand) / 0.08)' }}
                       contentStyle={{

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { client, type Role, type User, type UserUpdate } from '@/api/client';
 import { AvatarPicker } from '@/components/ui/AvatarPicker';
 import { Button } from '@/components/ui/Button';
-import { Field, Input, Select } from '@/components/ui/fields';
+import { Field, Input, PasswordInput, Select } from '@/components/ui/fields';
 import { Modal } from '@/components/ui/Modal';
 import { errorMessage } from '../shared/errors';
 
@@ -198,7 +198,7 @@ export function UserFormModal({ user, open, selfId, onClose, onSaved }: UserForm
           error={show('password')}
         >
           {(c) => (
-            <Input {...c} type="password" value={draft.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
+            <PasswordInput {...c} value={draft.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
           )}
         </Field>
 

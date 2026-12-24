@@ -1,7 +1,9 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   forwardRef,
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -57,6 +59,27 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 ) {
   return <input ref={ref} className={cn(controlClasses, className)} {...rest} />;
 });
+
+/** Câmp de parolă cu buton care o arată sau o ascunde. */
+export function PasswordInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <Input {...rest} type={shown ? 'text' : 'password'} className={cn('pr-12', className)} />
+      <button
+        type="button"
+        aria-pressed={shown}
+        aria-label={t('common.showPassword')}
+        onClick={() => setShown((s) => !s)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-2xl text-muted hover:text-ink"
+      >
+        <Icon className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
+  );
+}
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {

@@ -14,7 +14,7 @@ import { BOOKING_SELECT, BookingRow, toBookingResponse } from './booking.present
 import { hasQuota } from './booking-rules';
 import { BookingsService } from './bookings.service';
 import { AdminBookingsQueryDto } from './dto/admin-booking.dto';
-import { BookingResponse, CancellationResultResponse } from './dto/booking.dto';
+import { BookingResponse, CancellationResultResponse, CheckInResultResponse } from './dto/booking.dto';
 
 /** Booking management by administrators (FR-27, FR-35, FR-43, FR-45). */
 @Injectable()
@@ -58,6 +58,22 @@ export class AdminBookingsService {
       rows.map((r) => toBookingResponse(r, this.zone)),
       Number(count[0].n),
     );
+  }
+
+  /**
+   * Check-in when the QR code cannot be scanned: staff type the short code and compare the name in the answer
+   * with the person. Only bookings around now are searched, so eight characters are enough to tell them apart.
+   */
+  async checkInByCode(actor: AuthUser, code: string, now = new Date()): Promise<CheckInResultResponse> {
+    const rows: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM occupancy
+       WHERE kind = 'booking' AND left(id::text, 8) = $1
+         AND lower(period) BETWEEN $2::timestamptz - interval '1 day' AND $2::timestamptz + interval '1 day'
+       LIMIT 2`,
+      [code, now],
+    );
+    if (rows.length !== 1) throw new AppException('NOT_FOUND');
+    return this.bookings.checkIn(actor, rows[0].id, { method: 'button' }, now);
   }
 
   /**

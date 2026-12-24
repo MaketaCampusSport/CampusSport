@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
-import { dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, nextDays, placeLabel, sportImage, sportName } from '../lib';
+import { bookableDays, dayKey, fmtDayLong, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, placeLabel, sportImage, sportName } from '../lib';
 import { useSession } from '@/auth/sessionStore';
-import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports } from '../queries';
+import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports, useTerms } from '../queries';
 import { groupLanes, type PoolSlot } from './lanes';
 
 /**
@@ -27,8 +27,11 @@ export function slotView(s: Slot): SlotView {
   return s.waitlist_available ? 'waitlist' : 'occupied';
 }
 
+/** Orele trecute nu se mai arată; rămâne doar rezervarea ta aflată în desfășurare. */
+export function upcomingSlots<T extends Slot>(slots: T[], now = Date.now()): T[] {
+  return slots.filter((s) => Date.parse(s.start) > now || (s.status === 'mine' && Date.parse(s.end) > now));
+}
 
-const DAYS_SHOWN = 7;
 const COLLAPSED = 6;
 
 /** Pasul 1 din 3: terenul și ora (UI Design p. 17). Sportul și ziua stau în URL (`?sport=&date=`). */
@@ -39,7 +42,8 @@ export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const sports = useSports();
   const sportId = params.get('sport') ?? sports.data?.[0]?.id ?? '';
-  const days = useMemo(() => nextDays(DAYS_SHOWN), []);
+  const terms = useTerms();
+  const days = useMemo(() => bookableDays(terms), [terms]);
   const date = params.get('date') ?? dayKey();
 
   const [selected, setSelected] = useState<{ resourceId: string; slot: PoolSlot } | null>(null);
@@ -52,7 +56,10 @@ export default function SearchPage() {
   const [thumbFailed, setThumbFailed] = useState<Record<string, boolean>>({});
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
-  const resources = useMemo(() => groupLanes(availability.data?.resources ?? []), [availability.data]);
+  const resources = useMemo(
+    () => groupLanes(availability.data?.resources ?? []).map((r) => ({ ...r, closed: r.slots.length === 0, slots: upcomingSlots(r.slots) })),
+    [availability.data],
+  );
   /** Doar bazine (ex. Înot): se alege ora aici, culoarul la confirmare. */
   const onlyPools = resources.length > 0 && resources.every((r) => r.lanes);
 
@@ -101,7 +108,7 @@ export default function SearchPage() {
       case 'free':
         return { box: 'border border-line bg-surface text-ink hover:border-brand', label: t('user.availability.slot.free'), tone: 'font-medium text-muted' };
       case 'waitlist':
-        return { box: 'border border-danger bg-danger text-white hover:brightness-110', label: t('user.availability.slot.occupiedWaitlist'), tone: 'font-semibold text-white/90' };
+        return { box: 'border border-danger-strong bg-danger-strong text-white hover:brightness-110', label: t('user.availability.slot.occupiedWaitlist'), tone: 'font-semibold text-white' };
       case 'occupied':
         return { box: 'border border-danger/40 bg-danger/80 text-white', label: t('user.availability.slot.occupied'), tone: 'font-medium text-white/85' };
       case 'mine':
@@ -180,7 +187,7 @@ export default function SearchPage() {
                 <span className={cn('text-[10px] font-bold uppercase tracking-wider', isSelected ? 'text-onsun/80' : 'text-muted')}>
                   {fmtWeekdayShort(day.noon, lang)}
                 </span>
-                <span className="heading mt-0.5 text-xl leading-tight">{fmtDayNumber(day.noon)}</span>
+                <span className={cn('heading mt-0.5 text-xl leading-tight', isSelected && 'text-onsun')}>{fmtDayNumber(day.noon)}</span>
               </button>
             );
           })}
@@ -271,7 +278,7 @@ export default function SearchPage() {
                   {hasSelection && <CheckCircle2 size={22} className="shrink-0 text-brand" aria-hidden />}
                 </div>
                 {resource.slots.length === 0 ? (
-                  <p className="text-xs text-muted">{t('user.availability.closed')}</p>
+                  <p className="text-xs text-muted">{t(resource.closed ? 'user.availability.closed' : 'user.availability.dayOver')}</p>
                 ) : (
                   <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('user.availability.slotsAria', { name: resource.resource_name })}>
                     {slots.map((slot) => {

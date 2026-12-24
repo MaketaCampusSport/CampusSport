@@ -367,11 +367,44 @@ export type CheckInRequest = {
     qr_token?: string;
 };
 
+export type CheckInByCode = {
+    /**
+     * Primele 8 caractere ale rezervării, afișate sub codul QR, fără `#`.
+     */
+    code: string;
+};
+
 export type CheckInResult = {
     booking_id: string;
     checked_in_at: string;
     holder_name: string;
     category: 'member' | 'external';
+};
+
+/**
+ * Termenele din Reguli care se aplică apelantului, pentru textele din aplicație.
+ */
+export type BookingTerms = {
+    /**
+     * Cu câte ore înainte se poate rezerva (BR-03).
+     */
+    booking_window_hours: number;
+    /**
+     * BR-04.
+     */
+    cancel_free_hours: number;
+    /**
+     * BR-05.
+     */
+    checkin_minutes_before: number;
+    /**
+     * BR-05.
+     */
+    checkin_minutes_after: number;
+    /**
+     * BR-07.
+     */
+    waitlist_offer_minutes: number;
 };
 
 export type Quota = {
@@ -404,6 +437,7 @@ export type Quota = {
      * Câte rezervări viitoare active poate avea simultan apelantul (BR-02, FR-29); `null` înseamnă fără limită.
      */
     max_active_bookings: number | null;
+    terms: BookingTerms;
 };
 
 export type WaitlistJoin = {
@@ -2121,6 +2155,47 @@ export type ListBookingsResponses = {
 };
 
 export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+
+export type CheckInByCodeData = {
+    body: CheckInByCode;
+    path?: never;
+    query?: never;
+    url: '/admin/bookings/check-in';
+};
+
+export type CheckInByCodeErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+    /**
+     * Rolul sau starea contului nu permite operația (`FORBIDDEN`, `ACCOUNT_SUSPENDED`).
+     */
+    403: Error;
+    /**
+     * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
+     */
+    404: Error;
+    /**
+     * Check-in deja făcut (`ALREADY_CHECKED_IN`) sau rezervare inactivă (`BOOKING_NOT_ACTIVE`).
+     */
+    409: Error;
+    /**
+     * Cod scris greșit (`VALIDATION_FAILED`) sau în afara ferestrei de check-in (`CHECKIN_WINDOW_CLOSED`).
+     */
+    422: Error;
+};
+
+export type CheckInByCodeError = CheckInByCodeErrors[keyof CheckInByCodeErrors];
+
+export type CheckInByCodeResponses = {
+    /**
+     * Check-in reușit.
+     */
+    200: CheckInResult;
+};
+
+export type CheckInByCodeResponse = CheckInByCodeResponses[keyof CheckInByCodeResponses];
 
 export type RescheduleBookingData = {
     body: {

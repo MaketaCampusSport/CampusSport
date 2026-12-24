@@ -11,7 +11,8 @@
     "prevPage": "Previous page",
     "nextPage": "Next page",
     "notAvailableTitle": "Not available on the server yet",
-    "notAvailableBody": "The server does not implement this operation yet (501). The form will be enabled as soon as the route is available."
+    "notAvailableBody": "This feature is in progress. The form will be enabled when it is ready.",
+    "showPassword": "Show password"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -437,11 +438,12 @@
     "hourlyAlt": "Bar chart: average occupancy for each hour",
     "hour": "Hour",
     "perResource": "Occupancy by resource",
-    "byCategory": "Bookings: {{members}} by members, {{externals}} by external users"
+    "byCategory": "Bookings: {{members}} by members, {{externals}} by external users",
+    "occupancy": "Occupancy"
   },
   "rules": {
     "title": "Rules",
-    "subtitle": "Booking rules apply immediately, without a redeploy.",
+    "subtitle": "Booking rules apply immediately.",
     "updatedAt": "Last changed: {{at}}.",
     "groups": {
       "quota": "Quotas",
@@ -692,7 +694,7 @@
       "allStatuses": "All statuses"
     },
     "status": {
-      "active": "Active",
+      "active": "Confirmed",
       "completed": "Completed",
       "no_show": "No-show",
       "cancelled": "Cancelled"
@@ -728,12 +730,12 @@
   },
   "checkin": {
     "title": "Entrance check-in",
-    "subtitle": "Scan the booking’s QR code or enter its content manually.",
+    "subtitle": "Scan the booking’s QR code or type the short code below it.",
     "startCamera": "Start camera",
     "stopCamera": "Stop camera",
     "cameraError": "The camera could not be started. Allow camera access or use the manual code.",
-    "manualLabel": "QR code content",
-    "manualHint": "Format: <booking>.<nonce>.<signature>",
+    "manualLabel": "Booking code",
+    "manualHint": "The 8 characters shown under the QR code. Then check the holder’s name.",
     "verify": "Verify",
     "resultTitle": "Result",
     "idle": "The verification result appears here.",
@@ -748,7 +750,8 @@
       "BOOKING_NOT_ACTIVE": "The booking was cancelled or has ended.",
       "QR_INVALID": "The QR code is not valid or not for today.",
       "CHECKIN_WINDOW_CLOSED": "Check-in is not allowed now (outside the window around the start time).",
-      "NOT_FOUND": "The booking does not exist."
+      "NOT_FOUND": "There is no booking with this code around the current time.",
+      "CODE_INVALID": "The code is not in the right format. Type the 8 characters under the QR code."
     }
   },
   "account": {

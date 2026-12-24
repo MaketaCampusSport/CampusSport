@@ -12,13 +12,19 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { fmtTime } from '@/lib/dates';
 
 /** Codurile de eroare ale check-in-ului care au un mesaj dedicat pentru personal. */
-const KNOWN_ERRORS = ['ALREADY_CHECKED_IN', 'BOOKING_NOT_ACTIVE', 'QR_INVALID', 'CHECKIN_WINDOW_CLOSED', 'NOT_FOUND'] as const;
+const KNOWN_ERRORS = ['CODE_INVALID', 'ALREADY_CHECKED_IN', 'BOOKING_NOT_ACTIVE', 'QR_INVALID', 'CHECKIN_WINDOW_CLOSED', 'NOT_FOUND'] as const;
 type KnownError = (typeof KNOWN_ERRORS)[number];
 
 /** Tokenul QR este `<booking_id>.<nonce>.<semnătură>`; identificatorul rezervării e primul segment. */
 export function bookingIdFromToken(token: string): string | null {
   const parts = token.trim().split('.');
   return parts.length === 3 && parts.every(Boolean) ? (parts[0] as string) : null;
+}
+
+/** Codul scurt de sub QR (`#E3A94F60`), scris de personal când codul nu poate fi scanat. */
+export function shortCode(input: string): string | null {
+  const code = input.trim().replace(/^#/, '');
+  return /^[0-9a-f]{8}$/i.test(code) ? code : null;
 }
 
 class LocalTokenError extends Error {}
@@ -71,7 +77,7 @@ function Scanner({ onCode }: { onCode: (code: string) => void }) {
   );
 }
 
-/** Check-in la intrare pentru personalul bazei (FR-03, FR-15): QR scanat sau tokenul introdus manual. */
+/** Check-in la intrare pentru personalul bazei (FR-03, FR-15): QR scanat sau codul scurt scris manual. */
 export default function CheckInPage() {
   const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);
@@ -79,6 +85,8 @@ export default function CheckInPage() {
   const lastScan = useRef<{ code: string; at: number } | null>(null);
   const verify = useMutation({
     mutationFn: (token: string) => {
+      const short = shortCode(token);
+      if (short) return client.admin.checkInByCode(short);
       const id = bookingIdFromToken(token);
       if (!id) return Promise.reject(new LocalTokenError());
       return client.bookings.checkIn(id, { method: 'qr', qr_token: token.trim() });
@@ -97,7 +105,7 @@ export default function CheckInPage() {
   const err = verify.error;
   const code: KnownError | null =
     err instanceof LocalTokenError
-      ? 'QR_INVALID'
+      ? 'CODE_INVALID'
       : err instanceof ApiError && (KNOWN_ERRORS as readonly string[]).includes(err.code ?? '')
         ? (err.code as KnownError)
         : null;
@@ -130,7 +138,7 @@ export default function CheckInPage() {
             }}
           >
             <Field label={t('checkin.manualLabel')} hint={t('checkin.manualHint')}>
-              {(c) => <Input {...c} value={manual} onChange={(e) => setManual(e.target.value)} autoComplete="off" spellCheck={false} />}
+              {(c) => <Input {...c} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="#E3A94F60" autoComplete="off" spellCheck={false} />}
             </Field>
             <Button type="submit" variant="primary" loading={verify.isPending} disabled={!manual.trim()}>
               {t('checkin.verify')}

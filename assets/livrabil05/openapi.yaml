@@ -854,6 +854,7 @@ paths:
       summary: Catalogul dotărilor
       description: Lista fixă a dotărilor; `equipment` la resurse și `required_equipment` la sporturi acceptă doar coduri de aici.
       x-min-role: public
+      x-sdd-route: false
       x-srs: [FR-39]
       security: []
       responses:
@@ -1494,6 +1495,46 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /admin/bookings/check-in:
+    post:
+      tags: [Rezervări]
+      operationId: checkInByCode
+      summary: Check-in cu codul scurt al rezervării
+      description: Pentru cazul în care codul QR nu poate fi scanat. Personalul scrie codul afișat sub QR și compară numele din răspuns cu persoana. Se caută doar rezervările din jurul momentului curent; fereastra de check-in este aceeași ca la QR.
+      x-min-role: admin
+      x-sdd-route: false
+      x-srs: [FR-03, FR-15]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInByCode'
+      responses:
+        '200':
+          description: Check-in reușit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Check-in deja făcut (`ALREADY_CHECKED_IN`) sau rezervare inactivă (`BOOKING_NOT_ACTIVE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Cod scris greșit (`VALIDATION_FAILED`) sau în afara ferestrei de check-in (`CHECKIN_WINDOW_CLOSED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /admin/bookings/{id}:
     patch:
       tags: [Rezervări]
@@ -3092,6 +3133,15 @@ components:
           type: string
           description: Obligatoriu pentru `method = qr`.
           example: e3a94f60.a91c07d2.5f2b8c
+    CheckInByCode:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9A-Fa-f]{8}$'
+          description: Primele 8 caractere ale rezervării, afișate sub codul QR, fără `#`.
+          example: E3A94F60
     CheckInResult:
       type: object
       required: [booking_id, checked_in_at, holder_name, category]
@@ -3108,9 +3158,34 @@ components:
         category:
           type: string
           enum: [member, external]
+    BookingTerms:
+      type: object
+      description: Termenele din Reguli care se aplică apelantului, pentru textele din aplicație.
+      required: [booking_window_hours, cancel_free_hours, checkin_minutes_before, checkin_minutes_after, waitlist_offer_minutes]
+      properties:
+        booking_window_hours:
+          type: integer
+          description: Cu câte ore înainte se poate rezerva (BR-03).
+          example: 168
+        cancel_free_hours:
+          type: integer
+          description: BR-04.
+          example: 2
+        checkin_minutes_before:
+          type: integer
+          description: BR-05.
+          example: 10
+        checkin_minutes_after:
+          type: integer
+          description: BR-05.
+          example: 15
+        waitlist_offer_minutes:
+          type: integer
+          description: BR-07.
+          example: 10
     Quota:
       type: object
-      required: [month, limit, used, refunded, remaining, active_bookings, max_active_bookings]
+      required: [month, limit, used, refunded, remaining, active_bookings, max_active_bookings, terms]
       properties:
         month:
           type: string
@@ -3147,6 +3222,8 @@ components:
           nullable: true
           description: Câte rezervări viitoare active poate avea simultan apelantul (BR-02, FR-29); `null` înseamnă fără limită.
           example: 3
+        terms:
+          $ref: '#/components/schemas/BookingTerms'
     WaitlistJoin:
       type: object
       required: [day]
