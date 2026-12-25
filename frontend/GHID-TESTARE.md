@@ -167,3 +167,13 @@ Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încăr
 | Pagina afișează „501” sau „încă indisponibil” | Ruta nu e încă implementată pe server (lista în `backend/README.md`). |
 | Portul 5173 e ocupat | `npm run dev -- --port 5174` (și actualizează `PWA_URL` în `backend/.env`). |
 | În demo, pagina e goală și consola arată `mockServiceWorker.js` | Fișierul e în `public/`; în Firefox privat service worker-ul poate fi blocat: folosește o fereastră normală. |
+
+## 10. Aplicația instalabilă și modul fără internet
+
+Service worker-ul există doar în build-ul real (nu în `npm run dev` și nici în `dev:mock`), iar browserele îl acceptă doar pe `https://` sau `localhost`.
+
+1. Din rădăcină: `docker compose up -d --build`, apoi deschide `http://localhost` și intră cu un student care are o rezervare viitoare.
+2. **Fără internet:** în Chrome, F12 → *Network* → *Offline*, apoi reîncarcă pagina. Rezervările și codul QR rămân, cu bara „Fără internet · date de la …”. Revino pe *No throttling*: bara dispare în cel mult 15 secunde.
+3. **Instalare pe PC:** *Profil → Instalează aplicația* sau pictograma din bara de adrese.
+4. **Pe un telefon Android, prin cablu USB:** activează *Depanare USB* pe telefon; pe PC deschide `chrome://inspect/#devices` → *Port forwarding* → portul `8080` spre `localhost:80`; pe telefon deschide `http://localhost:8080`.
+5. **Pe iPhone:** doar după instalarea pe un server cu `https://`.

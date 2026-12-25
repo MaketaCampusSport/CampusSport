@@ -26,7 +26,7 @@ Aplicația rulează în containere Docker: baza de date PostgreSQL, Redis, serve
 | Porturi | 80 și 443 libere pe laptop | 80 și 443 deschise în firewall |
 | Adresă | `http://localhost` | `https://<domeniu>` (certificat HTTPS automat) |
 
-Utilizatorii au nevoie doar de un browser actual: Chrome, Firefox, Safari sau Edge, pe telefon (Android 10+, iOS 16+) sau pe calculator. Nu se instalează nimic din magazinul de aplicații.
+Utilizatorii au nevoie doar de un browser actual: Chrome, Firefox, Safari sau Edge, pe telefon (Android 10+, iOS 16+) sau pe calculator. Nu se instalează nimic din magazinul de aplicații; de pe telefon, aplicația se poate pune pe ecranul principal chiar din browser (3.2).
 
 ### 1.2. Instalarea pe un laptop (demonstrație)
 
@@ -228,6 +228,10 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
 ![Setările contului](manual/08-student-setari.jpg)
 
+**Aplicația pe ecranul principal.** Pe Android, apasă *Instalează* în *Profil → Instalează aplicația*. Pe iPhone, deschide site-ul în Safari, apasă *Partajează*, apoi *Adaugă pe ecranul principal*. Instalarea este posibilă doar când aplicația are o adresă `https://`. Când apare mesajul *Este disponibilă o versiune nouă*, apasă *Actualizează*.
+
+**Fără internet.** Rezervările viitoare și codurile lor QR rămân pe telefon după ce ai deschis aplicația cu internet, deci poți arăta codul la intrare și fără semnal. Sus apare *Fără internet* și ora datelor. Căutarea, rezervarea, anularea și deconectarea au nevoie de conexiune. La deconectare, datele se șterg de pe telefon.
+
 ### 3.3. Profesor
 
 Profesorul folosește aceleași ecrane ca studentul. Diferențe:
@@ -309,7 +313,7 @@ Evenimentele programate apar în stânga, în ordinea în care încep. *Anuleaz�
 
 ![Rapoartele](manual/17-admin-rapoarte.jpg)
 
-**Jurnal audit.** Toate acțiunile administratorilor, cu filtre după administrator, entitate și perioadă. Jurnalul este doar pentru citire și se poate exporta CSV.
+**Jurnal audit.** Toate acțiunile administratorilor (inclusiv evenimentele create sau anulate), cu filtre după administrator, entitate și perioadă. Jurnalul este doar pentru citire și se poate exporta CSV.
 
 **Contul meu.** Datele contului de administrator și ale sesiunii curente. Parola unui administrator se schimbă din *Utilizatori → Editează*.
 

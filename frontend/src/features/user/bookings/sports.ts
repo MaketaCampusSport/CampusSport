@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import type { Booking } from '@/api/generated';
 import { langOf, sportName } from '../lib';
+import { withSaved } from '@/lib/offline';
 import { useSports } from '../queries';
 
 /**
@@ -15,7 +16,7 @@ export function useBookingSports(): (b: Pick<Booking, 'resource_id'>) => string 
   const sports = useSports();
   const resources = useQuery({
     queryKey: ['member', 'resources', 'all'],
-    queryFn: ({ signal }) => client.catalog.resources({}, signal),
+    queryFn: ({ signal }) => withSaved('resources', () => client.catalog.resources({}, signal)),
     staleTime: 5 * 60_000,
   });
   return (b) => {

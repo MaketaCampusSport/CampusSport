@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 import { BottomNav } from '@/components/BottomNav';
 import { Spinner } from '@/components/ui/feedback';
+import { OfflineSupport } from './OfflineSupport';
 
 /** Cadrul PWA pentru studenți, profesori și externi: o coloană de telefon + navigarea de jos (UI-02). */
 export function MemberLayout() {
   return (
     <div className="mx-auto flex min-h-screen min-h-dvh max-w-md flex-col border-line bg-canvas sm:border-x sm:shadow-card">
+      <OfflineSupport />
       <div className="flex min-h-0 flex-1 flex-col">
         <Suspense
           fallback={

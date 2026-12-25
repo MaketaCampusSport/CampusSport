@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { client } from '@/api/client';
 import { USE_MOCKS } from '@/api/config';
 import type { BookingCreate, NotificationPreferences, WaitlistJoin } from '@/api/generated';
 import { useSession } from '@/auth/sessionStore';
+import { withSaved } from '@/lib/offline';
 import { DEFAULT_TERMS } from './lib';
 
 /** Chei TanStack Query ale aplicației utilizatorilor (separate de cele ale panoului de admin). */
@@ -24,7 +25,7 @@ export const memberKeys = {
 export function useSports() {
   return useQuery({
     queryKey: memberKeys.sports,
-    queryFn: ({ signal }) => client.catalog.sports(signal),
+    queryFn: ({ signal }) => withSaved('sports', () => client.catalog.sports(signal)),
     staleTime: 5 * 60_000,
   });
 }
@@ -51,7 +52,7 @@ export function useSportResources(sportId: string) {
 /** Cota lunară (studenți și externi; `limit` e `null` la ceilalți) și limita de rezervări active (FR-26, FR-29). */
 export function useQuota() {
   const signedIn = useSession((s) => !!s.user);
-  return useQuery({ queryKey: memberKeys.quota, queryFn: () => client.me.quota(), enabled: signedIn });
+  return useQuery({ queryKey: memberKeys.quota, queryFn: () => withSaved('quota', () => client.me.quota()), enabled: signedIn });
 }
 
 /** Termenele din Reguli care se aplică utilizatorului (anulare, check-in, oferte, fereastra de rezervare). */
@@ -62,9 +63,19 @@ export function useTerms() {
 export function useMyBookings(scope: 'upcoming' | 'history') {
   return useQuery({
     queryKey: memberKeys.bookings(scope),
-    queryFn: () => client.me.bookings({ scope, page: 1, page_size: 50 }),
+    queryFn: async () => {
+      const load = () => client.me.bookings({ scope, page: 1, page_size: 50 });
+      if (scope === 'history') return load();
+      // Copia locală poate fi de ieri: rezervările încheiate între timp nu mai sunt „viitoare”.
+      const page = await withSaved('bookings', load);
+      return { ...page, items: page.items.filter((b) => new Date(b.end) > new Date()) };
+    },
   });
 }
+
+/** Detaliul unei rezervări, cu codul QR; rămâne disponibil și fără internet. */
+export const bookingQuery = (id: string) =>
+  queryOptions({ queryKey: ['member', 'booking', id], queryFn: () => withSaved(`booking:${id}`, () => client.bookings.get(id)) });
 
 export function useMyWaitlist() {
   return useQuery({ queryKey: memberKeys.waitlist, queryFn: () => client.me.waitlist() });

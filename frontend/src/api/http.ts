@@ -98,6 +98,29 @@ export interface SessionPayload {
   user: User;
 }
 
+let reachabilityListener: ((reachable: boolean) => void) | null = null;
+
+/** Înregistrat de aplicație: află la fiecare cerere dacă serverul a putut fi contactat. */
+export function setReachabilityListener(fn: ((reachable: boolean) => void) | null): void {
+  reachabilityListener = fn;
+}
+
+/** `fetch` care transformă lipsa rețelei în `ApiError` NETWORK. */
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    const res = await fetch(url, init);
+    reachabilityListener?.(![502, 503, 504].includes(res.status));
+    return res;
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+    reachabilityListener?.(false);
+    throw new ApiError(0, i18n.t('errors.network'), 'NETWORK');
+  }
+}
+
+/** Cu semnal slab, după atât timp aplicația se deschide cu datele păstrate pe telefon. */
+const REFRESH_TIMEOUT_MS = 8000;
+
 let refreshPromise: Promise<SessionPayload | null> | null = null;
 let sessionListener: ((session: SessionPayload | null) => void) | null = null;
 
@@ -106,24 +129,25 @@ export function setSessionListener(fn: ((session: SessionPayload | null) => void
   sessionListener = fn;
 }
 
-/** POST /auth/refresh cu cookie-ul HttpOnly; o singură cerere în zbor. `null` = nu există sesiune. */
+/** POST /auth/refresh cu cookie-ul HttpOnly; o singură cerere în zbor. `null` = nu există sesiune; aruncă dacă serverul nu răspunde. */
 export function refreshSession(): Promise<SessionPayload | null> {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
-      const res = await fetch(buildUrl('/auth/refresh'), {
+      const res = await request(buildUrl('/auth/refresh'), {
         method: 'POST',
         headers: { Accept: 'application/json' },
         credentials: 'include',
+        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       });
+      // O eroare a serverului nu înseamnă că sesiunea s-a încheiat.
+      if (res.status >= 500) throw await toApiError(res);
       if (!res.ok) return null;
       const data = (await res.json()) as SessionPayload;
       if (!data.access_token) return null;
       setAccessToken(data.access_token);
       sessionListener?.(data);
       return data;
-    } catch {
-      return null;
     } finally {
       refreshPromise = null;
     }
@@ -148,19 +172,13 @@ async function send(method: string, path: string, opts: RequestOptions = {}, can
     body = JSON.stringify(opts.body);
   }
 
-  let res: Response;
-  try {
-    res = await fetch(buildUrl(path, opts.query), {
-      method,
-      headers,
-      body,
-      signal: opts.signal,
-      credentials: 'include',
-    });
-  } catch (cause) {
-    if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
-    throw new ApiError(0, i18n.t('errors.network'), 'NETWORK');
-  }
+  const res = await request(buildUrl(path, opts.query), {
+    method,
+    headers,
+    body,
+    signal: opts.signal,
+    credentials: 'include',
+  });
 
   if (res.status === 401 && canRetry && !path.startsWith('/auth/')) {
     const refreshed = await refreshSession();

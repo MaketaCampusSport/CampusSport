@@ -3,14 +3,13 @@ import { ArrowLeft, Calendar, CalendarPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import QRCode from 'react-qr-code';
-import { client } from '@/api/client';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ErrorState, Spinner } from '@/components/ui/feedback';
 import { toast } from '@/stores/toastStore';
 import { bookingCode, checkInWindow, fmtDayTitle, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
-import { downloadBookingCalendar, useTerms } from '../queries';
+import { bookingQuery, downloadBookingCalendar, useTerms } from '../queries';
 import { useBookingSports } from './sports';
 
 /** „Codul tău de acces” (Figma 04 · Cod QR · Check-in): QR-ul semnat de server, valabil în ziua rezervării. */
@@ -19,11 +18,7 @@ export default function QrPage() {
   const terms = useTerms();
   const lang = langOf(i18n.language);
   const { bookingId } = useParams();
-  const booking = useQuery({
-    queryKey: ['member', 'booking', bookingId],
-    queryFn: () => client.bookings.get(bookingId!),
-    enabled: Boolean(bookingId),
-  });
+  const booking = useQuery({ ...bookingQuery(bookingId ?? ''), enabled: Boolean(bookingId) });
   const sportOf = useBookingSports();
 
   const b = booking.data;

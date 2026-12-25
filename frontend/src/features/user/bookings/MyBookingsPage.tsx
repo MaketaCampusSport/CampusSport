@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toastStore';
 import { useNavigate } from 'react-router';
 import { cn } from '@/lib/cn';
+import { useOffline } from '@/lib/offline';
 import { bookingCode, fmtDayTitle, fmtTimeRange, isUpcoming, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
 import { useBookingSports } from './sports';
@@ -36,6 +37,7 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
   const lang = langOf(i18n.language);
   const navigate = useNavigate();
   const upcoming = isUpcoming(booking);
+  const offline = useOffline((s) => s.offline);
   const code = bookingCode(booking);
 
   return (
@@ -67,7 +69,7 @@ function BookingRow({ booking, sport, onCancel }: { booking: Booking; sport: str
             {code}
           </span>
           {upcoming && onCancel && (
-            <Button variant="danger" onClick={() => onCancel(booking)}>
+            <Button variant="danger" disabled={offline} onClick={() => onCancel(booking)}>
               {t('user.bookings.cancel')}
             </Button>
           )}

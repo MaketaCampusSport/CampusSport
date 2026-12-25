@@ -2,6 +2,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
+import { serviceWorker } from './pwa/plugin';
 
 // Vite 8 (SDD – „Tehnologii front-end”). Ținta de build acoperă Safari 16 / iOS 16+ (NFR-15).
 export default defineConfig(({ mode }) => {
@@ -9,7 +10,8 @@ export default defineConfig(({ mode }) => {
   const useMocks = env.VITE_USE_MOCKS === 'true';
 
   return {
-    plugins: [react()],
+    // Demo-ul cu server simulat folosește service worker-ul MSW, deci nu primește și altul.
+    plugins: [react(), ...(useMocks ? [] : [serviceWorker()])],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
