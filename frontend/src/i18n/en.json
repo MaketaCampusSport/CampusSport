@@ -50,7 +50,14 @@
     "installTitle": "Install the app",
     "installBody": "Open it from your home screen; your booking’s QR code works without internet too.",
     "install": "Install",
-    "installIos": "In Safari, tap Share, then “Add to Home Screen”."
+    "installed": "You are using the installed app.",
+    "steps": {
+      "insecure": "The app can only be installed from an address that starts with https://.",
+      "ios": "In Safari, tap Share, then “Add to Home Screen”.",
+      "android": "Open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.",
+      "desktop": "Click the install icon in the address bar or look for “Install” in the browser menu.",
+      "already": "If you have already installed it, you will find it among your apps."
+    }
   },
   "menu": {
     "open": "Account menu",

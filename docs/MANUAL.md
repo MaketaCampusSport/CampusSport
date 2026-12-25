@@ -228,7 +228,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
 ![Setările contului](manual/08-student-setari.jpg)
 
-**Aplicația pe ecranul principal.** Pe Android, apasă *Instalează* în *Profil → Instalează aplicația*. Pe iPhone, deschide site-ul în Safari, apasă *Partajează*, apoi *Adaugă pe ecranul principal*. Instalarea este posibilă doar când aplicația are o adresă `https://`. Când apare mesajul *Este disponibilă o versiune nouă*, apasă *Actualizează*.
+**Aplicația pe ecranul principal.** Pe Android, apasă *Instalează* în *Profil → Instalează aplicația*. Pe iPhone, deschide site-ul în Safari, apasă *Partajează*, apoi *Adaugă pe ecranul principal*. Dacă fereastra de instalare nu apare, același buton îți arată pașii pentru dispozitivul tău. Instalarea este posibilă doar când aplicația are o adresă `https://`. Când apare mesajul *Este disponibilă o versiune nouă*, apasă *Actualizează*.
 
 **Fără internet.** Rezervările viitoare și codurile lor QR rămân pe telefon după ce ai deschis aplicația cu internet, deci poți arăta codul la intrare și fără semnal. Sus apare *Fără internet* și ora datelor. Căutarea, rezervarea, anularea și deconectarea au nevoie de conexiune. La deconectare, datele se șterg de pe telefon.
 

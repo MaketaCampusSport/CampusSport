@@ -21,6 +21,13 @@ export const isInstalled = () =>
 /** iPhone și iPad nu au buton de instalare: utilizatorul o face din meniul Safari. iPad-ul se prezintă ca Mac. */
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+/** Pașii de instalare potriviți dispozitivului; `insecure`: pe `http` simplu (ex. adresa IP) niciun browser nu permite. */
+export function installSteps(): 'insecure' | 'ios' | 'android' | 'desktop' {
+  if (window.isSecureContext === false) return 'insecure';
+  if (isIos()) return 'ios';
+  return /android/i.test(navigator.userAgent) ? 'android' : 'desktop';
+}
+
 export async function install(): Promise<void> {
   const event = usePwa.getState().installPrompt;
   // Evenimentul poate fi folosit o singură dată.

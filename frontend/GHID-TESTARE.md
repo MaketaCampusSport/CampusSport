@@ -170,10 +170,13 @@ Cazurile de test pentru Testiny (cele nouă categorii din laborator) și încăr
 
 ## 10. Aplicația instalabilă și modul fără internet
 
-Service worker-ul există doar în build-ul real (nu în `npm run dev` și nici în `dev:mock`), iar browserele îl acceptă doar pe `https://` sau `localhost`.
+Service worker-ul există doar în build-ul real (nu în `npm run dev` și nici în `dev:mock`), iar browserele îl acceptă doar pe `https://` sau `localhost`. Pe adresa IP din rețea (`http://192.168…`) aplicația merge, dar fără instalare, fără modul offline și fără camera pentru scanat: e o regulă a browserelor, nu o problemă a aplicației.
 
-1. Din rădăcină: `docker compose up -d --build`, apoi deschide `http://localhost` și intră cu un student care are o rezervare viitoare.
-2. **Fără internet:** în Chrome, F12 → *Network* → *Offline*, apoi reîncarcă pagina. Rezervările și codul QR rămân, cu bara „Fără internet · date de la …”. Revino pe *No throttling*: bara dispare în cel mult 15 secunde.
-3. **Instalare pe PC:** *Profil → Instalează aplicația* sau pictograma din bara de adrese.
+1. Din rădăcină: `docker compose up -d --build`, apoi deschide `http://localhost` și intră cu un student care are o rezervare viitoare. Deschide o dată *Rezervări*.
+2. **Fără internet:** în Chrome, F12 → *Network* → lista **No throttling** (lângă *Disable cache*, care rămâne nebifat) → **Offline**, apoi reîncarcă pagina cu Ctrl + R. Rezervările și codul QR rămân, cu bara „Fără internet · date de la …”. Alege din nou *No throttling*: bara dispare în cel mult 15 secunde.
+3. **Instalare pe PC:** *Profil → Instalează aplicația*. Butonul rămâne vizibil și după instalare; atunci arată pașii. Aplicația instalată apare în meniul Start și în `chrome://apps`.
 4. **Pe un telefon Android, prin cablu USB:** activează *Depanare USB* pe telefon; pe PC deschide `chrome://inspect/#devices` → *Port forwarding* → portul `8080` spre `localhost:80`; pe telefon deschide `http://localhost:8080`.
-5. **Pe iPhone:** doar după instalarea pe un server cu `https://`.
+5. **Pe un telefon Android, fără cablu (doar pentru teste):** în Chrome, deschide `chrome://flags/#unsafely-treat-insecure-origin-as-secure` (în Brave, `brave://flags/…`), scrie adresa exactă, de exemplu `http://192.168.1.10`, alege *Enabled* și repornește browserul. După test, pune opțiunea înapoi pe *Default*.
+6. **Pe iPhone:** doar după instalarea pe un server cu `https://`.
+
+**Codul pentru un cont nou** se citește în Mailpit, pe PC, la `http://localhost:8025`, chiar dacă aplicația e deschisă pe telefon prin adresa IP. În varianta din Docker, Mailpit nu răspunde intenționat pe adresa IP.
