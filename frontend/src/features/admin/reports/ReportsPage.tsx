@@ -120,32 +120,35 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
-            <Card className="p-6">
+            {/* Graficul ocupă toată înălțimea cardului, oricât de lungă e lista de resurse de alături. */}
+            <Card className="flex flex-col p-6">
               <h2 className="heading text-lg">{t('reports.hourly')}</h2>
-              <div className="mt-4 h-72" role="img" aria-label={t('reports.hourlyAlt')}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={d.hourly} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-                    <CartesianGrid vertical={false} stroke={chartColors.grid} />
-                    <XAxis dataKey="hour" tickFormatter={(h: number) => `${h}`} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
-                    <YAxis tickFormatter={(v: number) => `${v}%`} domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
-                    <Tooltip
-                      formatter={(v) => [`${v}%`, t('reports.occupancy')]}
-                      labelFormatter={(h) => `${h}:00`}
-                      cursor={{ fill: 'rgb(var(--c-brand) / 0.08)' }}
-                      contentStyle={{
-                        background: 'rgb(var(--c-surface))',
-                        border: '1px solid rgb(var(--c-line))',
-                        borderRadius: 12,
-                        color: 'rgb(var(--c-ink))',
-                      }}
-                    />
-                    <Bar dataKey="pct" radius={[6, 6, 0, 0]}>
-                      {d.hourly.map((h) => (
-                        <Cell key={h.hour} fill={h.pct >= 85 ? chartColors.peak : chartColors.bar} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="relative mt-4 min-h-72 flex-1" role="img" aria-label={t('reports.hourlyAlt')}>
+                <div className="absolute inset-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={d.hourly} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+                      <CartesianGrid vertical={false} stroke={chartColors.grid} />
+                      <XAxis dataKey="hour" tickFormatter={(h: number) => `${h}`} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
+                      <YAxis tickFormatter={(v: number) => `${v}%`} domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} tick={{ fill: chartColors.tick }} />
+                      <Tooltip
+                        formatter={(v) => [`${v}%`, t('reports.occupancy')]}
+                        labelFormatter={(h) => `${h}:00`}
+                        cursor={{ fill: 'rgb(var(--c-brand) / 0.08)' }}
+                        contentStyle={{
+                          background: 'rgb(var(--c-surface))',
+                          border: '1px solid rgb(var(--c-line))',
+                          borderRadius: 12,
+                          color: 'rgb(var(--c-ink))',
+                        }}
+                      />
+                      <Bar dataKey="pct" radius={[6, 6, 0, 0]}>
+                        {d.hourly.map((h) => (
+                          <Cell key={h.hour} fill={h.pct >= 85 ? chartColors.peak : chartColors.bar} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
               {/* Alternativă accesibilă graficului (NFR-07). */}
               <table className="sr-only">
@@ -169,17 +172,17 @@ export default function ReportsPage() {
 
             <Card className="p-6">
               <h2 className="heading text-lg">{t('reports.perResource')}</h2>
-              <ul className="mt-4 space-y-4">
+              <ul className="mt-4 space-y-3">
                 {d.perResource.map((r) => (
                   <li key={r.resourceId} className="flex items-center gap-3">
-                    <ResourceThumb src={photoOf(r.resourceId)} className="h-10 w-10" />
+                    <ResourceThumb src={photoOf(r.resourceId)} className="h-8 w-8" />
                     <div className="min-w-0 flex-1">
                       <div className="flex justify-between text-sm font-semibold">
                         <span>{r.name}</span>
                         <span>{r.pct}%</span>
                       </div>
                       <div
-                        className="mt-1 h-2 overflow-hidden rounded-full bg-subtle"
+                        className="mt-1 h-1.5 overflow-hidden rounded-full bg-subtle"
                         role="progressbar"
                         aria-label={r.name}
                         aria-valuemin={0}
@@ -192,7 +195,7 @@ export default function ReportsPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-sm text-muted">{t('reports.byCategory', { members: formatNumber(d.members), externals: formatNumber(d.externals) })}</p>
+              <p className="mt-4 text-sm text-muted">{t('reports.byCategory', { members: formatNumber(d.members), externals: formatNumber(d.externals) })}</p>
             </Card>
           </div>
         </div>

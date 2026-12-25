@@ -428,6 +428,12 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     await t.http().delete(`/api/v1/admin/events/${listed[0].id}`).set('Authorization', admin).expect(204);
     expect((await list()).some((e) => e.reason === event.reason)).toBe(false);
     await t.http().delete(`/api/v1/admin/events/${listed[0].id}`).set('Authorization', admin).expect(404);
+    // The audit log has one entry for the event and one for its removal, whatever the number of resources.
+    const audited = await t.db.query(
+      `SELECT action FROM audit_log WHERE entity = 'occupancy' AND coalesce(after, before)->>'reason' = $1 ORDER BY at`,
+      [event.reason],
+    );
+    expect(audited.rows.map((r: { action: string }) => r.action)).toEqual(['event.create', 'event.delete']);
     await book(COURT).expect(201);
   });
 

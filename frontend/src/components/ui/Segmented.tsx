@@ -35,7 +35,7 @@ export function Segmented<T extends string>({
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          className="h-10 flex-1 rounded-xl px-4 text-sm font-semibold text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-bold data-[state=on]:text-ink data-[state=on]:shadow-card"
+          className="h-10 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold text-muted transition-colors hover:text-ink data-[state=on]:bg-surface data-[state=on]:font-bold data-[state=on]:text-ink data-[state=on]:shadow-card"
         >
           {o.label}
         </ToggleGroup.Item>

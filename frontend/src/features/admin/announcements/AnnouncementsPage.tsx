@@ -80,12 +80,14 @@ export default function AnnouncementsPage() {
               if (!hasErrors(validateAnnouncement(form))) send.mutate(toAnnouncement(form));
             }}
           >
+            <div className="grid grid-cols-2 gap-5">
             <Field label={t('announcements.fields.messageRo')} hint={`${form.messageRo.length}/${MESSAGE_MAX}`} error={errorText(errors.messageRo)}>
               {(c) => <Textarea {...c} value={form.messageRo} maxLength={MESSAGE_MAX} onChange={(e) => set('messageRo', e.target.value)} />}
             </Field>
             <Field label={t('announcements.fields.messageEn')} hint={t('announcements.hints.messageEn')}>
               {(c) => <Textarea {...c} value={form.messageEn} maxLength={MESSAGE_MAX} onChange={(e) => set('messageEn', e.target.value)} />}
             </Field>
+            </div>
 
             <fieldset className="space-y-4">
               <legend className="text-sm font-semibold text-ink">{t('announcements.fields.audience')}</legend>

@@ -37,4 +37,21 @@ describe('Jurnalul de audit (FR-45)', () => {
     const self = screen.getByText('Titularul contului').closest('tr')!;
     expect(within(self).getByText('Cont șters')).toBeInTheDocument();
   });
+
+  it('evenimentele nu apar ca blocări, nici cele înregistrate înainte ca jurnalul să le deosebească', async () => {
+    await signInAs('admin');
+    const occupancy = { entity: 'occupancy', entity_id: 'x' };
+    db.audit = [
+      entry('new', { ...occupancy, action: 'event.create', after: { kind: 'event', reason: 'Gala' } }),
+      entry('old', { ...occupancy, action: 'block.create', after: { kind: 'event', reason: 'Cupa' } }),
+      entry('off', { ...occupancy, action: 'event.delete', before: { kind: 'event', reason: 'Turneu' } }),
+      entry('block', { ...occupancy, action: 'block.create', after: { kind: 'emergency', reason: 'Avarie' } }),
+    ];
+    renderWithProviders(<AuditPage />);
+    const action = async (name: string) => within((await screen.findByText(new RegExp(name))).closest('tr')!);
+    expect((await action('Gala')).getByText('Eveniment creat')).toBeInTheDocument();
+    expect((await action('Cupa')).getByText('Eveniment creat')).toBeInTheDocument();
+    expect((await action('Turneu')).getByText('Eveniment anulat')).toBeInTheDocument();
+    expect((await action('Avarie')).getByText('Blocare creată')).toBeInTheDocument();
+  });
 });

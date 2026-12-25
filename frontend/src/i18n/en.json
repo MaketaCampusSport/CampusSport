@@ -42,6 +42,16 @@
     "account": "My account",
     "bookings": "Bookings"
   },
+  "pwa": {
+    "offline": "No internet connection",
+    "offlineSince": "No internet · data from {{when}}",
+    "updateReady": "A new version is available.",
+    "update": "Update",
+    "installTitle": "Install the app",
+    "installBody": "Open it from your home screen; your booking’s QR code works without internet too.",
+    "install": "Install",
+    "installIos": "In Safari, tap Share, then “Add to Home Screen”."
+  },
   "menu": {
     "open": "Account menu",
     "role": "Administrator",
@@ -545,7 +555,7 @@
       "object": "Object"
     },
     "entities": {
-      "occupancy": "Bookings and blocks",
+      "occupancy": "Bookings, events and blocks",
       "resource": "Resource",
       "sport": "Sport",
       "settings": "Rules",
@@ -556,6 +566,10 @@
       "block": {
         "create": "Block created",
         "delete": "Unblocked"
+      },
+      "event": {
+        "create": "Event created",
+        "delete": "Event cancelled"
       },
       "booking": {
         "cancel": "Booking cancelled",

@@ -114,12 +114,32 @@ export default function CheckInPage() {
   return (
     <>
       <PageHeader title={t('checkin.title')} subtitle={t('checkin.subtitle')} />
-      <div className="grid grid-cols-2 gap-6">
-        <Card className="p-6">
+      <Card className="grid max-w-5xl grid-cols-2 divide-x divide-line">
+        <div className="p-6">
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (manual.trim()) handleCode(manual.trim());
+            }}
+          >
+            <Field label={t('checkin.manualLabel')} hint={t('checkin.manualHint')}>
+              {(c) => (
+                <div className="flex gap-3">
+                  <Input {...c} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="#E3A94F60" autoComplete="off" spellCheck={false} />
+                  <Button type="submit" variant="primary" loading={verify.isPending} disabled={!manual.trim()} className="h-12 shrink-0">
+                    {t('checkin.verify')}
+                  </Button>
+                </div>
+              )}
+            </Field>
+          </form>
+
           <Button
             variant={scanning ? 'outline' : 'accent'}
             leftIcon={scanning ? <CameraOff className="h-4 w-4" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
             onClick={() => setScanning((s) => !s)}
+            className="mt-5 w-full"
           >
             {scanning ? t('checkin.stopCamera') : t('checkin.startCamera')}
           </Button>
@@ -128,31 +148,15 @@ export default function CheckInPage() {
               <Scanner onCode={handleCode} />
             </div>
           )}
+        </div>
 
-          <form
-            noValidate
-            className="mt-6 space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (manual.trim()) handleCode(manual.trim());
-            }}
-          >
-            <Field label={t('checkin.manualLabel')} hint={t('checkin.manualHint')}>
-              {(c) => <Input {...c} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="#E3A94F60" autoComplete="off" spellCheck={false} />}
-            </Field>
-            <Button type="submit" variant="primary" loading={verify.isPending} disabled={!manual.trim()}>
-              {t('checkin.verify')}
-            </Button>
-          </form>
-        </Card>
-
-        <Card className="p-6" aria-live="polite">
+        <div className="flex flex-col p-6" aria-live="polite">
           <h2 className="heading mb-4 text-lg">{t('checkin.resultTitle')}</h2>
           {!data && !failure && (
-            <p className="flex items-center gap-2 text-muted">
-              <ScanLine className="h-5 w-5" aria-hidden />
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl bg-subtle p-6 text-center text-sm text-muted">
+              <ScanLine className="h-7 w-7" aria-hidden />
               {t('checkin.idle')}
-            </p>
+            </div>
           )}
           {data && (
             <div className="space-y-3">
@@ -176,8 +180,8 @@ export default function CheckInPage() {
               <p className="text-[15px] text-ink">{failure}</p>
             </div>
           )}
-        </Card>
-      </div>
+        </div>
+      </Card>
     </>
   );
 }

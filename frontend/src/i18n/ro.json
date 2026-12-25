@@ -42,6 +42,16 @@
     "account": "Contul meu",
     "bookings": "Rezervări"
   },
+  "pwa": {
+    "offline": "Fără internet",
+    "offlineSince": "Fără internet · date de la {{when}}",
+    "updateReady": "Este disponibilă o versiune nouă.",
+    "update": "Actualizează",
+    "installTitle": "Instalează aplicația",
+    "installBody": "O deschizi de pe ecranul principal, iar codul QR al rezervării merge și fără internet.",
+    "install": "Instalează",
+    "installIos": "În Safari, apasă Partajează, apoi „Adaugă pe ecranul principal”."
+  },
   "menu": {
     "open": "Meniul contului",
     "role": "Administrator",
@@ -557,7 +567,7 @@
       "object": "Obiect"
     },
     "entities": {
-      "occupancy": "Rezervări și blocări",
+      "occupancy": "Rezervări, evenimente și blocări",
       "resource": "Resursă",
       "sport": "Sport",
       "settings": "Reguli",
@@ -568,6 +578,10 @@
       "block": {
         "create": "Blocare creată",
         "delete": "Deblocare"
+      },
+      "event": {
+        "create": "Eveniment creat",
+        "delete": "Eveniment anulat"
       },
       "booking": {
         "cancel": "Rezervare anulată",

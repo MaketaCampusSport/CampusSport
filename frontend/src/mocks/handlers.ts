@@ -504,7 +504,7 @@ export const handlers = [
       (id): Block => ({ id: nextId('b'), resource_id: id, kind: 'event', start: iso(start), end: iso(end), reason, recurrence_id: null, created_by: ADMIN.id }),
     );
     db.blocks.push(...created);
-    for (const b of created) addAudit('block.create', 'occupancy', b.id, { kind: b.kind, reason });
+    addAudit('event.create', 'occupancy', created[0]!.id, { kind: 'event', reason, resource_ids: input.resource_ids });
     return HttpResponse.json(
       {
         event: { id: created[0]!.id, reason, resource_ids: input.resource_ids, start: iso(start), end: iso(end), created_by: ADMIN.id },
@@ -521,7 +521,7 @@ export const handlers = [
     const found = db.blocks.find((b) => b.id === params.id && b.kind === 'event');
     if (!found) return notFound();
     db.blocks = db.blocks.filter((b) => b.kind !== 'event' || eventKey(b) !== eventKey(found));
-    addAudit('block.delete', 'occupancy', found.id, null, { kind: found.kind, reason: found.reason });
+    addAudit('event.delete', 'occupancy', found.id, null, { kind: found.kind, reason: found.reason });
     return new HttpResponse(null, { status: 204 });
   }),
 
