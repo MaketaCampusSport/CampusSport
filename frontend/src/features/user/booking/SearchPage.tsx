@@ -19,12 +19,12 @@ import { groupLanes, type PoolSlot } from './lanes';
  * `overlap` = liber, dar ai altă rezervare la aceeași oră; `occupied` = luat de altcineva sau blocat; `unavailable` = liber, dar tu nu îl poți rezerva acum
  * (limita de rezervări active, cota, fereastra de rezervare sau ora a trecut).
  */
-export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'occupied' | 'overlap' | 'unavailable';
+export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'event' | 'occupied' | 'overlap' | 'unavailable';
 
 export function slotView(s: Slot): SlotView {
   if (s.status === 'mine') return 'mine';
   if (s.status === 'free') return s.bookable ? 'free' : s.own_overlap ? 'overlap' : 'unavailable';
-  if (s.status === 'blocked') return s.block_kind === 'pe_class' ? 'pe_class' : 'occupied';
+  if (s.status === 'blocked') return s.block_kind === 'pe_class' || s.block_kind === 'event' ? s.block_kind : 'occupied';
   return s.waitlist_available ? 'waitlist' : 'occupied';
 }
 
@@ -118,6 +118,8 @@ export default function SearchPage() {
         return { box: 'border border-brand bg-brand text-white', label: t('user.availability.slot.myBooking'), tone: 'font-semibold text-white/90' };
       case 'pe_class':
         return { box: 'border border-warn-ink/20 bg-warn-soft text-warn-ink', label: t('user.availability.slot.peClass'), tone: 'font-semibold text-warn-ink' };
+      case 'event':
+        return { box: 'border border-warn-ink/20 bg-warn-soft text-warn-ink', label: t('user.availability.slot.event'), tone: 'font-semibold text-warn-ink' };
       case 'overlap':
         return { box: 'border border-dashed border-brand/50 bg-subtle text-muted', label: t('user.availability.slot.overlap'), tone: 'font-semibold text-muted' };
       default:

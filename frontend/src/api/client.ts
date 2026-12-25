@@ -21,12 +21,15 @@ import type {
   DeliveryStatus,
   Equipment,
   EventCreate,
+  EventResult,
   GetAvailabilityData,
   GetMonthlyReportData,
   ListAuditLogData,
   ListAuditLogResponses,
   ListBlocksData,
   ListBlocksResponses,
+  ListEventsData,
+  ListEventsResponses,
   ListBookingsData,
   ListMyBookingsData,
   ListMyBookingsResponses,
@@ -175,13 +178,16 @@ export const client = {
     deleteBlock: (id: string) => http.delete<void>(`/admin/blocks/${enc(id)}`),
     blockDelivery: (id: string) => http.get<DeliveryStatus>(`/admin/blocks/${enc(id)}/delivery`),
 
+    events: (q: ListEventsData['query'] = {}) => http.get<ListEventsResponses[200]>('/admin/events', q),
+    createEvent: (input: EventCreate) => http.post<EventResult>('/admin/events', input),
+    deleteEvent: (id: string) => http.delete<void>(`/admin/events/${enc(id)}`),
+
     /** Încă 501 pe server (backend/README.md). */
     importSchedule: (form: FormData) => http.upload<ScheduleImportPreview>('/admin/schedule/import', form),
     confirmScheduleImport: (id: string) =>
       http.post<ScheduleImportResult>(`/admin/schedule/import/${enc(id)}/confirm`),
     createScheduleClass: (input: ScheduleClassCreate) =>
       http.post<ScheduleImportResult>('/admin/schedule/classes', input),
-    createEvent: (input: EventCreate) => http.post<BlockResult>('/admin/events', input),
 
     announce: (input: AnnouncementCreate) => http.post<{ recipients_count: number }>('/admin/announcements', input),
 

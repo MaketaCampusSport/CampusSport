@@ -11,6 +11,7 @@ import {
 import type { AuthUser } from '../../common/auth/auth.types';
 import { CurrentUser, Roles } from '../../common/auth/decorators';
 import { notImplemented } from '../../common/errors/app.exception';
+import { PageQueryDto } from '../../common/http/pagination';
 import { UuidParamPipe } from '../../common/http/uuid.pipe';
 import { BlocksService } from './blocks.service';
 import {
@@ -20,6 +21,7 @@ import {
   DeliveryStatusResponse,
   ListBlocksQueryDto,
 } from './dto/block.dto';
+import { EventCreateDto, EventPage, EventResultResponse } from './dto/event.dto';
 
 @ApiTags('Blocări')
 @ApiBearerAuth('bearerAuth')
@@ -60,7 +62,35 @@ export class BlocksController {
     return this.blocks.delivery(id);
   }
 
-  // ---------- PE schedule and events: stubbed (501) ----------
+  // ---------- University events (FR-21) ----------
+
+  @Get('events')
+  @ApiOperation({ operationId: 'listEvents', summary: 'Evenimentele în curs și viitoare' })
+  @ApiOkResponse({ type: EventPage })
+  listEvents(@Query() query: PageQueryDto) {
+    return this.blocks.listEvents(query);
+  }
+
+  @Post('events')
+  @ApiOperation({ operationId: 'createEvent', summary: 'Rezervare pentru un eveniment al universității' })
+  @ApiCreatedResponse({ type: EventResultResponse })
+  @ApiConflictResponse({
+    description:
+      'Rezervări suprapuse de confirmat (`CONFLICTS_NEED_CONFIRMATION`) sau altă blocare (`BLOCK_CONFLICT`).',
+  })
+  createEvent(@CurrentUser() actor: AuthUser, @Body() dto: EventCreateDto): Promise<EventResultResponse> {
+    return this.blocks.createEvent(actor, dto);
+  }
+
+  @Delete('events/:id')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'deleteEvent', summary: 'Anulează un eveniment' })
+  @ApiNoContentResponse({ description: 'Eveniment anulat.' })
+  removeEvent(@CurrentUser() actor: AuthUser, @Param('id', UuidParamPipe) id: string): Promise<void> {
+    return this.blocks.removeEvent(actor, id);
+  }
+
+  // ---------- PE schedule: stubbed (501) ----------
 
   @Post('schedule/import')
   @ApiOperation({ operationId: 'importSchedule', summary: 'Import orar EF (CSV/iCal) — neimplementat (501)' })
@@ -86,15 +116,6 @@ export class BlocksController {
     summary: 'Șterge o oră EF recurentă — neimplementat (501)',
   })
   deleteRecurrence(@Param('id', UuidParamPipe) _id: string): never {
-    notImplemented();
-  }
-
-  @Post('events')
-  @ApiOperation({
-    operationId: 'createEvent',
-    summary: 'Rezervare pentru un eveniment — neimplementat (501)',
-  })
-  createEvent(): never {
     notImplemented();
   }
 }

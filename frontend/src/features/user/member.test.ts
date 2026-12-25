@@ -38,6 +38,7 @@ describe('grila de disponibilitate (FR-09)', () => {
     expect(slotView(slot({ status: 'mine', bookable: false }))).toBe('mine');
     expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'pe_class' }))).toBe('pe_class');
     expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'emergency' }))).toBe('occupied');
+    expect(slotView(slot({ status: 'blocked', bookable: false, block_kind: 'event' }))).toBe('event');
   });
 });
 

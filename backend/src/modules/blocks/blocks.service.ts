@@ -5,7 +5,7 @@ import type { AuthUser } from '../../common/auth/auth.types';
 import { AppException } from '../../common/errors/app.exception';
 import { isTransientPgError } from '../../common/db/transient';
 import { pgErrorCode, PG_EXCLUSION_VIOLATION } from '../../common/errors/all-exceptions.filter';
-import { Page, pageOf, pageOffset } from '../../common/http/pagination';
+import { Page, PageQueryDto, pageOf, pageOffset } from '../../common/http/pagination';
 import { addHours, monthOf, toIsoInZone, toIsoOrNull } from '../../common/time';
 import { APP_CONFIG } from '../../config/configuration';
 import type { AppConfig } from '../../config/configuration';
@@ -24,6 +24,7 @@ import {
   DeliveryStatusResponse,
   ListBlocksQueryDto,
 } from './dto/block.dto';
+import { EventCreateDto, EventResponse, EventResultResponse } from './dto/event.dto';
 
 interface BlockRow {
   id: string;
@@ -43,6 +44,22 @@ interface OverlapRow {
   role: Role | null;
   start: Date;
   end: Date | null;
+}
+
+interface EventRow {
+  id: string;
+  reason: string | null;
+  start: Date;
+  end: Date;
+  created_by: string | null;
+  resources: { id: string; parent_id: string | null }[];
+}
+
+/** What one occupancy row of a block or an event needs. */
+interface BlockInput {
+  resource_id: string;
+  kind: BlockKind;
+  reason: string;
 }
 
 const BLOCK_SELECT = `SELECT id, resource_id, kind, lower(period) AS start, upper(period) AS "end", reason, recurrence_id, created_by
@@ -121,48 +138,66 @@ export class BlocksService {
     if (end && end <= start) {
       throw new AppException('VALIDATION_FAILED', { details: { fields: { end: ['must be after start'] } } });
     }
-    const resource: { id: string }[] = await this.dataSource.query(`SELECT id FROM resources WHERE id = $1`, [
-      dto.resource_id,
-    ]);
-    if (!resource.length) throw new AppException('NOT_FOUND');
-    // A pool (group) has no bookings of its own: the block also covers every one of its lanes.
-    const lanes: { id: string }[] = await this.dataSource.query(
-      `SELECT l.id FROM resources l WHERE l.parent_id = $1 ORDER BY l.lane_number`,
-      [dto.resource_id],
-    );
-    const targets = [dto.resource_id, ...lanes.map((l) => l.id)];
+    const targets = await this.withLanes([dto.resource_id]);
+    const result = await this.occupy(actor, targets, dto, start, end);
+    return {
+      block: this.toResponse(result.block),
+      cancelled_bookings_count: result.cancelled.length,
+      superseded_blocks_count: result.superseded,
+      notified_users_count: result.notified,
+    };
+  }
 
+  /** The resources plus the lanes of the pools among them: a pool (group) has no bookings of its own. */
+  private async withLanes(ids: string[]): Promise<string[]> {
+    const found: { id: string }[] = await this.dataSource.query(
+      `SELECT id FROM resources WHERE id = ANY($1::uuid[])`,
+      [ids],
+    );
+    if (found.length < new Set(ids).size) throw new AppException('NOT_FOUND');
+    const lanes: { id: string }[] = await this.dataSource.query(
+      `SELECT l.id FROM resources l WHERE l.parent_id = ANY($1::uuid[]) ORDER BY l.parent_id, l.lane_number`,
+      [ids],
+    );
+    return [...new Set([...ids, ...lanes.map((l) => l.id)])];
+  }
+
+  /**
+   * One occupancy row on every target, all or none, then the notifications. `check` runs first in the same
+   * transaction; `block` is the row of the first target.
+   */
+  private async occupy(
+    actor: AuthUser,
+    targets: string[],
+    input: Omit<BlockInput, 'resource_id'>,
+    start: Date,
+    end: Date | null,
+    check?: (em: EntityManager) => Promise<void>,
+  ): Promise<{ block: BlockRow; cancelled: CancelledBooking[]; superseded: number; notified: number }> {
     for (let attempt = 1; ; attempt++) {
       try {
         const result = await this.dataSource.transaction(async (em) => {
-          const first = await this.createInTransaction(em, actor, dto, start, end);
-          for (const laneId of targets.slice(1)) {
-            const lane = await this.createInTransaction(
-              em,
-              actor,
-              { ...dto, resource_id: laneId },
-              start,
-              end,
-            );
-            first.cancelled.push(...lane.cancelled);
-            first.superseded += lane.superseded;
+          await check?.(em);
+          const parts: Awaited<ReturnType<BlocksService['createInTransaction']>>[] = [];
+          for (const resourceId of targets) {
+            const row = { resource_id: resourceId, kind: input.kind, reason: input.reason };
+            parts.push(await this.createInTransaction(em, actor, row, start, end));
           }
-          return first;
+          return {
+            block: parts[0].block,
+            cancelled: parts.flatMap((p) => p.cancelled),
+            superseded: parts.reduce((n, p) => n + p.superseded, 0),
+          };
         });
         await this.events.bookingsCancelled(
           result.cancelled,
-          { source: dto.kind, reason: dto.reason, blockId: result.block.id },
+          { source: input.kind, reason: input.reason, blockId: result.block.id },
           false,
         );
         await this.events.slotsChanged(
           targets.map((resourceId) => ({ resourceId, start, end, status: 'blocked' as const })),
         );
-        return {
-          block: this.toResponse(result.block),
-          cancelled_bookings_count: result.cancelled.length,
-          superseded_blocks_count: result.superseded,
-          notified_users_count: new Set(result.cancelled.map((b) => b.userId).filter(Boolean)).size,
-        };
+        return { ...result, notified: new Set(result.cancelled.map((b) => b.userId).filter(Boolean)).size };
       } catch (err) {
         // A booking committed (or was being inserted) between our lock and the insert: run the algorithm again.
         const retryable = pgErrorCode(err) === PG_EXCLUSION_VIOLATION || isTransientPgError(err);
@@ -174,7 +209,7 @@ export class BlocksService {
   private async createInTransaction(
     em: EntityManager,
     actor: AuthUser,
-    dto: BlockCreateDto,
+    dto: BlockInput,
     start: Date,
     end: Date | null,
   ): Promise<{ block: BlockRow; cancelled: CancelledBooking[]; superseded: number }> {
@@ -246,11 +281,115 @@ export class BlocksService {
     };
   }
 
+  /** FR-21: current and upcoming events, soonest first; the rows of one event are grouped together. */
+  async listEvents(query: PageQueryDto, now = new Date()): Promise<Page<EventResponse>> {
+    const { skip, take } = pageOffset(query);
+    const from = `FROM occupancy o JOIN resources r ON r.id = o.resource_id
+      WHERE o.kind = 'event' AND o.status = 'active' AND upper(o.period) > $1
+      GROUP BY o.reason, o.period, o.created_by`;
+    const [rows, count]: [EventRow[], { n: string }[]] = await Promise.all([
+      this.dataSource.query(
+        `SELECT (array_agg(o.id ORDER BY o.id))[1] AS id, o.reason, lower(o.period) AS start, upper(o.period) AS "end",
+                o.created_by, json_agg(json_build_object('id', r.id, 'parent_id', r.parent_id) ORDER BY r.name) AS resources
+         ${from} ORDER BY lower(o.period), o.reason, id LIMIT $2 OFFSET $3`,
+        [now, take, skip],
+      ),
+      this.dataSource.query(`SELECT count(*) AS n FROM (SELECT 1 ${from}) e`, [now]),
+    ]);
+    return pageOf(
+      query,
+      rows.map((r) => {
+        const ids = new Set(r.resources.map((x) => x.id));
+        return {
+          id: r.id,
+          reason: r.reason ?? '',
+          // The lanes of a chosen pool are implied.
+          resource_ids: r.resources.filter((x) => !x.parent_id || !ids.has(x.parent_id)).map((x) => x.id),
+          start: toIsoInZone(r.start, this.zone),
+          end: toIsoInZone(r.end, this.zone),
+          created_by: r.created_by ?? '',
+        };
+      }),
+      Number(count[0].n),
+    );
+  }
+
+  /**
+   * FR-21/FR-22: an event on one or more resources, any time ahead. Nothing is cancelled until the admin has
+   * seen the overlapping bookings and sends `confirm_conflicts`. A PE class, another event or a block refuses it.
+   */
+  async createEvent(actor: AuthUser, dto: EventCreateDto, now = new Date()): Promise<EventResultResponse> {
+    const start = new Date(dto.start);
+    const end = new Date(dto.end);
+    const fields: Record<string, string[]> = {};
+    if (start <= now) fields.start = ['must be in the future'];
+    if (end <= start) fields.end = ['must be after start'];
+    if (Object.keys(fields).length) throw new AppException('VALIDATION_FAILED', { details: { fields } });
+
+    const targets = await this.withLanes(dto.resource_ids);
+    const result = await this.occupy(
+      actor,
+      targets,
+      { kind: 'event', reason: dto.reason },
+      start,
+      end,
+      async (em) => {
+        const rows: (OverlapRow & { resource_id: string; holder_name: string | null })[] = await em.query(
+          `SELECT o.id, o.kind, o.user_id, o.resource_id, u.full_name AS holder_name,
+                  lower(o.period) AS start, upper(o.period) AS "end"
+           FROM occupancy o LEFT JOIN users u ON u.id = o.user_id
+           WHERE o.resource_id = ANY($1::uuid[]) AND o.status = 'active' AND o.period && tstzrange($2, $3, '[)')
+           ORDER BY lower(o.period), o.id
+           FOR UPDATE OF o`,
+          [targets, start, end],
+        );
+        const block = rows.find((r) => r.kind !== 'booking');
+        if (block)
+          throw new AppException('BLOCK_CONFLICT', {
+            details: { resource_id: block.resource_id, kind: block.kind },
+          });
+        if (rows.length && !dto.confirm_conflicts)
+          throw new AppException('CONFLICTS_NEED_CONFIRMATION', {
+            extra: {
+              conflicts: rows.map((r) => ({
+                booking_id: r.id,
+                resource_id: r.resource_id,
+                start: toIsoInZone(r.start, this.zone),
+                end: toIsoInZone(r.end!, this.zone),
+                ...(r.holder_name ? { holder_name: r.holder_name } : {}),
+              })),
+            },
+          });
+      },
+    );
+    return {
+      event: {
+        id: result.block.id,
+        reason: dto.reason,
+        resource_ids: dto.resource_ids,
+        start: toIsoInZone(start, this.zone),
+        end: toIsoInZone(end, this.zone),
+        created_by: actor.id,
+      },
+      cancelled_bookings_count: result.cancelled.length,
+      notified_users_count: result.notified,
+    };
+  }
+
+  /** Cancels an event on all its resources; one that has already ended is not found. */
+  removeEvent(actor: AuthUser, id: string, now = new Date()): Promise<void> {
+    return this.end(actor, id, now, true);
+  }
+
   /**
    * Ends the block (or removes it if it has not started) and offers the freed time to the waitlist.
    * Bookings it cancelled are not restored (spec).
    */
-  async remove(actor: AuthUser, id: string, now = new Date()): Promise<void> {
+  remove(actor: AuthUser, id: string, now = new Date()): Promise<void> {
+    return this.end(actor, id, now, false);
+  }
+
+  private async end(actor: AuthUser, id: string, now: Date, wholeEvent: boolean): Promise<void> {
     const affected: string[] = [];
     const { block, freedFrom } = await this.dataSource.transaction(async (em) => {
       const rows: BlockRow[] = await em.query(
@@ -259,10 +398,13 @@ export class BlocksService {
       );
       const current = rows[0];
       if (!current) throw new AppException('NOT_FOUND');
+      if (wholeEvent && (current.kind !== 'event' || !current.end || current.end <= now))
+        throw new AppException('NOT_FOUND');
       // Block on a pool: the identical blocks created on its lanes are ended together with it.
+      // A whole event also takes its other resources.
       const peers: { id: string; resource_id: string }[] = await em.query(
         `SELECT o.id, o.resource_id FROM occupancy o JOIN resources r ON r.id = o.resource_id
-         WHERE r.parent_id = $1 AND o.kind = $2 AND o.status = 'active'
+         WHERE ${wholeEvent ? 'o.resource_id <> $1' : 'r.parent_id = $1'} AND o.kind = $2 AND o.status = 'active'
            AND lower(o.period) = $3 AND upper(o.period) IS NOT DISTINCT FROM $4
            AND o.created_by IS NOT DISTINCT FROM $5 AND o.reason IS NOT DISTINCT FROM $6
          FOR UPDATE OF o`,
@@ -291,6 +433,8 @@ export class BlocksService {
             start: current.start.toISOString(),
             end: current.end?.toISOString() ?? null,
             kind: current.kind,
+            reason: current.reason,
+            resource_ids: [current.resource_id, ...peers.map((p) => p.resource_id)],
           },
         },
         em,

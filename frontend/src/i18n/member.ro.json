@@ -46,6 +46,7 @@
         "free": "Liber",
         "myBooking": "Rezervarea mea",
         "peClass": "Curs EF",
+        "event": "Eveniment",
         "occupied": "Ocupat",
         "waitlist": "Listă de așteptare",
         "freeLanes": "Liber · {{free}}/{{total}}",

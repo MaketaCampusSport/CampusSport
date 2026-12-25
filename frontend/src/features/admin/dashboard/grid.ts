@@ -66,15 +66,18 @@ export function toDayGrid(d: Dashboard, resources: Resource[] | undefined, waitl
   return { rows, firstHour: Math.max(0, Math.floor(first / 60)), lastHour: Math.min(24, Math.ceil(last / 60)) };
 }
 
-/** Indicatorii zilei. Rezervările și ocuparea se calculează din sloturi; check-in / no-show vin de la server. */
+/**
+ * Indicatorii zilei, din sloturi; check-in / no-show vin de la server. O rezervare de mai multe ore ocupă mai
+ * multe sloturi, dar se numără o singură dată.
+ */
 export function dashboardKpis(d: Dashboard) {
   const slots = d.resources.flatMap((r) => r.slots);
-  const bookings = slots.filter((s) => s.status === 'occupied' || s.status === 'mine').length;
+  const booked = d.resources.flatMap((r) => r.slots.filter((s) => s.status === 'occupied' || s.status === 'mine').map((s) => s.booking_id ?? `${r.resource_id} ${s.start}`));
   const usable = slots.filter((s) => s.status !== 'blocked').length;
   return {
-    bookings,
+    bookings: new Set(booked).size,
     checkIns: d.check_ins_count,
     noShows: d.no_shows_count,
-    occupancyPct: usable ? Math.round((bookings / usable) * 100) : 0,
+    occupancyPct: usable ? Math.round((booked.length / usable) * 100) : 0,
   };
 }

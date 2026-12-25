@@ -39,7 +39,7 @@ test.describe('booking flow', () => {
     await expect(page).toHaveURL(/\/user\/bookings/);
     const row = page.getByRole('listitem').filter({ hasText: code });
     await expect(row).toBeVisible();
-    await expect(row.getByText('Activă')).toBeVisible();
+    await expect(row.getByText('Confirmată')).toBeVisible();
 
     // Cancel it: the entry goes back to the quota and the booking moves to the history.
     await row.getByRole('button', { name: 'Anulează' }).click();

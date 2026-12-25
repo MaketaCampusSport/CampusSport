@@ -8,6 +8,8 @@ import type {
   Booking,
   Dashboard,
   DeliveryStatus,
+  Event as UniversityEvent,
+  EventCreate,
   MonthlyReport,
   ResourceInput,
   Settings,
@@ -30,6 +32,8 @@ import { currentUser } from './session';
  */
 
 const url = (p: string) => `${API_BASE}${p}`;
+
+const eventKey = (b: Block) => [b.reason, b.start, b.end, b.created_by].join('|');
 
 async function lag(): Promise<void> {
   if (MOCK_LATENCY > 0) await delay(MOCK_LATENCY * (0.6 + Math.random() * 0.8));
@@ -445,12 +449,87 @@ export const handlers = [
     return HttpResponse.json(report);
   }),
 
-  /* Orar EF și evenimente: serverul răspunde încă 501 (backend/README.md) */
+  /* Evenimente (FR-21): blocări `event` cu același nume, interval și autor, pe una sau mai multe resurse */
+  http.get(url('/admin/events'), async ({ request }) => {
+    await lag();
+    const denied = guard();
+    if (denied) return denied;
+    const events = new Map<string, UniversityEvent>();
+    for (const b of db.blocks) {
+      if (b.kind !== 'event' || !b.end || new Date(b.end) <= new Date()) continue;
+      const known = events.get(eventKey(b));
+      if (known) known.resource_ids.push(b.resource_id);
+      else events.set(eventKey(b), { id: b.id, reason: b.reason, resource_ids: [b.resource_id], start: b.start, end: b.end, created_by: b.created_by });
+    }
+    const list = [...events.values()].sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+    return HttpResponse.json(paginate(list, new URL(request.url).searchParams));
+  }),
+  http.post(url('/admin/events'), async ({ request }) => {
+    await lag();
+    const denied = guard();
+    if (denied) return denied;
+    const input = (await request.json()) as EventCreate;
+    const start = new Date(input.start);
+    const end = new Date(input.end);
+    const fields: Record<string, string[]> = {};
+    if (!input.resource_ids?.length) fields.resource_ids = ['required'];
+    if (!input.reason?.trim()) fields.reason = ['required'];
+    if (start <= new Date()) fields.start = ['must be in the future'];
+    if (end <= start) fields.end = ['must be after start'];
+    if (Object.keys(fields).length) return invalid(fields);
+    if (input.resource_ids.some((id) => !db.resources.some((r) => r.id === id))) return notFound();
+
+    const blocked = input.resource_ids.flatMap((id) => blocksOverlapping(id, start, end))[0];
+    if (blocked) {
+      return err(409, 'BLOCK_CONFLICT', 'Există deja o blocare pe acest interval.', 'There is already a block in this interval.', {
+        resource_id: blocked.resource_id,
+        kind: blocked.kind,
+      });
+    }
+    const overlapping = input.resource_ids.flatMap((id) => bookingsOverlapping(id, start, end, true));
+    if (overlapping.length && !input.confirm_conflicts) {
+      return HttpResponse.json(
+        {
+          code: 'CONFLICTS_NEED_CONFIRMATION',
+          message_ro: 'Există rezervări care se suprapun. Confirmă anularea lor.',
+          message_en: 'There are overlapping bookings. Confirm their cancellation.',
+          conflicts: overlapping.map((b) => ({ booking_id: b.id, resource_id: b.resource_id, start: b.start, end: b.end, holder_name: b.holder_name })),
+        },
+        { status: 409 },
+      );
+    }
+    const reason = input.reason.trim();
+    const cancelled = input.resource_ids.flatMap((id) => cancelOverlapping(id, start, end, 'event', reason));
+    const created = input.resource_ids.map(
+      (id): Block => ({ id: nextId('b'), resource_id: id, kind: 'event', start: iso(start), end: iso(end), reason, recurrence_id: null, created_by: ADMIN.id }),
+    );
+    db.blocks.push(...created);
+    for (const b of created) addAudit('block.create', 'occupancy', b.id, { kind: b.kind, reason });
+    return HttpResponse.json(
+      {
+        event: { id: created[0]!.id, reason, resource_ids: input.resource_ids, start: iso(start), end: iso(end), created_by: ADMIN.id },
+        cancelled_bookings_count: cancelled.length,
+        notified_users_count: new Set(cancelled.map((b) => b.user_id)).size,
+      },
+      { status: 201 },
+    );
+  }),
+  http.delete(url('/admin/events/:id'), async ({ params }) => {
+    await lag();
+    const denied = guard();
+    if (denied) return denied;
+    const found = db.blocks.find((b) => b.id === params.id && b.kind === 'event');
+    if (!found) return notFound();
+    db.blocks = db.blocks.filter((b) => b.kind !== 'event' || eventKey(b) !== eventKey(found));
+    addAudit('block.delete', 'occupancy', found.id, null, { kind: found.kind, reason: found.reason });
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  /* Orar EF: serverul răspunde încă 501 (backend/README.md) */
   http.post(url('/admin/schedule/import'), () => guard() ?? notImplemented()),
   http.post(url('/admin/schedule/import/:id/confirm'), () => guard() ?? notImplemented()),
   http.post(url('/admin/schedule/classes'), () => guard() ?? notImplemented()),
   http.delete(url('/admin/schedule/recurrences/:id'), () => guard() ?? notImplemented()),
-  http.post(url('/admin/events'), () => guard() ?? notImplemented()),
 
   /* Anunțuri */
   http.post(url('/admin/announcements'), async ({ request }) => {

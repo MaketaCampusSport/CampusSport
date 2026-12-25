@@ -67,7 +67,7 @@ Prometheus alerts when the p95 notification lag exceeds 2 minutes (NFR-03), when
 
 ## Implemented vs. not yet
 
-All 68 operations of the spec exist, and `npm run spec:check` verifies paths, methods and roles.
+All 70 operations of the spec exist, and `npm run spec:check` verifies paths, methods and roles.
 
 These return `501 NOT_IMPLEMENTED`, a temporary code that isn't in the spec:
 
@@ -76,7 +76,6 @@ These return `501 NOT_IMPLEMENTED`, a temporary code that isn't in the spec:
 - Team invitations: `POST /bookings/{id}/invitations`, `GET /invitations/{token}`
 - Rescheduling by an admin: `PATCH /admin/bookings/{id}`
 - PE schedule: `/admin/schedule/*`
-- `POST /admin/events`
 - The PDF export of `GET /admin/reports` (`format=pdf`); `json` and `csv` work
 - Recurring blocks (`recurrence` in `POST /admin/blocks`)
 

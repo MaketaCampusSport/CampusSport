@@ -356,6 +356,69 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     expect(res.body.code).toBe('WINDOW_EXCEEDED');
   });
 
+  it('FR-21/FR-22: an event on several resources asks before cancelling, shows once and is removed whole', async () => {
+    const day = weekday(6);
+    const list = async () =>
+      (await t.http().get('/api/v1/admin/events').set('Authorization', admin).expect(200)).body.items as {
+        id: string;
+        reason: string;
+        resource_ids: string[];
+      }[];
+    const all = await t.http().get('/api/v1/resources').set('Authorization', admin).expect(200);
+    const resources = (all.body.items ?? all.body) as { id: string; parent_id?: string | null }[];
+    const pool = resources.find((r) => resources.some((l) => l.parent_id === r.id))!;
+    const booking = await t
+      .http()
+      .post('/api/v1/bookings')
+      .set('Authorization', teacher)
+      .send({ resource_id: COURT, start: at(day, 17) })
+      .expect(201);
+    const event = {
+      resource_ids: [COURT, pool.id],
+      reason: 'Cupa Rectorului',
+      start: at(day, 17),
+      end: at(day, 18),
+    };
+    const post = (extra = {}) =>
+      t
+        .http()
+        .post('/api/v1/admin/events')
+        .set('Authorization', admin)
+        .send({ ...event, ...extra });
+
+    const asked = await post().expect(409);
+    expect(asked.body).toMatchObject({
+      code: 'CONFLICTS_NEED_CONFIRMATION',
+      conflicts: [{ booking_id: booking.body.id, resource_id: COURT, holder_name: expect.any(String) }],
+    });
+    const mine = () =>
+      t.http().get(`/api/v1/bookings/${booking.body.id}`).set('Authorization', teacher).expect(200);
+    expect((await mine()).body.status).toBe('active');
+    expect((await list()).some((e) => e.reason === event.reason)).toBe(false);
+
+    const created = await post({ confirm_conflicts: true }).expect(201);
+    expect(created.body).toMatchObject({ cancelled_bookings_count: 1, notified_users_count: 1 });
+    expect((await mine()).body).toMatchObject({ status: 'cancelled', cancel_source: 'event' });
+    // The lanes of the pool are covered, but the event is listed once, with the resources that were chosen.
+    const listed = (await list()).filter((e) => e.reason === event.reason);
+    expect(listed).toHaveLength(1);
+    expect([...listed[0].resource_ids].sort()).toEqual([...event.resource_ids].sort());
+    const lane = resources.find((r) => r.parent_id === pool.id)!;
+    const book = (id: string) =>
+      t
+        .http()
+        .post('/api/v1/bookings')
+        .set('Authorization', teacher)
+        .send({ resource_id: id, start: at(day, 17) });
+    expect((await book(lane.id).expect(409)).body.code).toBe('SLOT_BLOCKED');
+    expect((await post({ confirm_conflicts: true }).expect(409)).body.code).toBe('BLOCK_CONFLICT');
+
+    await t.http().delete(`/api/v1/admin/events/${listed[0].id}`).set('Authorization', admin).expect(204);
+    expect((await list()).some((e) => e.reason === event.reason)).toBe(false);
+    await t.http().delete(`/api/v1/admin/events/${listed[0].id}`).set('Authorization', admin).expect(404);
+    await book(COURT).expect(201);
+  });
+
   it('SDD 7.3: emergency block cancels bookings, refunds, then 409 on top; unblock frees the slot', async () => {
     const day = weekday(5);
     const booking = await t

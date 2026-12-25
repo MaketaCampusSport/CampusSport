@@ -48,7 +48,7 @@ describe('BlocksService', () => {
   function service(overlaps: unknown[], extra: Handler[] = []) {
     const db = scriptedDb([
       ...extra,
-      [/SELECT id FROM resources/, () => [{ id: EXAMPLE_BLOCK_CREATE.resource_id }]],
+      [/SELECT id FROM resources/, (p) => (p[0] as string[]).map((id) => ({ id }))],
       [/FOR UPDATE OF o/, () => overlaps],
       [
         /INSERT INTO occupancy/,
@@ -94,6 +94,93 @@ describe('BlocksService', () => {
     start: END,
     end: new Date('2026-11-12T20:00:00+02:00'),
   };
+
+  describe('events (FR-21, FR-22)', () => {
+    const COURT = EXAMPLE_BLOCK_CREATE.resource_id;
+    const event = {
+      resource_ids: [COURT, EXAMPLE_BOOKING.resource_id],
+      reason: 'Cupa Rectorului',
+      start: START.toISOString(),
+      end: END.toISOString(),
+    };
+
+    it('lists the overlapping bookings and changes nothing until confirmed', async () => {
+      const overlap = { ...studentBooking, resource_id: COURT, holder_name: 'Ion Popescu' };
+      const { blocks, sql } = service([overlap]);
+      const err = await blocks.createEvent(TEST_USERS.admin, event, NOW).catch((e) => e as AppException);
+      expect(err).toMatchObject({ code: 'CONFLICTS_NEED_CONFIRMATION' });
+      expect((err as AppException).body.conflicts).toEqual([
+        {
+          booking_id: EXAMPLE_BOOKING.id,
+          resource_id: COURT,
+          start: '2026-11-12T18:00:00+02:00',
+          end: '2026-11-12T19:00:00+02:00',
+          holder_name: 'Ion Popescu',
+        },
+      ]);
+      expect(sql(/INSERT|UPDATE occupancy/)).toHaveLength(0);
+      expect(events.bookingsCancelled).not.toHaveBeenCalled();
+    });
+
+    it('refuses a PE class, another event or a block, even when confirmed', async () => {
+      const { blocks, sql } = service([
+        { id: 'c', kind: 'pe_class', user_id: null, role: null, start: START, end: END, resource_id: COURT },
+      ]);
+      const run = blocks.createEvent(TEST_USERS.admin, { ...event, confirm_conflicts: true }, NOW);
+      await expect(run).rejects.toMatchObject({
+        code: 'BLOCK_CONFLICT',
+        body: { details: { resource_id: COURT, kind: 'pe_class' } },
+      });
+      expect(sql(/INSERT/)).toHaveLength(0);
+    });
+
+    it('confirmed: one row per resource, cancelled with source "event"', async () => {
+      let first = true;
+      const booking = { ...studentBooking, resource_id: COURT };
+      const { blocks, sql } = service(
+        [booking],
+        [
+          // The second resource has no bookings of its own.
+          [
+            /LEFT JOIN users u ON u.id = o.user_id\s+WHERE o.resource_id = \$1/,
+            () => {
+              const rows = first ? [booking] : [];
+              first = false;
+              return rows;
+            },
+          ],
+        ],
+      );
+      const result = await blocks.createEvent(TEST_USERS.admin, { ...event, confirm_conflicts: true }, NOW);
+      expect(result).toMatchObject({
+        event: { reason: 'Cupa Rectorului', resource_ids: event.resource_ids },
+        cancelled_bookings_count: 1,
+        notified_users_count: 1,
+      });
+      expect(sql(/INSERT INTO occupancy/).map((c) => [c.params[0], c.params[3]])).toEqual(
+        event.resource_ids.map((id) => [id, 'event']),
+      );
+      expect(events.bookingsCancelled).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: EXAMPLE_BOOKING.id })],
+        { source: 'event', reason: 'Cupa Rectorului', blockId: 'new-block' },
+        false,
+      );
+    });
+
+    it('422 for a start in the past or an end before the start; 404 for an unknown resource', async () => {
+      const { blocks } = service([]);
+      await expect(blocks.createEvent(TEST_USERS.admin, event, END)).rejects.toMatchObject({
+        code: 'VALIDATION_FAILED',
+      });
+      await expect(
+        blocks.createEvent(TEST_USERS.admin, { ...event, end: event.start }, NOW),
+      ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      const none = service([], [[/SELECT id FROM resources/, () => []]]);
+      await expect(none.blocks.createEvent(TEST_USERS.admin, event, NOW)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+  });
 
   it('emergency "until further notice" cancels bookings, refunds students and externals, notifies holders', async () => {
     const { blocks, sql } = service([studentBooking, externalBooking]);

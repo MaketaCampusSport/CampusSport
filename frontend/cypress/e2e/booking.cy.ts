@@ -61,7 +61,7 @@ describe('booking flow', () => {
     cy.location('pathname').should('eq', '/user/bookings');
     cy.get<string>('@code').then((code) => {
       cy.contains('li', code).as('row');
-      cy.get('@row').contains('Activă').should('be.visible');
+      cy.get('@row').contains('Confirmată').should('be.visible');
 
       // Cancel it: the entry returns to the quota and the booking moves to the history.
       cy.get('@row').contains('button', 'Anulează').click();

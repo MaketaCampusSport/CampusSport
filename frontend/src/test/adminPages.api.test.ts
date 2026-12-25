@@ -120,12 +120,8 @@ describe('Rapoarte (FR-44)', () => {
 });
 
 describe('Rute încă neimplementate pe server', () => {
-  it('orarul EF și evenimentele răspund 501 NOT_IMPLEMENTED', async () => {
-    await expect(client.admin.createEvent({ resource_id: 'r-multi', reason: 'Gală', start: new Date().toISOString(), end: new Date().toISOString() })).rejects.toMatchObject({
-      status: 501,
-      code: 'NOT_IMPLEMENTED',
-    });
-    await expect(client.admin.confirmScheduleImport('imp-1')).rejects.toMatchObject({ status: 501 });
+  it('orarul EF răspunde 501 NOT_IMPLEMENTED', async () => {
+    await expect(client.admin.confirmScheduleImport('imp-1')).rejects.toMatchObject({ status: 501, code: 'NOT_IMPLEMENTED' });
   });
 });
 

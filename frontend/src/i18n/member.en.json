@@ -44,6 +44,7 @@
         "free": "Free",
         "myBooking": "My booking",
         "peClass": "PE class",
+        "event": "Event",
         "occupied": "Occupied",
         "waitlist": "Waitlist",
         "freeLanes": "Free · {{free}}/{{total}}",

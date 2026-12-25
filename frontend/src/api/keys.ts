@@ -12,6 +12,8 @@ export const keys = {
   /** Blocările care se suprapun cu momentul curent (stare „blocată acum”, urgențe active). */
   activeBlocks: ['blocks', 'active'] as const,
   blocksAll: ['blocks'] as const,
+  /** Sub `blocksAll`: evenimentele sunt blocări. */
+  events: (page: number) => ['blocks', 'events', page] as const,
   delivery: (blockId: string) => ['blocks', 'delivery', blockId] as const,
   adminBookings: (q: ListBookingsData['query']) => ['admin-bookings', q ?? {}] as const,
   adminBookingsAll: ['admin-bookings'] as const,
