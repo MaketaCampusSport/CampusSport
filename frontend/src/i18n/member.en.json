@@ -50,6 +50,8 @@
         "freeLanes": "Free · {{free}}/{{total}}",
         "occupiedWaitlist": "Taken · waitlist",
         "unavailable": "Unavailable",
+        "opensAt": "Opens at {{time}}",
+        "opensOn": "Opens on {{day}}",
         "overlap": "You have a booking"
       },
       "selectHint": "Select a free time slot to continue",

@@ -76,6 +76,7 @@
     "title": "Dashboard",
     "prevDay": "Previous day",
     "nextDay": "Next day",
+    "pickDay": "Pick a day from the calendar",
     "today": "Today",
     "export": "Export",
     "kpi": {

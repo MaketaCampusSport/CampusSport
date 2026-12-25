@@ -38,6 +38,8 @@ export const fmtDayLong = (iso: string, lang: Lang) => parts(iso, { weekday: 'lo
 export const fmtDayTitle = (iso: string, lang: Lang) => capitalFirst(fmtDayLong(iso, lang));
 export const fmtWeekdayShort = (iso: string, lang: Lang) =>
   parts(iso, { weekday: 'short' }, lang).replace('.', '').toUpperCase();
+/** „1 ian.” */
+export const fmtDayMonth = (iso: string, lang: Lang) => parts(iso, { day: 'numeric', month: 'short' }, lang);
 export const fmtDayNumber = (iso: string) => parts(iso, { day: 'numeric' }, 'ro');
 export const fmtMonth = (iso: string | Date, lang: Lang) => parts(iso, { month: 'long' }, lang);
 
@@ -62,6 +64,12 @@ export function nextDays(count: number, now = new Date()): { key: string; noon: 
 export function bookableDays(terms: BookingTerms, now = new Date()): { key: string; noon: string }[] {
   const last = dayKey(new Date(now.getTime() + terms.booking_window_hours * 3_600_000));
   return nextDays(Math.ceil(terms.booking_window_hours / 24) + 2, now).filter((d) => d.key <= last);
+}
+
+/** Slotul se deschide mai târziu pentru tine (fereastra se numără în ore, nu în zile); `null` dacă e deja deschis. */
+export function opensAt(start: string, terms: BookingTerms, now = Date.now()): string | null {
+  const at = Date.parse(start) - terms.booking_window_hours * 3_600_000;
+  return at > now ? new Date(at).toISOString() : null;
 }
 
 export function checkInWindow(start: string, terms: BookingTerms): string {

@@ -76,6 +76,7 @@
     "title": "Panou",
     "prevDay": "Ziua anterioară",
     "nextDay": "Ziua următoare",
+    "pickDay": "Alege ziua din calendar",
     "today": "Azi",
     "export": "Exportă",
     "kpi": {

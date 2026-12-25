@@ -106,7 +106,7 @@ export function DayGrid({ data, blockedBy, onBlock }: Props) {
                 {row.cells.length === 0 && <span className="text-sm text-muted">{t('dashboard.closed')}</span>}
                 {row.cells.map((cell) => {
                   const range = `${fmtTime(cell.start)}–${fmtTime(cell.end)}`;
-                  const text = `${range} · ${t(`dashboard.state.${cell.state}`)}${cell.holder ? ` · ${cell.holder}` : ''}${
+                  const text = `${range} · ${t(`dashboard.state.${cell.state}`)}${cell.holder || cell.event ? ` · ${cell.holder ?? cell.event}` : ''}${
                     cell.waiting ? ` · ${t('dashboard.waiting', { count: cell.waiting })}` : ''
                   }`;
                   return (

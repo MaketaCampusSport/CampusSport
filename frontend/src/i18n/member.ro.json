@@ -52,6 +52,8 @@
         "freeLanes": "Liber · {{free}}/{{total}}",
         "occupiedWaitlist": "Ocupat · listă",
         "unavailable": "Indisponibil",
+        "opensAt": "Se deschide la {{time}}",
+        "opensOn": "Se deschide pe {{day}}",
         "overlap": "Ai altă rezervare"
       },
       "selectHint": "Selectează o oră liberă pentru a continua",

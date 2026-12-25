@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -9,13 +9,15 @@ import { Button } from '@/components/ui/Button';
 import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { StatCard } from '@/components/ui/StatCard';
-import { addDays, fmtLongDay, fromDateKey, toDateKey, toMonthKey } from '@/lib/dates';
+import { fromDateKey, toDateKey, toMonthKey } from '@/lib/dates';
+import { cn } from '@/lib/cn';
 import { downloadBlob } from '@/lib/download';
 import { toast } from '@/stores/toastStore';
 import { EmergencyBlockDialog } from '../blocks/EmergencyBlockDialog';
 import { activeBlockByResource, resourceName, useActiveBlocks, useResources } from '../shared/queries';
 import { useAdminWaitlist } from '../shared/waitlist';
 import { DayGrid } from './DayGrid';
+import { DaySwitcher } from './DaySwitcher';
 import { EmergencyBanner } from './EmergencyBanner';
 import { dashboardKpis, toDayGrid } from './grid';
 
@@ -32,17 +34,14 @@ export default function DashboardPage() {
   const activeBlocks = useActiveBlocks();
   const waitlist = useAdminWaitlist(dateKey);
 
-  const { data, isPending, isError, error, refetch } = useQuery({
+  const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuery({
     queryKey: keys.dashboard(dateKey),
     queryFn: () => client.admin.dashboard(dateKey),
     // Panoul rămâne la zi fără reîncărcare manuală (rezervări noi, check-in-uri).
     refetchInterval: 30_000,
+    // Cât se încarcă altă zi rămâne grila dinainte, estompată: pagina nu mai sare.
+    placeholderData: keepPreviousData,
   });
-
-  function go(offset: number) {
-    const next = toDateKey(addDays(date, offset));
-    setParams(next === todayKey ? {} : { date: next }, { replace: true });
-  }
 
   async function exportReport() {
     setExporting(true);
@@ -65,34 +64,7 @@ export default function DashboardPage() {
       <PageHeader
         title={t('dashboard.title')}
         subtitle={
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label={t('dashboard.prevDay')}
-              className="-ml-1.5 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
-            >
-              <ChevronLeft className="h-5 w-5" aria-hidden />
-            </button>
-            <span aria-live="polite">{fmtLongDay(date)}</span>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label={t('dashboard.nextDay')}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
-            >
-              <ChevronRight className="h-5 w-5" aria-hidden />
-            </button>
-            {dateKey !== todayKey && (
-              <button
-                type="button"
-                onClick={() => setParams({}, { replace: true })}
-                className="ml-1 rounded-full px-3 py-1 text-sm font-bold text-brand-text hover:bg-brand-soft"
-              >
-                {t('dashboard.today')}
-              </button>
-            )}
-          </span>
+          <DaySwitcher value={dateKey} onChange={(day) => setParams(day === todayKey ? {} : { date: day }, { replace: true })} />
         }
         actions={
           <Button variant="outline" size="lg" loading={exporting} leftIcon={<Download className="h-4 w-4" aria-hidden />} onClick={() => void exportReport()}>
@@ -117,7 +89,7 @@ export default function DashboardPage() {
           <Skeleton className="h-[520px] rounded-3xl" />
         </div>
       ) : (
-        <>
+        <div aria-busy={isPlaceholderData} className={cn('transition-opacity', isPlaceholderData && 'pointer-events-none opacity-50')}>
           <div className="mb-5 grid grid-cols-4 gap-5">
             <StatCard label={t('dashboard.kpi.bookings')} value={kpis.bookings} />
             <StatCard label={t('dashboard.kpi.checkIns')} value={kpis.checkIns} tone="success" />
@@ -126,7 +98,7 @@ export default function DashboardPage() {
           </div>
 
           <DayGrid data={toDayGrid(data, resources.data, waitlist.data)} blockedBy={blockedBy} onBlock={setBlocking} />
-        </>
+        </div>
       )}
 
       <EmergencyBlockDialog resource={blocking} onClose={() => setBlocking(null)} />

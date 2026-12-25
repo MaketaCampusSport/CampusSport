@@ -13,6 +13,8 @@ export interface GridCell {
   to: number;
   state: CellState;
   holder?: string;
+  /** Denumirea evenimentului universității. */
+  event?: string;
   /** Câți așteaptă locul acesta (sau au o ofertă pentru el). */
   waiting: number;
 }
@@ -53,7 +55,7 @@ export function toDayGrid(d: Dashboard, resources: Resource[] | undefined, waitl
       const list = waitingFor(waitlist, resources, r.resource_id, s, d.date);
       // Pe un loc liber contează doar ofertele: ceilalți așteaptă o oră ocupată.
       const waiting = s.status === 'free' ? list.filter((e) => e.status === 'offered').length : s.status === 'blocked' ? 0 : list.length;
-      return { start: s.start, end: s.end, from, to, state: cellState(s), holder: s.holder_name, waiting };
+      return { start: s.start, end: s.end, from, to, state: cellState(s), holder: s.holder_name, event: s.event_name, waiting };
     });
     return {
       resourceId: r.resource_id,

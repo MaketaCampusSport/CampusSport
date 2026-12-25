@@ -4,6 +4,7 @@ import {
   dayKey,
   fmtDayLong,
   fmtDayTitle,
+  opensAt,
   fmtDayNumber,
   fmtMonth,
   fmtTimeRange,
@@ -107,6 +108,13 @@ describe('sporturi', () => {
 });
 
 describe('rezervări', () => {
+  it('opensAt: fereastra se numără în ore, deci ultima zi se deschide pe parcurs', () => {
+    const terms = { booking_window_hours: 168, cancel_free_hours: 2, checkin_minutes_before: 10, checkin_minutes_after: 15, waitlist_offer_minutes: 10 };
+    const now = Date.parse('2026-12-25T19:08:00+02:00');
+    expect(opensAt('2027-01-01T21:00:00+02:00', terms, now)).toBe('2026-12-25T19:00:00.000Z');
+    expect(opensAt('2027-01-01T19:00:00+02:00', terms, now)).toBeNull();
+  });
+
   it('codul scurt: primele 8 caractere, cu majuscule', () => {
     expect(bookingCode({ id: '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c' })).toBe('#3F2A1B0C');
   });

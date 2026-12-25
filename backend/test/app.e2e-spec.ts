@@ -403,6 +403,18 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     const listed = (await list()).filter((e) => e.reason === event.reason);
     expect(listed).toHaveLength(1);
     expect([...listed[0].resource_ids].sort()).toEqual([...event.resource_ids].sort());
+    // Everyone sees the name of the event on its slots.
+    const grid = await t
+      .http()
+      .get('/api/v1/availability')
+      .query({ resource: COURT, date: at(day, 17).slice(0, 10) })
+      .expect(200);
+    const slots = grid.body.resources[0].slots as { start: string; event_name?: string }[];
+    expect(slots.find((x) => new Date(x.start).getTime() === new Date(at(day, 17)).getTime())).toMatchObject({
+      status: 'blocked',
+      block_kind: 'event',
+      event_name: event.reason,
+    });
     const lane = resources.find((r) => r.parent_id === pool.id)!;
     const book = (id: string) =>
       t

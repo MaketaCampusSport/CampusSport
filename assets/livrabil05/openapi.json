@@ -4591,6 +4591,11 @@
           "block_kind": {
             "$ref": "#/components/schemas/BlockKind"
           },
+          "event_name": {
+            "type": "string",
+            "description": "Denumirea evenimentului, doar pentru `block_kind` = `event`. Este publică; motivele celorlalte blocări nu apar.",
+            "example": "Campionatul universitar de baschet"
+          },
           "booking_id": {
             "type": "string",
             "format": "uuid",

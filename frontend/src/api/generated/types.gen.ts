@@ -258,6 +258,10 @@ export type Slot = {
     replaceable?: boolean;
     block_kind?: BlockKind;
     /**
+     * Denumirea evenimentului, doar pentru `block_kind` = `event`. Este publică; motivele celorlalte blocări nu apar.
+     */
+    event_name?: string;
+    /**
      * Doar pentru rezervările proprii și pentru admin.
      */
     booking_id?: string;
