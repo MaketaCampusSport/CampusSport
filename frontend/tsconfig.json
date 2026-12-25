@@ -17,5 +17,5 @@
     "types": ["vite/client", "vitest/globals"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "vite.config.ts", "tailwind.config.ts", "openapi-ts.config.ts"]
+  "include": ["src", "pwa", "vite.config.ts", "tailwind.config.ts", "openapi-ts.config.ts"]
 }

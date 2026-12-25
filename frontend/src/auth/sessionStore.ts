@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { User } from '@/api/generated';
+import { clearSaved, isUnreachable, readSaved, rememberUser } from '@/lib/offline';
 import { refreshSession, setAccessToken, type SessionPayload } from '@/api/http';
 
 export type SessionStatus = 'unknown' | 'loading' | 'authenticated' | 'anonymous';
@@ -35,32 +36,49 @@ export const useSession = create<SessionState>((set, get) => ({
     if (status === 'authenticated' || status === 'anonymous') return Promise.resolve(user);
     if (!pending) {
       set({ status: 'loading' });
-      pending = refreshSession().then((session) => {
-        pending = null;
-        if (!session) set({ status: 'anonymous', user: null });
-        return session?.user ?? null;
-      });
+      pending = refreshSession()
+        .then((session) => {
+          if (!session) {
+            clearSaved();
+            set({ status: 'anonymous', user: null });
+          }
+          return session?.user ?? null;
+        })
+        .catch((error: unknown) => {
+          // Fără internet intră ultimul utilizator, cu datele păstrate; prima cerere reușită reface sesiunea.
+          const saved = isUnreachable(error) ? (readSaved<User>('user')?.data ?? null) : null;
+          set({ status: saved ? 'authenticated' : 'anonymous', user: saved });
+          return saved;
+        })
+        .finally(() => {
+          pending = null;
+        });
     }
     return pending;
   },
 
   signIn(session) {
     setAccessToken(session.access_token);
+    rememberUser(session.user);
     set({ status: 'authenticated', user: session.user, expired: false, signedOut: false });
   },
 
   clear() {
     setAccessToken(null);
+    clearSaved();
     set({ status: 'anonymous', user: null, signedOut: true });
   },
 
   markExpired() {
     setAccessToken(null);
+    clearSaved();
     set({ status: 'anonymous', user: null, expired: true, signedOut: false });
   },
 
   setUser(user) {
-    if (get().user?.id === user.id) set({ user });
+    if (get().user?.id !== user.id) return;
+    rememberUser(user);
+    set({ user });
   },
 }));
 

@@ -15,18 +15,25 @@ import './i18n';
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { setSessionListener, setUnauthorizedHandler } from './api/http';
+import { setReachabilityListener, setSessionListener, setUnauthorizedHandler } from './api/http';
 import App from './app/App';
 import { useSession } from './auth/sessionStore';
+import { useOffline } from './lib/offline';
+import { initPwa } from './lib/pwa';
 import { initTheme } from './stores/uiStore';
 
 initTheme();
+initPwa();
 
 // 401 după refresh eșuat => sesiunea a expirat; gărzile de rută trimit la ecranul de login potrivit.
 setUnauthorizedHandler(() => useSession.getState().markExpired());
 // Fiecare refresh reușit (la pornire sau după un 401) actualizează utilizatorul curent.
 setSessionListener((session) => {
   if (session) useSession.getState().signIn(session);
+});
+
+setReachabilityListener((reachable) => {
+  if (useOffline.getState().offline === reachable) useOffline.setState({ offline: !reachable });
 });
 
 async function enableMocking() {

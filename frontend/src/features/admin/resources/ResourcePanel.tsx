@@ -155,24 +155,26 @@ export function ResourcePanel({ resource, blocked, sports, defaultSlot, saving, 
             )}
           </fieldset>
 
-          <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-ink">{t('resources.fields.equipment')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {equipment.map((id) => (
-                <Chip key={id} pressed={form.equipment.includes(id)} onPressedChange={(on) => set('equipment', toggleInList(form.equipment, id, on))}>
-                  {equipmentName(catalog, id, i18n.language)}
-                </Chip>
+          {equipment.length > 0 && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-ink">{t('resources.fields.equipment')}</legend>
+              <div className="flex flex-wrap gap-2">
+                {equipment.map((id) => (
+                  <Chip key={id} pressed={form.equipment.includes(id)} onPressedChange={(on) => set('equipment', toggleInList(form.equipment, id, on))}>
+                    {equipmentName(catalog, id, i18n.language)}
+                  </Chip>
+                ))}
+              </div>
+              {missing.map(({ sport, missing: m }) => (
+                <p key={sport.id} role="alert" className="mt-2 text-xs font-semibold text-warn-ink">
+                  {t('resources.errors.needsEquipment', {
+                    sport: sportName(sport, i18n.language),
+                    equipment: m.map((e) => equipmentName(catalog, e, i18n.language)).join(', '),
+                  })}
+                </p>
               ))}
-            </div>
-            {missing.map(({ sport, missing: m }) => (
-              <p key={sport.id} role="alert" className="mt-2 text-xs font-semibold text-warn-ink">
-                {t('resources.errors.needsEquipment', {
-                  sport: sportName(sport, i18n.language),
-                  equipment: m.map((e) => equipmentName(catalog, e, i18n.language)).join(', '),
-                })}
-              </p>
-            ))}
-          </fieldset>
+            </fieldset>
+          )}
 
           <fieldset className="space-y-3">
             <legend className="mb-2 text-sm font-semibold text-ink">{t('resources.fields.hours')}</legend>

@@ -165,6 +165,17 @@ describe('BlocksService', () => {
         { source: 'event', reason: 'Cupa Rectorului', blockId: 'new-block' },
         false,
       );
+      expect(audit.record).toHaveBeenCalledTimes(1);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'event.create',
+          after: expect.objectContaining({
+            resource_ids: event.resource_ids,
+            cancelled_booking_ids: [EXAMPLE_BOOKING.id],
+          }),
+        }),
+        expect.anything(),
+      );
     });
 
     it('422 for a start in the past or an end before the start; 404 for an unknown resource', async () => {

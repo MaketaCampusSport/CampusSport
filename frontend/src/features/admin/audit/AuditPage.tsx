@@ -33,6 +33,9 @@ export function toneOf(action: string): BadgeTone {
   return 'brand';
 }
 
+/** Evenimentele înregistrate înainte ca jurnalul să le deosebească apar tot ca evenimente, nu ca blocări. */
+export const actionOf = (e: AuditEntry) => (e.action === 'block.create' && e.after?.kind === 'event' ? 'event.create' : e.action);
+
 /** Rezumatul obiectului: un nume sau motiv din `after`/`before`, altfel identificatorul. */
 export function summary(e: AuditEntry): string {
   const data = { ...(e.before ?? {}), ...(e.after ?? {}) } as Record<string, unknown>;
@@ -91,7 +94,7 @@ export default function AuditPage() {
         ...rows.map((e) => [
           e.at,
           actorName(e),
-          actionLabel(e.action),
+          actionLabel(actionOf(e)),
           entityLabel(e.entity),
           e.entity_id ?? '',
           e.before ? JSON.stringify(e.before) : '',
@@ -201,7 +204,7 @@ export default function AuditPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <Badge tone={toneOf(e.action)}>{actionLabel(e.action)}</Badge>
+                    <Badge tone={toneOf(actionOf(e))}>{actionLabel(actionOf(e))}</Badge>
                   </td>
                   <td className="py-3 pl-4 pr-6 text-[15px] text-ink">
                     <span className="text-muted">{entityLabel(e.entity)}</span>

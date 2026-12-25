@@ -18,9 +18,11 @@ import { LANGUAGES, setLanguage, type Language } from '@/i18n';
 import { toast } from '@/stores/toastStore';
 import { useUiStore, type ThemePreference } from '@/stores/uiStore';
 import { cn } from '@/lib/cn';
+import { useOffline } from '@/lib/offline';
 import { useBookingSports } from '../bookings/sports';
 import { bookingCode, capitalFirst, fmtDayTitle, fmtMonth, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
+import { InstallCard } from './InstallCard';
 import { useMyBookings, useNotificationPreferences, useQuota, useUpdateNotificationPreferences } from '../queries';
 
 const CHANNELS = ['push', 'email'] as const;
@@ -252,6 +254,7 @@ export default function ProfilePage() {
   const remaining = quota.data?.remaining ?? null;
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
+  const offline = useOffline((s) => s.offline);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   function signedOut() {
@@ -340,6 +343,8 @@ export default function ProfilePage() {
           <span aria-hidden>→</span>
         </button>
 
+        <InstallCard />
+
         <NotificationsCard />
 
         <Button
@@ -347,6 +352,8 @@ export default function ProfilePage() {
           size="lg"
           className="w-full"
           loading={logout.isPending}
+          // Sesiunea de pe server se poate încheia doar cu internet.
+          disabled={offline}
           leftIcon={<LogOut size={18} aria-hidden />}
           onClick={() => logout.mutate()}
         >

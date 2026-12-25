@@ -179,12 +179,25 @@ describe('http – 401 și reîmprospătarea sesiunii', () => {
     expect(calls.refresh).toBe(2);
   });
 
-  it('refreshSession: null fără access_token sau la eroare de rețea', async () => {
+  it('refreshSession: null fără sesiune, eroare când serverul nu răspunde', async () => {
     server.use(mswHttp.post(url('/auth/refresh'), () => HttpResponse.json({})));
     await expect(refreshSession()).resolves.toBeNull();
     server.use(mswHttp.post(url('/auth/refresh'), () => HttpResponse.error()));
-    await expect(refreshSession()).resolves.toBeNull();
+    await expect(refreshSession()).rejects.toMatchObject({ code: 'NETWORK' });
+    server.use(mswHttp.post(url('/auth/refresh'), () => new HttpResponse(null, { status: 502 })));
+    await expect(refreshSession()).rejects.toMatchObject({ status: 502 });
     expect(getAccessToken()).toBeNull();
+  });
+
+  it('fără rețea, un token expirat nu încheie sesiunea', async () => {
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    server.use(
+      mswHttp.get(url('/things'), () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })),
+      mswHttp.post(url('/auth/refresh'), () => HttpResponse.error()),
+    );
+    await expect(http.get('/things')).rejects.toMatchObject({ code: 'NETWORK' });
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
 

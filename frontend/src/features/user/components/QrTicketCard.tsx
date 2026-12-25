@@ -3,13 +3,12 @@ import { Calendar, QrCode } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import QRCode from 'react-qr-code';
-import { client } from '@/api/client';
 import type { Booking } from '@/api/generated';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/feedback';
 import { Modal } from '@/components/ui/Modal';
 import { bookingCode, checkInWindow, fmtDayNumber, fmtDayTitle, fmtTimeRange, fmtWeekdayShort, langOf } from '../lib';
-import { useTerms } from '../queries';
+import { bookingQuery, useTerms } from '../queries';
 
 /** Codul QR al rezervării (semnat de server; valabil doar în ziua rezervării – FR-03, NFR-09). */
 export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -18,11 +17,7 @@ export function QrPassModal({ booking, open, onOpenChange }: { booking: Booking;
   const lang = langOf(i18n.language);
   const code = bookingCode(booking);
   // Lista de rezervări poate omite tokenul; detaliul îl include pentru titular.
-  const detail = useQuery({
-    queryKey: ['member', 'booking', booking.id],
-    queryFn: () => client.bookings.get(booking.id),
-    enabled: open && !booking.qr_token,
-  });
+  const detail = useQuery({ ...bookingQuery(booking.id), enabled: open && !booking.qr_token });
   const token = booking.qr_token ?? detail.data?.qr_token;
 
   return (

@@ -183,6 +183,26 @@ export class BlocksService {
             const row = { resource_id: resourceId, kind: input.kind, reason: input.reason };
             parts.push(await this.createInTransaction(em, actor, row, start, end));
           }
+          // An event is one entry, whatever the number of resources; every other block has its own.
+          if (input.kind === 'event') {
+            await this.audit.record(
+              {
+                actorId: actor.id,
+                action: 'event.create',
+                entity: 'occupancy',
+                entityId: parts[0].block.id,
+                after: {
+                  resource_ids: targets,
+                  kind: input.kind,
+                  start: start.toISOString(),
+                  end: end?.toISOString() ?? null,
+                  reason: input.reason,
+                  cancelled_booking_ids: parts.flatMap((p) => p.cancelled.map((b) => b.id)),
+                },
+              },
+              em,
+            );
+          }
           return {
             block: parts[0].block,
             cancelled: parts.flatMap((p) => p.cancelled),
@@ -250,24 +270,26 @@ export class BlocksService {
        RETURNING id, resource_id, kind, lower(period) AS start, upper(period) AS "end", reason, recurrence_id, created_by`,
       [dto.resource_id, start, end, dto.kind, actor.id, dto.reason],
     );
-    await this.audit.record(
-      {
-        actorId: actor.id,
-        action: 'block.create',
-        entity: 'occupancy',
-        entityId: block.id,
-        after: {
-          resource_id: dto.resource_id,
-          kind: dto.kind,
-          start: start.toISOString(),
-          end: end?.toISOString() ?? null,
-          reason: dto.reason,
-          cancelled_booking_ids: bookings.map((b) => b.id),
-          superseded_block_ids: blocks.map((b) => b.id),
+    // `occupy` writes the entry of an event.
+    if (dto.kind !== 'event')
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          action: 'block.create',
+          entity: 'occupancy',
+          entityId: block.id,
+          after: {
+            resource_id: dto.resource_id,
+            kind: dto.kind,
+            start: start.toISOString(),
+            end: end?.toISOString() ?? null,
+            reason: dto.reason,
+            cancelled_booking_ids: bookings.map((b) => b.id),
+            superseded_block_ids: blocks.map((b) => b.id),
+          },
         },
-      },
-      em,
-    );
+        em,
+      );
     return {
       block,
       superseded: blocks.length,
@@ -426,7 +448,7 @@ export class BlocksService {
       await this.audit.record(
         {
           actorId: actor.id,
-          action: 'block.delete',
+          action: wholeEvent ? 'event.delete' : 'block.delete',
           entity: 'occupancy',
           entityId: id,
           before: {

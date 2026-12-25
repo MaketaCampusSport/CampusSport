@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { client, type Settings, type SettingsWritable } from '@/api/client';
 import { keys } from '@/api/keys';
@@ -7,21 +7,61 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CheckboxField } from '@/components/ui/CheckboxField';
 import { ErrorState, Skeleton } from '@/components/ui/feedback';
-import { Field, Input } from '@/components/ui/fields';
+import { Input } from '@/components/ui/fields';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { cn } from '@/lib/cn';
 import { fmtDayTime } from '@/lib/dates';
 import { NUMERIC_RULE_KEYS, RULE_LIMITS, hasErrors, validateRules, type NumericRuleKey } from '@/lib/validators';
 import { toast } from '@/stores/toastStore';
 import { errorMessage } from '../shared/errors';
 
-const GROUPS: { id: string; keys: NumericRuleKey[] }[] = [
-  { id: 'quota', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
-  { id: 'duration', keys: ['max_consecutive_hours', 'max_consecutive_hours_teacher'] },
-  { id: 'window', keys: ['booking_window_days_student', 'booking_window_days_teacher', 'booking_window_hours_external'] },
-  { id: 'cancel', keys: ['cancel_free_hours', 'checkin_minutes_before', 'checkin_minutes_after'] },
-  { id: 'noshow', keys: ['no_show_threshold', 'no_show_suspension_days', 'waitlist_offer_minutes', 'waitlist_simultaneous_under_hours'] },
-  { id: 'slots', keys: ['default_slot_minutes'] },
+/** Două coloane independente, cu aproape același număr de reguli: cardurile au exact înălțimea conținutului. */
+const COLUMNS: { id: string; keys: NumericRuleKey[] }[][] = [
+  [
+    { id: 'quota', keys: ['monthly_quota', 'max_active_bookings', 'max_active_bookings_teacher'] },
+    { id: 'duration', keys: ['max_consecutive_hours', 'max_consecutive_hours_teacher'] },
+    { id: 'window', keys: ['booking_window_days_student', 'booking_window_days_teacher', 'booking_window_hours_external'] },
+  ],
+  [
+    { id: 'cancel', keys: ['cancel_free_hours', 'checkin_minutes_before', 'checkin_minutes_after'] },
+    { id: 'noshow', keys: ['no_show_threshold', 'no_show_suspension_days', 'waitlist_offer_minutes', 'waitlist_simultaneous_under_hours'] },
+    { id: 'slots', keys: ['default_slot_minutes'] },
+  ],
 ];
+
+/** O regulă pe un rând: denumirea și limitele în stânga, valoarea și unitatea în dreapta. */
+function RuleRow({ rule, value, invalid, onChange }: { rule: NumericRuleKey; value: string; invalid: boolean; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [min, max] = RULE_LIMITS[rule];
+  return (
+    <div className="flex items-center gap-4 py-3">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="block text-[15px] font-semibold leading-snug text-ink">
+          {t(`rules.fields.${rule}`)}
+        </label>
+        <p id={`${id}-note`} role={invalid ? 'alert' : undefined} className={cn('text-xs', invalid ? 'font-semibold text-danger-ink' : 'text-muted')}>
+          {t(invalid ? 'rules.errors.range' : 'rules.range', { min, max })}
+        </p>
+      </div>
+      <div className="w-20 shrink-0">
+        <Input
+          id={id}
+          aria-describedby={`${id}-note`}
+          aria-invalid={invalid || undefined}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="!h-10 !rounded-xl !px-2 text-center font-semibold"
+        />
+      </div>
+      <span className="w-28 shrink-0 text-sm text-muted">{t(`rules.units.${rule}`)}</span>
+    </div>
+  );
+}
 
 /** Starea formularului: numerele ca text, ca validarea să poată semnala valorile goale sau zecimale. */
 export interface RulesForm {
@@ -93,41 +133,28 @@ export default function RulesPage() {
           if (!hasErrors(errors)) save.mutate(toSettings(form));
         }}
       >
-        <div className="grid grid-cols-2 gap-6">
-          {GROUPS.map((g) => (
-            <Card key={g.id} className="p-6">
-              <h2 className="heading mb-4 text-lg">{t(`rules.groups.${g.id}`)}</h2>
-              <div className="space-y-4">
-                {g.keys.map((k) => {
-                  const [min, max] = RULE_LIMITS[k];
-                  return (
-                    <Field
-                      key={k}
-                      label={t(`rules.fields.${k}`)}
-                      hint={t('rules.range', { min, max })}
-                      error={submitted && errors[k] ? t('rules.errors.range', { min, max }) : undefined}
-                    >
-                      {(c) => (
-                        <div className="flex items-center gap-3">
-                          <div className="w-28 shrink-0">
-                            <Input {...c} type="number" inputMode="numeric" min={min} max={max} value={form.values[k]} onChange={(e) => setValue(k, e.target.value)} />
-                          </div>
-                          <span className="text-sm text-muted">{t(`rules.units.${k}`)}</span>
-                        </div>
-                      )}
-                    </Field>
-                  );
-                })}
-
-                {g.id === 'slots' && (
-                  <CheckboxField
-                    checked={form.memberReplacesExternal}
-                    onCheckedChange={(v) => setForm({ ...form, memberReplacesExternal: v })}
-                    label={t('rules.fields.member_replaces_external')}
-                  />
-                )}
-              </div>
-            </Card>
+        <div className="grid grid-cols-2 items-start gap-5">
+          {COLUMNS.map((groups, i) => (
+            <div key={i} className="space-y-5">
+              {groups.map((g) => (
+                <Card key={g.id} className="px-6 pb-2 pt-5">
+                  <h2 className="heading mb-1 text-lg">{t(`rules.groups.${g.id}`)}</h2>
+                  <div className="divide-y divide-line">
+                    {g.keys.map((k) => (
+                      <RuleRow key={k} rule={k} value={form.values[k]} invalid={submitted && !!errors[k]} onChange={(v) => setValue(k, v)} />
+                    ))}
+                    {g.id === 'slots' && (
+                      <CheckboxField
+                        checked={form.memberReplacesExternal}
+                        onCheckedChange={(v) => setForm({ ...form, memberReplacesExternal: v })}
+                        label={t('rules.fields.member_replaces_external')}
+                        className="py-4"
+                      />
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
           ))}
         </div>
         {save.isError && (
@@ -135,13 +162,11 @@ export default function RulesPage() {
             {errorMessage(save.error, t)}
           </p>
         )}
-        <div className="mt-6 flex items-center gap-4">
-          <Button type="submit" variant="accent" size="lg" loading={save.isPending} disabled={!dirty}>
-            {t('common.save')}
-          </Button>
+        {/* Rămâne la vedere: butoanele se activează la prima modificare, oriunde în pagină. */}
+        <div className="sticky bottom-4 z-10 mt-5 flex items-center gap-3 rounded-3xl border border-line bg-surface px-6 py-3 shadow-card">
+          <p className="min-w-0 flex-1 text-sm text-muted">{t('rules.note')}</p>
           <Button
             variant="outline"
-            size="lg"
             disabled={!dirty}
             onClick={() => {
               setSubmitted(false);
@@ -150,7 +175,9 @@ export default function RulesPage() {
           >
             {t('rules.reset')}
           </Button>
-          <p className="text-sm text-muted">{t('rules.note')}</p>
+          <Button type="submit" variant="accent" loading={save.isPending} disabled={!dirty}>
+            {t('common.save')}
+          </Button>
         </div>
       </form>
     </>
