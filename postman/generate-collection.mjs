@@ -132,7 +132,7 @@ const OVERRIDES = {
     },
   },
   createEvent: {
-    body: { resource_id: '{{hallId}}', reason: 'Campionatul universitar de baschet', start: '2027-03-20T09:00:00+02:00', end: '2027-03-20T18:00:00+02:00', confirm_conflicts: false },
+    body: { resource_ids: ['{{hallId}}'], reason: 'Campionatul universitar de baschet', start: '2027-03-20T09:00:00+02:00', end: '2027-03-20T18:00:00+02:00', confirm_conflicts: false },
   },
   createAnnouncement: { body: { resource_id: '{{resourceId}}', message_ro: 'Vestiarele sunt închise astăzi până la ora 12:00.', message_en: 'The changing rooms are closed today until 12:00.' } },
   updateSettings: { body: SETTINGS },
@@ -145,7 +145,7 @@ const OVERRIDES = {
 const STUBS = new Set([
   'exportCurrentUserData', 'downloadBookingCalendar', 'createBookingInvitation', 'getInvitation', 'getCalendarFeed',
   'getCalendarFeedFile', 'listBookings', 'rescheduleBooking', 'adminCancelBooking', 'importSchedule',
-  'confirmScheduleImport', 'createScheduleClass', 'deleteScheduleRecurrence', 'createEvent', 'createAnnouncement',
+  'confirmScheduleImport', 'createScheduleClass', 'deleteScheduleRecurrence', 'createAnnouncement',
   'getDashboard', 'getMonthlyReport',
 ]);
 

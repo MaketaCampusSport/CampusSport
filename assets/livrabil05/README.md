@@ -16,10 +16,10 @@ Pentru a vedea specificația în editorul indicat în sarcină: pe <https://edit
 
 ## Conținut
 
-68 de operații pe 59 de căi și 63 de scheme, grupate pe cele 9 module din SDD cap. 4:
+70 de operații pe 60 de căi și 65 de scheme, grupate pe cele 9 module din SDD cap. 4:
 
 - **19 operații** sunt rutele din SDD 6.1 și 6.2.
-- **49 de operații** sunt adăugate fiindcă SRS le cere, dar SDD nu le listează. Sunt marcate cu `x-sdd-route: false`.
+- **51 de operații** sunt adăugate fiindcă SRS le cere, dar SDD nu le listează. Sunt marcate cu `x-sdd-route: false`.
 
 Fiecare operație are rolul minim în `x-min-role` și cerințele acoperite în `x-srs`.
 
@@ -73,7 +73,7 @@ FR-16, FR-31, FR-33, FR-34, FR-36 și NFR-03 sunt realizate în principal de wor
 | FR-18 | `POST /bookings`, `POST /bookings/{id}/invitations`, `GET /invitations/{token}` |
 | FR-19 | `POST /admin/schedule/import`, `POST /admin/schedule/import/{id}/confirm`, `POST /admin/schedule/classes`, `DELETE /admin/schedule/recurrences/{id}` |
 | FR-20 | `GET /availability`, `POST /bookings`, `GET /admin/blocks`, `POST /admin/schedule/import/{id}/confirm`, `POST /admin/schedule/classes` |
-| FR-21 | `POST /admin/events` |
+| FR-21 | `GET /admin/events`, `POST /admin/events`, `DELETE /admin/events/{id}` |
 | FR-22 | `POST /admin/blocks`, `POST /admin/schedule/import`, `POST /admin/schedule/import/{id}/confirm`, `POST /admin/schedule/classes`, `POST /admin/events` |
 | FR-23 | `GET /availability`, `POST /bookings` |
 | FR-24 | `GET /availability`, `POST /bookings`, `PUT /admin/settings` |
@@ -83,7 +83,7 @@ FR-16, FR-31, FR-33, FR-34, FR-36 și NFR-03 sunt realizate în principal de wor
 | FR-28 | `POST /bookings`, `GET /me/quota`, `POST /waitlist` |
 | FR-29 | `POST /bookings`, `GET /me/quota` |
 | FR-30 | `POST /waitlist`, `GET /me/waitlist`, `DELETE /waitlist/{id}` |
-| FR-31 | `DELETE /bookings/{id}`, `POST /waitlist`, `POST /waitlist/{id}/accept`, `POST /me/push-subscriptions`, `DELETE /admin/blocks/{id}`, `DELETE /admin/schedule/recurrences/{id}` |
+| FR-31 | `DELETE /bookings/{id}`, `POST /waitlist`, `POST /waitlist/{id}/accept`, `POST /me/push-subscriptions`, `DELETE /admin/blocks/{id}`, `DELETE /admin/events/{id}`, `DELETE /admin/schedule/recurrences/{id}` |
 | FR-32 | `POST /waitlist/{id}/accept` |
 | FR-33 | `DELETE /waitlist/{id}`, `POST /waitlist/{id}/accept` |
 | FR-34 | `POST /me/push-subscriptions` |
@@ -97,7 +97,7 @@ FR-16, FR-31, FR-33, FR-34, FR-36 și NFR-03 sunt realizate în principal de wor
 | FR-42 | `GET /admin/blocks`, `POST /admin/blocks` |
 | FR-43 | `GET /admin/bookings`, `GET /admin/dashboard` |
 | FR-44 | `GET /admin/reports` |
-| FR-45 | `POST /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/avatar`, `DELETE /admin/users/{id}/avatar`, `POST /admin/users/{id}/suspend`, `POST /admin/users/{id}/reactivate`, `POST /admin/sports`, `PUT /admin/sports/{id}`, `POST /admin/resources`, `PATCH /admin/resources/{id}`, `PATCH /admin/bookings/{id}`, `POST /admin/bookings/{id}/cancel`, `POST /admin/blocks`, `DELETE /admin/blocks/{id}`, `POST /admin/schedule/import/{id}/confirm`, `POST /admin/schedule/classes`, `DELETE /admin/schedule/recurrences/{id}`, `POST /admin/events`, `POST /admin/announcements`, `PUT /admin/settings`, `GET /admin/audit-log` |
+| FR-45 | `POST /admin/users`, `PATCH /admin/users/{id}`, `DELETE /admin/users/{id}`, `POST /admin/users/{id}/avatar`, `DELETE /admin/users/{id}/avatar`, `POST /admin/users/{id}/suspend`, `POST /admin/users/{id}/reactivate`, `POST /admin/sports`, `PUT /admin/sports/{id}`, `POST /admin/resources`, `PATCH /admin/resources/{id}`, `PATCH /admin/bookings/{id}`, `POST /admin/bookings/{id}/cancel`, `POST /admin/blocks`, `DELETE /admin/blocks/{id}`, `POST /admin/schedule/import/{id}/confirm`, `POST /admin/schedule/classes`, `DELETE /admin/schedule/recurrences/{id}`, `POST /admin/events`, `DELETE /admin/events/{id}`, `POST /admin/announcements`, `PUT /admin/settings`, `GET /admin/audit-log` |
 | FR-46 | `GET /admin/settings`, `PUT /admin/settings` |
 | NFR-01 | `GET /availability`, `POST /bookings` |
 | NFR-03 | `POST /admin/blocks`, `GET /admin/blocks/{id}/delivery` |

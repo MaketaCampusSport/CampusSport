@@ -48,7 +48,7 @@ export function availabilityFor(r: MockResource, day: Date, viewer: User | null,
   const slots = slotsForDay(r, day).map(({ start, end }): Slot => {
     const base = { start: iso(start), end: iso(end) };
     const block = strongest(blocksOverlapping(r.id, start, end));
-    if (block) return { ...base, status: 'blocked', bookable: false, block_kind: block.kind };
+    if (block) return { ...base, status: 'blocked', bookable: false, block_kind: block.kind, ...(block.kind === 'event' ? { event_name: block.reason } : {}) };
     const booking = bookingsOverlapping(r.id, start, end)[0];
     if (booking) {
       const mine = !!viewer && booking.user_id === viewer.id;

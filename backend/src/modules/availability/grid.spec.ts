@@ -113,6 +113,16 @@ describe('buildGrid', () => {
     expect(grid({ caller: TEST_USERS.teacher }).at('18').booking_id).toBeUndefined();
   });
 
+  it('everyone sees the name of a university event, never the reason of another block', () => {
+    const event = { ...emergency, id: 'ev', kind: 'event' as const, eventName: 'Cupa Rectorului' };
+    expect(grid({ occupancies: [event] }).at('20')).toMatchObject({
+      status: 'blocked',
+      block_kind: 'event',
+      event_name: 'Cupa Rectorului',
+    });
+    expect(grid().at('20').event_name).toBeUndefined();
+  });
+
   it('admin sees holder names and booking ids', () => {
     expect(grid({ caller: TEST_USERS.admin }).at('19')).toMatchObject({
       status: 'occupied',

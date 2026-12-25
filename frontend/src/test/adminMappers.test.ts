@@ -80,6 +80,10 @@ describe('Panou: grila și indicatorii din `Dashboard`', () => {
 
   it('rezervările și ocuparea vin din sloturi, check-in / no-show de la server', () => {
     expect(dashboardKpis(d)).toEqual({ bookings: 1, checkIns: 3, noShows: 1, occupancyPct: 50 });
+    // O rezervare de două ore ocupă două sloturi, dar e o singură rezervare.
+    const [hall] = d.resources;
+    const slots = hall!.slots.map((s, i) => (i < 2 ? { ...s, status: 'occupied' as const, booking_id: 'b-1' } : s));
+    expect(dashboardKpis({ ...d, resources: [{ ...hall!, slots }] })).toMatchObject({ bookings: 1, occupancyPct: 100 });
   });
 });
 

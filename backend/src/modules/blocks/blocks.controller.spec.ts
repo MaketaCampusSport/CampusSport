@@ -25,7 +25,15 @@ const RESULT = {
 
 describe('BlocksController', () => {
   let t: TestApp;
-  const blocks = { list: jest.fn(), create: jest.fn(), remove: jest.fn(), delivery: jest.fn() };
+  const blocks = {
+    list: jest.fn(),
+    create: jest.fn(),
+    remove: jest.fn(),
+    delivery: jest.fn(),
+    listEvents: jest.fn(),
+    createEvent: jest.fn(),
+    removeEvent: jest.fn(),
+  };
 
   beforeAll(async () => {
     t = await createTestApp({
@@ -142,13 +150,81 @@ describe('BlocksController', () => {
     });
   });
 
-  describe('stubbed PE schedule and event routes (501)', () => {
+  describe('/admin/events', () => {
+    const EVENT_CREATE = {
+      resource_ids: [EXAMPLE_BLOCK_CREATE.resource_id],
+      reason: 'Campionatul universitar de baschet',
+      start: '2027-03-20T09:00:00+02:00',
+      end: '2027-03-20T18:00:00+02:00',
+    };
+    const EVENT = { id: BLOCK_ID, ...EVENT_CREATE, created_by: EXAMPLE_USERS.admin.id };
+
+    it('GET 200 page', async () => {
+      const page = { page: 1, page_size: 20, total: 1, items: [EVENT] };
+      blocks.listEvents.mockResolvedValue(page);
+      await t
+        .http()
+        .get('/api/v1/admin/events')
+        .set('Authorization', await t.bearer('admin'))
+        .expect(200, page);
+    });
+
+    it('POST 201 EventResult; 409 carries the overlapping bookings', async () => {
+      const auth = await t.bearer('admin');
+      const result = { event: EVENT, cancelled_bookings_count: 0, notified_users_count: 0 };
+      blocks.createEvent.mockResolvedValueOnce(result);
+      const post = () => t.http().post('/api/v1/admin/events').set('Authorization', auth);
+      await post().send(EVENT_CREATE).expect(201, result);
+      expect(blocks.createEvent).toHaveBeenCalledWith(TEST_USERS.admin, EVENT_CREATE);
+      const conflicts = [
+        { booking_id: BLOCK_ID, resource_id: BLOCK.resource_id, start: EVENT.start, end: EVENT.end },
+      ];
+      blocks.createEvent.mockRejectedValueOnce(
+        new AppException('CONFLICTS_NEED_CONFIRMATION', { extra: { conflicts } }),
+      );
+      const res = await post().send(EVENT_CREATE).expect(409);
+      expect(res.body).toMatchObject({ code: 'CONFLICTS_NEED_CONFIRMATION', conflicts });
+    });
+
+    it('POST 422 without resources, with a repeated one, or without a name', async () => {
+      const auth = await t.bearer('admin');
+      const id = EXAMPLE_BLOCK_CREATE.resource_id;
+      for (const bad of [{ resource_ids: [] }, { resource_ids: [id, id] }, { reason: '  ' }])
+        await t
+          .http()
+          .post('/api/v1/admin/events')
+          .set('Authorization', auth)
+          .send({ ...EVENT_CREATE, ...bad })
+          .expect(422);
+      expect(blocks.createEvent).not.toHaveBeenCalled();
+    });
+
+    it('DELETE 204; every route is for administrators only', async () => {
+      const path = `/api/v1/admin/events/${BLOCK_ID}`;
+      await t
+        .http()
+        .delete(path)
+        .set('Authorization', await t.bearer('admin'))
+        .expect(204);
+      expect(blocks.removeEvent).toHaveBeenCalledWith(TEST_USERS.admin, BLOCK_ID);
+      const teacher = await t.bearer('teacher');
+      await t.http().delete(path).set('Authorization', teacher).expect(403);
+      await t.http().get('/api/v1/admin/events').set('Authorization', teacher).expect(403);
+      await t
+        .http()
+        .post('/api/v1/admin/events')
+        .set('Authorization', teacher)
+        .send(EVENT_CREATE)
+        .expect(403);
+    });
+  });
+
+  describe('stubbed PE schedule routes (501)', () => {
     it.each([
       ['post', '/api/v1/admin/schedule/import'],
       ['post', `/api/v1/admin/schedule/import/${BLOCK_ID}/confirm`],
       ['post', '/api/v1/admin/schedule/classes'],
       ['delete', `/api/v1/admin/schedule/recurrences/${BLOCK_ID}`],
-      ['post', '/api/v1/admin/events'],
     ] as const)('%s %s', async (method, path) => {
       const send = (auth: string) => t.http()[method](path).set('Authorization', auth);
       const res = await send(await t.bearer('admin')).expect(501);

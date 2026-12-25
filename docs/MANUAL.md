@@ -248,7 +248,7 @@ Contul se creează din fila *Cont nou*, cu orice email din afara universității
 
 Panoul de administrare se deschide pe calculator. Meniul din stânga conține toate paginile.
 
-**Panou.** Arată situația zilei: rezervări, check-in-uri, neprezentări, gradul de ocupare și grila resurselor pe ore. Clepsidra cu un număr arată că la ora aceea există listă de așteptare. Din grilă se poate bloca o resursă (butonul *Blochează*). *Exportă* descarcă situația zilei.
+**Panou.** Arată situația zilei: rezervări, check-in-uri, neprezentări, gradul de ocupare și grila resurselor pe ore. Ziua se schimbă din săgeți sau din calendarul care se deschide la click pe dată. Clepsidra cu un număr arată că la ora aceea există listă de așteptare. Din grilă se poate bloca o resursă (butonul *Blochează*). *Exportă* descarcă situația zilei.
 
 ![Panoul de administrare](manual/10-admin-panou.jpg)
 
@@ -293,6 +293,14 @@ Modificările se aplică imediat.
 
 ![Regulile de rezervare](manual/15-admin-reguli.jpg)
 
+**Evenimente.** Rezervi una sau mai multe resurse pentru un eveniment al universității, oricât de departe în viitor.
+
+1. Scrie denumirea, alege resursele, ziua și orele, apoi apasă *Creează evenimentul*.
+2. Dacă există rezervări în acel interval, le vezi într-o listă. Nu se anulează nimic până nu apeși *Creează și anulează*. Atunci titularii sunt anunțați, iar intrările lor revin în cotă.
+3. Dacă pe o resursă există deja o oră de educație fizică, alt eveniment sau o blocare, evenimentul nu se creează pe niciuna.
+
+Evenimentele programate apar în stânga, în ordinea în care încep. *Anulează* eliberează toate resursele evenimentului. Utilizatorii văd orele respective ca „Eveniment”, iar deasupra lor denumirea și intervalul; alege deci o denumire potrivită pentru toată lumea.
+
 **Anunțuri.** Trimiți un mesaj, în română și opțional în engleză, utilizatorilor care au rezervări pe o resursă sau într-un interval. Mesajul pleacă pe canalele alese de fiecare utilizator (push, email).
 
 ![Anunțuri](manual/16-admin-anunturi.jpg)
@@ -305,7 +313,7 @@ Modificările se aplică imediat.
 
 **Contul meu.** Datele contului de administrator și ale sesiunii curente. Parola unui administrator se schimbă din *Utilizatori → Editează*.
 
-**În lucru în versiunea 1.0:** paginile *Orar EF* (orele de educație fizică pe semestru) și *Evenimente* afișează deocamdată „Funcție indisponibilă”.
+**În lucru în versiunea 1.0:** pagina *Orar EF* (orele de educație fizică pe semestru) afișează deocamdată „Funcție indisponibilă”.
 
 ### 3.6. Personalul de la intrare (check-in)
 

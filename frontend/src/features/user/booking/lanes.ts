@@ -36,7 +36,7 @@ export function poolSlots(lanes: ResourceAvailability[]): PoolSlot[] {
     if (mine) return { ...mine, ...counts };
     if (free > 0) return { start, end, status: 'free', bookable: true, max_slots: longest, ...counts };
     if (at.some((s) => s.waitlist_available)) return { start, end, status: 'occupied', bookable: false, waitlist_available: true, ...counts };
-    if (at.every((s) => s.status === 'blocked')) return { start, end, status: 'blocked', bookable: false, block_kind: at[0].block_kind, ...counts };
+    if (at.every((s) => s.status === 'blocked')) return { start, end, status: 'blocked', bookable: false, block_kind: at[0].block_kind, event_name: at[0].event_name, ...counts };
     if (at.every((s) => s.status === 'free')) return { start, end, status: 'free', bookable: false, own_overlap: at.some((s) => s.own_overlap), ...counts };
     return { start, end, status: 'occupied', bookable: false, ...counts };
   });
@@ -64,4 +64,16 @@ export function groupLanes(resources: ResourceAvailability[]): AvailabilityRow[]
     pool.slots = poolSlots(pool.lanes);
   }
   return rows;
+}
+
+/** Evenimentele zilei pe o resursă: sloturile alăturate cu aceeași denumire devin un singur interval. */
+export function eventsOf(slots: Slot[], now = Date.now()): { name: string; start: string; end: string }[] {
+  const events: { name: string; start: string; end: string }[] = [];
+  for (const s of slots) {
+    if (!s.event_name) continue;
+    const last = events.at(-1);
+    if (last && last.name === s.event_name && last.end === s.start) last.end = s.end;
+    else events.push({ name: s.event_name, start: s.start, end: s.end });
+  }
+  return events.filter((e) => Date.parse(e.end) > now);
 }

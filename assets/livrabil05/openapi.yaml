@@ -2124,13 +2124,44 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
   /admin/events:
+    get:
+      tags: [Blocări]
+      operationId: listEvents
+      summary: Evenimentele în curs și viitoare
+      description: Un eveniment pe mai multe resurse apare o singură dată, cu toate resursele lui. Ordinea este cea a începerii. Evenimentele încheiate se găsesc în `/admin/blocks`.
+      x-min-role: admin
+      x-srs: [FR-21]
+      x-sdd-route: false
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Pagină de evenimente.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags: [Blocări]
       operationId: createEvent
       summary: Rezervare pentru un eveniment al universității
       description: |
-        Poate fi programat oricât de departe în viitor, fără fereastra de 7/14 zile.
+        Poate fi programat oricât de departe în viitor, fără fereastra de 7/14 zile, pe una sau mai multe resurse. Se creează pe toate sau pe niciuna. Un bazin include toate culoarele lui.
         Dacă există rezervări suprapuse și `confirm_conflicts` este `false`, se răspunde cu `409` și lista lor. Retrimiterea cu `true` le anulează cu `cancel_source = event`, restituie cotele și notifică titularii.
+        O oră EF, alt eveniment sau o blocare pe același interval produce `409` cu `BLOCK_CONFLICT`; `details` conține `resource_id` și `kind`.
       x-min-role: admin
       x-srs: [FR-21, FR-22, FR-35, FR-45]
       requestBody:
@@ -2145,7 +2176,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BlockResult'
+                $ref: '#/components/schemas/EventResult'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2154,6 +2185,26 @@ paths:
           $ref: '#/components/responses/ConflictsNeedConfirmation'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+  /admin/events/{id}:
+    delete:
+      tags: [Blocări]
+      operationId: deleteEvent
+      summary: Anulează un eveniment
+      description: Eliberează toate resursele evenimentului (de acum înainte, dacă a început) și pornește oferta către lista de așteptare. Rezervările anulate la creare nu se refac.
+      x-min-role: admin
+      x-srs: [FR-21, FR-31, FR-45]
+      x-sdd-route: false
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Eveniment anulat.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/announcements:
     post:
       tags: [Notificări]
@@ -2967,6 +3018,10 @@ components:
           description: Slot al unui extern, pe care un membru îl poate prelua (FR-24).
         block_kind:
           $ref: '#/components/schemas/BlockKind'
+        event_name:
+          type: string
+          description: Denumirea evenimentului, doar pentru `block_kind` = `event`. Este publică; motivele celorlalte blocări nu apar.
+          example: Campionatul universitar de baschet
         booking_id:
           type: string
           format: uuid
@@ -3584,15 +3639,62 @@ components:
           type: boolean
           default: false
           description: '`true` anulează rezervările suprapuse.'
-    EventCreate:
+    Event:
       type: object
-      required: [resource_id, reason, start, end]
+      required: [id, reason, resource_ids, start, end, created_by]
       properties:
-        resource_id:
+        id:
           type: string
           format: uuid
+          description: Identificatorul uneia dintre blocările evenimentului.
         reason:
           type: string
+          example: Campionatul universitar de baschet
+        resource_ids:
+          type: array
+          description: Resursele alese; culoarele unui bazin nu apar separat.
+          items:
+            type: string
+            format: uuid
+        start:
+          type: string
+          format: date-time
+          example: '2027-03-20T09:00:00+02:00'
+        end:
+          type: string
+          format: date-time
+          example: '2027-03-20T18:00:00+02:00'
+        created_by:
+          type: string
+          format: uuid
+    EventResult:
+      type: object
+      required: [event, cancelled_bookings_count, notified_users_count]
+      properties:
+        event:
+          $ref: '#/components/schemas/Event'
+        cancelled_bookings_count:
+          type: integer
+          example: 6
+        notified_users_count:
+          type: integer
+          description: Utilizatori pentru care s-a pus în coadă o notificare.
+          example: 6
+    EventCreate:
+      type: object
+      required: [resource_ids, reason, start, end]
+      properties:
+        resource_ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          maxLength: 500
           description: Numele sau motivul evenimentului.
           example: Campionatul universitar de baschet
         start:

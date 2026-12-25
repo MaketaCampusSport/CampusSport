@@ -76,6 +76,7 @@
     "title": "Panou",
     "prevDay": "Ziua anterioară",
     "nextDay": "Ziua următoare",
+    "pickDay": "Alege ziua din calendar",
     "today": "Azi",
     "export": "Exportă",
     "kpi": {
@@ -367,21 +368,23 @@
   },
   "events": {
     "title": "Evenimente",
-    "subtitle": "Evenimentele universitare rezervă resursele și anulează rezervările în conflict.",
+    "subtitle": "Rezervă resurse pentru evenimentele universității, oricât de departe în viitor.",
     "new": "Eveniment nou",
     "create": "Creează evenimentul",
     "fields": {
       "name": "Denumire",
-      "resource": "Resursă",
       "date": "Data",
       "from": "De la",
-      "to": "Până la"
+      "to": "Până la",
+      "resources": "Resurse"
     },
     "errors": {
       "name": "Introdu denumirea.",
-      "resources": "Alege o resursă.",
+      "resources": "Alege cel puțin o resursă.",
       "date": "Alege data.",
-      "time": "Ora de sfârșit trebuie să fie după început."
+      "time": "Ora de sfârșit trebuie să fie după început.",
+      "past": "Evenimentul trebuie să înceapă în viitor.",
+      "blocked": "{{resource}} are deja o blocare în acest interval ({{kind}}). Alege altă oră sau altă resursă."
     },
     "conflicts_one": "{{count}} rezervare în conflict",
     "conflicts_few": "{{count}} rezervări în conflict",
@@ -390,13 +393,28 @@
     "confirmConflicts_one": "Creează și anulează {{count}} rezervare",
     "confirmConflicts_few": "Creează și anulează {{count}} rezervări",
     "confirmConflicts_other": "Creează și anulează {{count}} de rezervări",
-    "howTitle": "Cum funcționează",
-    "howBody": "Un eveniment poate fi programat oricât de departe în viitor. Dacă se suprapune peste rezervări, serverul le arată înainte de anulare. Evenimentele create apar în pagina Blocări.",
     "toast": {
       "created": "Evenimentul „{{name}}” a fost creat",
       "cancelled_one": "{{count}} rezervare anulată",
       "cancelled_few": "{{count}} rezervări anulate",
-      "cancelled_other": "{{count}} de rezervări anulate"
+      "cancelled_other": "{{count}} de rezervări anulate",
+      "removed": "Evenimentul „{{name}}” a fost anulat"
+    },
+    "planned": "Programate",
+    "now": "În curs",
+    "today": "Astăzi",
+    "inDays_one": "Peste {{count}} zi",
+    "inDays_few": "Peste {{count}} zile",
+    "inDays_other": "Peste {{count}} de zile",
+    "cancel": "Anulează",
+    "cancelNamed": "Anulează evenimentul „{{name}}”",
+    "empty": {
+      "title": "Niciun eveniment programat",
+      "body": "Evenimentele create apar aici până se încheie."
+    },
+    "cancelConfirm": {
+      "title": "Anulezi evenimentul?",
+      "body": "Resursele se eliberează, iar locurile se oferă celor de pe lista de așteptare. Rezervările anulate la crearea evenimentului nu se refac."
     }
   },
   "announcements": {

@@ -127,9 +127,10 @@ export class AvailabilityService {
       user_id: string | null;
       full_name: string | null;
       role: GridOccupancy['holderRole'];
+      reason: string | null;
     }[] = await this.dataSource.query(
       `SELECT o.id, o.resource_id, lower(o.period) AS start, upper(o.period) AS "end", o.kind, o.user_id,
-              u.full_name, u.role
+              u.full_name, u.role, o.reason
        FROM occupancy o LEFT JOIN users u ON u.id = o.user_id
        WHERE o.resource_id = ANY($1::uuid[]) AND o.status = 'active' AND o.period && tstzrange($2, $3)
        ORDER BY lower(o.period)`,
@@ -144,6 +145,7 @@ export class AvailabilityService {
       userId: r.user_id,
       holderName: r.full_name,
       holderRole: r.role,
+      eventName: r.kind === 'event' ? r.reason : null,
     }));
   }
 

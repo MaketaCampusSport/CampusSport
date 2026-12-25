@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ResourceAvailability, Slot } from '@/api/generated';
-import { freeLanesAt, groupLanes, poolSlots } from '@/features/user/booking/lanes';
+import { eventsOf, freeLanesAt, groupLanes, poolSlots } from '@/features/user/booking/lanes';
 
 const AT = '2026-12-18T10:00:00+02:00';
 const END = '2026-12-18T11:00:00+02:00';
@@ -54,5 +54,16 @@ describe('culoarele bazinului (varianta C)', () => {
     const lanes = [lane(1, { status: 'occupied', bookable: false }), lane(2, {}), lane(3, {})];
     expect(freeLanesAt(lanes, AT).map((l) => l.resource_id)).toEqual(['lane-2', 'lane-3']);
     expect(freeLanesAt(lanes, '2026-12-18T12:00:00+02:00')).toEqual([]);
+  });
+});
+
+describe('evenimentele pe o resursă', () => {
+  it('sloturile alăturate ale aceluiași eveniment devin un interval; cele încheiate dispar', () => {
+    const h = (n: number) => `2026-12-18T${n}:00:00+02:00`;
+    const ev = (from: number, name?: string) => slot({ start: h(from), end: h(from + 1), ...(name ? { status: 'blocked', bookable: false, block_kind: 'event', event_name: name } : {}) });
+    const day = [ev(10, 'Cupa'), ev(11, 'Cupa'), ev(12), ev(13, 'Cupa'), ev(14, 'Gala')];
+    const names = (now: string) => eventsOf(day, Date.parse(now)).map((e) => `${e.name} ${e.start.slice(11, 13)}-${e.end.slice(11, 13)}`);
+    expect(names(h(10))).toEqual(['Cupa 10-12', 'Cupa 13-14', 'Gala 14-15']);
+    expect(names(h(12))).toEqual(['Cupa 13-14', 'Gala 14-15']);
   });
 });

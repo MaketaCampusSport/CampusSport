@@ -18,6 +18,8 @@ export interface GridOccupancy {
   userId: string | null;
   holderName: string | null;
   holderRole: Role | null;
+  /** Name of a university event; null for anything else, so the reasons of other blocks stay private. */
+  eventName?: string | null;
 }
 
 /** `Slot` schema; optional fields are omitted when they do not apply to the caller. */
@@ -33,6 +35,7 @@ export interface SlotView {
   waitlist_available?: boolean;
   replaceable?: boolean;
   block_kind?: BlockKind;
+  event_name?: string;
   booking_id?: string;
   holder_name?: string;
 }
@@ -95,6 +98,7 @@ export function buildGrid(input: GridInput): ResourceAvailabilityView[] {
         }
         if (occ.kind !== 'booking') {
           view.block_kind = occ.kind;
+          if (occ.eventName) view.event_name = occ.eventName;
           return view;
         }
         if (caller && (occ.userId === caller.id || caller.role === 'admin')) view.booking_id = occ.id;

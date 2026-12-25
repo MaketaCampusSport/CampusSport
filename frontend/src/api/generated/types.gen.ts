@@ -258,6 +258,10 @@ export type Slot = {
     replaceable?: boolean;
     block_kind?: BlockKind;
     /**
+     * Denumirea evenimentului, doar pentru `block_kind` = `event`. Este publică; motivele celorlalte blocări nu apar.
+     */
+    event_name?: string;
+    /**
      * Doar pentru rezervările proprii și pentru admin.
      */
     booking_id?: string;
@@ -615,8 +619,32 @@ export type ScheduleClassCreate = {
     confirm_conflicts?: boolean;
 };
 
+export type Event = {
+    /**
+     * Identificatorul uneia dintre blocările evenimentului.
+     */
+    id: string;
+    reason: string;
+    /**
+     * Resursele alese; culoarele unui bazin nu apar separat.
+     */
+    resource_ids: Array<string>;
+    start: string;
+    end: string;
+    created_by: string;
+};
+
+export type EventResult = {
+    event: Event;
+    cancelled_bookings_count: number;
+    /**
+     * Utilizatori pentru care s-a pus în coadă o notificare.
+     */
+    notified_users_count: number;
+};
+
 export type EventCreate = {
-    resource_id: string;
+    resource_ids: Array<string>;
     /**
      * Numele sau motivul evenimentului.
      */
@@ -2899,6 +2927,40 @@ export type DeleteScheduleRecurrenceResponses = {
 
 export type DeleteScheduleRecurrenceResponse = DeleteScheduleRecurrenceResponses[keyof DeleteScheduleRecurrenceResponses];
 
+export type ListEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/admin/events';
+};
+
+export type ListEventsErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+    /**
+     * Rolul sau starea contului nu permite operația (`FORBIDDEN`, `ACCOUNT_SUSPENDED`).
+     */
+    403: Error;
+};
+
+export type ListEventsError = ListEventsErrors[keyof ListEventsErrors];
+
+export type ListEventsResponses = {
+    /**
+     * Pagină de evenimente.
+     */
+    200: PageMeta & {
+        items: Array<Event>;
+    };
+};
+
+export type ListEventsResponse = ListEventsResponses[keyof ListEventsResponses];
+
 export type CreateEventData = {
     body: EventCreate;
     path?: never;
@@ -2931,10 +2993,45 @@ export type CreateEventResponses = {
     /**
      * Eveniment creat.
      */
-    201: BlockResult;
+    201: EventResult;
 };
 
 export type CreateEventResponse = CreateEventResponses[keyof CreateEventResponses];
+
+export type DeleteEventData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/events/{id}';
+};
+
+export type DeleteEventErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+    /**
+     * Rolul sau starea contului nu permite operația (`FORBIDDEN`, `ACCOUNT_SUSPENDED`).
+     */
+    403: Error;
+    /**
+     * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
+     */
+    404: Error;
+};
+
+export type DeleteEventError = DeleteEventErrors[keyof DeleteEventErrors];
+
+export type DeleteEventResponses = {
+    /**
+     * Eveniment anulat.
+     */
+    204: void;
+};
+
+export type DeleteEventResponse = DeleteEventResponses[keyof DeleteEventResponses];
 
 export type CreateAnnouncementData = {
     body: AnnouncementCreate;

@@ -76,6 +76,7 @@
     "title": "Dashboard",
     "prevDay": "Previous day",
     "nextDay": "Next day",
+    "pickDay": "Pick a day from the calendar",
     "today": "Today",
     "export": "Export",
     "kpi": {
@@ -361,33 +362,49 @@
   },
   "events": {
     "title": "Events",
-    "subtitle": "University events reserve resources and cancel conflicting bookings.",
+    "subtitle": "Reserve resources for university events, any time in the future.",
     "new": "New event",
     "create": "Create event",
     "fields": {
       "name": "Name",
-      "resource": "Resource",
       "date": "Date",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "resources": "Resources"
     },
     "errors": {
       "name": "Enter a name.",
-      "resources": "Choose a resource.",
+      "resources": "Choose at least one resource.",
       "date": "Choose a date.",
-      "time": "End time must be after start time."
+      "time": "End time must be after start time.",
+      "past": "The event must start in the future.",
+      "blocked": "{{resource}} is already blocked in this interval ({{kind}}). Choose another time or resource."
     },
     "conflicts_one": "{{count}} booking in conflict",
     "conflicts_other": "{{count}} bookings in conflict",
     "conflictsBody": "They are cancelled if you confirm, and users are notified.",
     "confirmConflicts_one": "Create and cancel {{count}} booking",
     "confirmConflicts_other": "Create and cancel {{count}} bookings",
-    "howTitle": "How it works",
-    "howBody": "An event can be scheduled any time in the future. If it overlaps bookings, the server lists them before cancelling. Created events appear on the Blocks page.",
     "toast": {
       "created": "Event “{{name}}” created",
       "cancelled_one": "{{count}} booking cancelled",
-      "cancelled_other": "{{count}} bookings cancelled"
+      "cancelled_other": "{{count}} bookings cancelled",
+      "removed": "Event “{{name}}” cancelled"
+    },
+    "planned": "Scheduled",
+    "now": "In progress",
+    "today": "Today",
+    "inDays_one": "In {{count}} day",
+    "inDays_other": "In {{count}} days",
+    "cancel": "Cancel event",
+    "cancelNamed": "Cancel the event “{{name}}”",
+    "empty": {
+      "title": "No scheduled events",
+      "body": "Events you create appear here until they end."
+    },
+    "cancelConfirm": {
+      "title": "Cancel the event?",
+      "body": "The resources become free and the slots are offered to the waitlist. Bookings cancelled when the event was created are not restored."
     }
   },
   "announcements": {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { Slot } from '@/api/generated';
@@ -9,22 +9,22 @@ import { Card } from '@/components/ui/Card';
 import { Banner, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { cn } from '@/lib/cn';
 import { useCenterSelected } from '@/lib/useCenterSelected';
-import { bookableDays, capitalFirst, dayKey, fmtDayLong, fmtDayTitle, fmtDayNumber, fmtTime, fmtWeekdayShort, langOf, placeLabel, sportImage, sportName } from '../lib';
+import { bookableDays, capitalFirst, dayKey, fmtDayLong, fmtDayTitle, fmtDayMonth, fmtDayNumber, fmtTime, fmtTimeRange, fmtWeekdayShort, langOf, opensAt, placeLabel, sportImage, sportName } from '../lib';
 import { useSession } from '@/auth/sessionStore';
 import { useAvailability, useJoinWaitlist, useQuota, useSportResources, useSports, useTerms } from '../queries';
-import { groupLanes, type PoolSlot } from './lanes';
+import { eventsOf, groupLanes, type PoolSlot } from './lanes';
 
 /**
  * Cum se afișează un slot (FR-09). `waitlist` = ocupat, dar te poți înscrie pe lista de așteptare (FR-27);
  * `overlap` = liber, dar ai altă rezervare la aceeași oră; `occupied` = luat de altcineva sau blocat; `unavailable` = liber, dar tu nu îl poți rezerva acum
  * (limita de rezervări active, cota, fereastra de rezervare sau ora a trecut).
  */
-export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'occupied' | 'overlap' | 'unavailable';
+export type SlotView = 'free' | 'waitlist' | 'mine' | 'pe_class' | 'event' | 'occupied' | 'overlap' | 'unavailable';
 
 export function slotView(s: Slot): SlotView {
   if (s.status === 'mine') return 'mine';
   if (s.status === 'free') return s.bookable ? 'free' : s.own_overlap ? 'overlap' : 'unavailable';
-  if (s.status === 'blocked') return s.block_kind === 'pe_class' ? 'pe_class' : 'occupied';
+  if (s.status === 'blocked') return s.block_kind === 'pe_class' || s.block_kind === 'event' ? s.block_kind : 'occupied';
   return s.waitlist_available ? 'waitlist' : 'occupied';
 }
 
@@ -60,7 +60,7 @@ export default function SearchPage() {
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
   const resources = useMemo(
-    () => groupLanes(availability.data?.resources ?? []).map((r) => ({ ...r, closed: r.slots.length === 0, slots: upcomingSlots(r.slots) })),
+    () => groupLanes(availability.data?.resources ?? []).map((r) => ({ ...r, closed: r.slots.length === 0, events: eventsOf(r.slots), slots: upcomingSlots(r.slots) })),
     [availability.data],
   );
   /** Doar bazine (ex. Înot): se alege ora aici, culoarul la confirmare. */
@@ -105,6 +105,13 @@ export default function SearchPage() {
     }
   }
 
+  /** De ce nu poți rezerva încă o oră liberă: se deschide mai târziu, azi sau în altă zi. */
+  const unavailableLabel = (slot: Slot) => {
+    const at = opensAt(slot.start, terms);
+    if (!at) return t('user.availability.slot.unavailable');
+    return dayKey(at) === dayKey() ? t('user.availability.slot.opensAt', { time: fmtTime(at) }) : t('user.availability.slot.opensOn', { day: fmtDayMonth(at, lang) });
+  };
+
   const slotStyle = (v: SlotView, isSelected: boolean) => {
     if (isSelected) return { box: 'border-2 border-ink bg-sun text-onsun shadow-card', label: t('user.availability.slot.selected'), tone: 'font-bold text-onsun' };
     switch (v) {
@@ -118,6 +125,8 @@ export default function SearchPage() {
         return { box: 'border border-brand bg-brand text-white', label: t('user.availability.slot.myBooking'), tone: 'font-semibold text-white/90' };
       case 'pe_class':
         return { box: 'border border-warn-ink/20 bg-warn-soft text-warn-ink', label: t('user.availability.slot.peClass'), tone: 'font-semibold text-warn-ink' };
+      case 'event':
+        return { box: 'border border-warn-ink/20 bg-warn-soft text-warn-ink', label: t('user.availability.slot.event'), tone: 'font-semibold text-warn-ink' };
       case 'overlap':
         return { box: 'border border-dashed border-brand/50 bg-subtle text-muted', label: t('user.availability.slot.overlap'), tone: 'font-semibold text-muted' };
       default:
@@ -280,6 +289,15 @@ export default function SearchPage() {
                   </div>
                   {hasSelection && <CheckCircle2 size={22} className="shrink-0 text-brand" aria-hidden />}
                 </div>
+                {resource.events.map((e) => (
+                  <p key={e.start} className="mb-3 flex items-start gap-2 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+                    <Star size={14} className="mt-px shrink-0" aria-hidden />
+                    <span className="min-w-0 break-words">
+                      <span className="block font-bold">{e.name}</span>
+                      {fmtTimeRange(e.start, e.end)}
+                    </span>
+                  </p>
+                ))}
                 {resource.slots.length === 0 ? (
                   <p className="text-xs text-muted">{t(resource.closed ? 'user.availability.closed' : 'user.availability.dayOver')}</p>
                 ) : (
@@ -291,7 +309,9 @@ export default function SearchPage() {
                       const label =
                         v === 'free' && !isSelected && slot.total_lanes
                           ? t('user.availability.slot.freeLanes', { free: slot.free_lanes, total: slot.total_lanes })
-                          : style.label;
+                          : v === 'unavailable'
+                            ? unavailableLabel(slot)
+                            : style.label;
                       const selectable = v === 'free' || v === 'waitlist';
                       return (
                         <button
