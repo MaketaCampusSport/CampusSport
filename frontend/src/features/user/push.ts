@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { client } from '@/api/client';
 import { useSession } from '@/auth/sessionStore';
 import { useOffline } from '@/lib/offline';
-import { pushState, subscribe, unsubscribe, type PushState } from '@/lib/push';
+import { PushRefusedError, pushState, subscribe, unsubscribe, type PushState } from '@/lib/push';
 import { memberKeys } from './queries';
 
 /** Cine a activat notificările pe acest dispozitiv și sub ce id le are serverul. Rămâne și după deconectare. */
@@ -45,6 +45,10 @@ export async function forgetPushDevice(): Promise<void> {
   if (device) await client.me.deletePush(device.id).catch(() => undefined);
   await unsubscribe();
 }
+
+/** Mesajul potrivit: din ce browser se schimbă ceva sau, dacă a greșit serverul, să încerce din nou. */
+export const pushErrorKey = (error: unknown) =>
+  error instanceof PushRefusedError ? `user.push.refused.${error.browser}` : 'user.push.failed';
 
 /** `unconfigured`: serverul nu are chei, deci nu poate trimite. */
 export type DevicePush = PushState | 'unconfigured';

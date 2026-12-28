@@ -227,6 +227,10 @@
       "inviteNo": "Nu, mulțumesc",
       "enabled": "Notificările sunt activate pe acest dispozitiv.",
       "failed": "Notificările nu au putut fi schimbate. Încearcă din nou.",
+      "refused": {
+        "brave": "Brave blochează notificările. Pornește „Use Google services for push messaging” din brave://settings/privacy, apoi redeschide browserul.",
+        "other": "Browserul nu a putut activa notificările. Încearcă într-o fereastră normală, fără VPN sau blocare de reclame."
+      },
       "state": {
         "on": "Activate pe acest dispozitiv",
         "off": "Dezactivate pe acest dispozitiv",

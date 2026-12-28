@@ -223,6 +223,10 @@
       "inviteNo": "No, thanks",
       "enabled": "Notifications are on for this device.",
       "failed": "Notifications could not be changed. Try again.",
+      "refused": {
+        "brave": "Brave blocks notifications. Turn on “Use Google services for push messaging” in brave://settings/privacy, then restart the browser.",
+        "other": "The browser could not turn on notifications. Try in a normal window, without a VPN or ad blocker."
+      },
       "state": {
         "on": "On for this device",
         "off": "Off for this device",
