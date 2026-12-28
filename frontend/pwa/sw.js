@@ -40,6 +40,39 @@ self.addEventListener('fetch', (event) => {
   else if (url.pathname.startsWith('/images/')) event.respondWith(image(event));
 });
 
+/** Mesajul trimis de server (`messages.ts`): titlu, text și pagina de deschis. */
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    /* conținut invalid: apare notificarea generică, pentru că browserele cer una la fiecare push */
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'CampusSport', {
+      body: message.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
+      data: { url: message.url },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(event.notification.data?.url));
+});
+
+/** Folosește fereastra deja deschisă a aplicației; doar adrese din aplicație. */
+async function openPage(path) {
+  const target = new URL(path || '/', self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : self.location.origin;
+  const [open] = await self.clients.matchAll({ type: 'window' });
+  if (!open) return self.clients.openWindow(url);
+  await open.focus().catch(() => undefined);
+  return open.navigate(url);
+}
+
 /** Orice adresă a aplicației primește aceeași pagină; ruta o alege React Router. */
 async function page() {
   const cache = await caches.open(APP);

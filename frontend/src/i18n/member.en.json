@@ -216,6 +216,22 @@
       },
       "browse": "Find a free spot"
     },
+    "push": {
+      "inviteTitle": "Want us to notify you?",
+      "inviteBody": "We will remind you before your booking starts and tell you right away if it is cancelled.",
+      "inviteYes": "Yes, notify me",
+      "inviteNo": "No, thanks",
+      "enabled": "Notifications are on for this device.",
+      "failed": "Notifications could not be changed. Try again.",
+      "state": {
+        "on": "On for this device",
+        "off": "Off for this device",
+        "blocked": "Blocked. Allow notifications for CampusSport in your browser settings.",
+        "install": "On iPhone, install the app first (iOS 16.4 or later).",
+        "unsupported": "Not available in this browser or at this address.",
+        "unconfigured": "Not available at the moment."
+      }
+    },
     "profile": {
       "eyebrow": "My account",
       "title": "My profile",

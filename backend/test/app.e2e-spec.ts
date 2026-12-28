@@ -438,18 +438,19 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
   });
 
   it('SDD 7.3: emergency block cancels bookings, refunds, then 409 on top; unblock frees the slot', async () => {
+    // Early hours: `weekday` maps several offsets to the same Monday, where other tests book the afternoon.
     const day = weekday(5);
     const booking = await t
       .http()
       .post('/api/v1/bookings')
       .set('Authorization', student)
-      .send({ resource_id: COURT, start: at(day, 16) })
+      .send({ resource_id: COURT, start: at(day, 8) })
       .expect(201);
     const block = await t
       .http()
       .post('/api/v1/admin/blocks')
       .set('Authorization', admin)
-      .send({ resource_id: COURT, kind: 'emergency', reason: 'Avarie', start: at(day, 15), end: at(day, 18) })
+      .send({ resource_id: COURT, kind: 'emergency', reason: 'Avarie', start: at(day, 7), end: at(day, 9) })
       .expect(201);
     expect(block.body).toMatchObject({
       cancelled_bookings_count: 1,
@@ -476,13 +477,13 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .http()
       .post('/api/v1/admin/blocks')
       .set('Authorization', admin)
-      .send({ resource_id: COURT, kind: 'maintenance', reason: 'x', start: at(day, 16), end: at(day, 17) })
+      .send({ resource_id: COURT, kind: 'maintenance', reason: 'x', start: at(day, 8), end: at(day, 9) })
       .expect(409);
     const slotBlocked = await t
       .http()
       .post('/api/v1/bookings')
       .set('Authorization', teacher)
-      .send({ resource_id: COURT, start: at(day, 16) })
+      .send({ resource_id: COURT, start: at(day, 8) })
       .expect(409);
     expect(slotBlocked.body.code).toBe('SLOT_BLOCKED');
 
@@ -495,7 +496,7 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       .http()
       .post('/api/v1/bookings')
       .set('Authorization', teacher)
-      .send({ resource_id: COURT, start: at(day, 16) })
+      .send({ resource_id: COURT, start: at(day, 8) })
       .expect(201);
   });
 

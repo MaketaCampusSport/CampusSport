@@ -16,10 +16,10 @@ Pentru a vedea specificația în editorul indicat în sarcină: pe <https://edit
 
 ## Conținut
 
-70 de operații pe 60 de căi și 65 de scheme, grupate pe cele 9 module din SDD cap. 4:
+71 de operații pe 61 de căi și 66 de scheme, grupate pe cele 9 module din SDD cap. 4:
 
 - **19 operații** sunt rutele din SDD 6.1 și 6.2.
-- **51 de operații** sunt adăugate fiindcă SRS le cere, dar SDD nu le listează. Sunt marcate cu `x-sdd-route: false`.
+- **52 de operații** sunt adăugate fiindcă SRS le cere, dar SDD nu le listează. Sunt marcate cu `x-sdd-route: false`.
 
 Fiecare operație are rolul minim în `x-min-role` și cerințele acoperite în `x-srs`.
 

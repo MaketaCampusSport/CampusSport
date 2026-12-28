@@ -180,3 +180,12 @@ Service worker-ul există doar în build-ul real (nu în `npm run dev` și nici 
 6. **Pe iPhone:** doar după instalarea pe un server cu `https://`.
 
 **Codul pentru un cont nou** se citește în Mailpit, pe PC, la `http://localhost:8025`, chiar dacă aplicația e deschisă pe telefon prin adresa IP. În varianta din Docker, Mailpit nu răspunde intenționat pe adresa IP.
+
+### Notificările push
+
+Merg în aceleași condiții ca modul offline: doar în build-ul real, pe `https://` sau `localhost`.
+
+1. Generează cheile, o singură dată: `cd backend`, apoi `npx web-push generate-vapid-keys`. Pune-le în `.env` din rădăcină, la `VAPID_PUBLIC_KEY` și `VAPID_PRIVATE_KEY` (nu în git), apoi rulează `docker compose up -d --build`.
+2. Intră cu un student și fă o rezervare. Pe ecranul „Gata!” apasă *Da, anunță-mă* și acceptă întrebarea browserului. Întrebarea apare o singură dată; altfel, *Profil → Notificări push*.
+3. Închide fila. Într-un alt browser, ca administrator, anulează rezervarea sau trimite un anunț pentru resursa ei: notificarea apare în câteva secunde, iar la click se deschide aplicația.
+4. Dacă nu apare: verifică *Setări Windows → Sistem → Notificări* pentru Chrome și `docker compose logs worker`. În Brave, activează *Use Google services for push messaging* din `brave://settings/privacy`.

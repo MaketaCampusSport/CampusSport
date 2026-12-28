@@ -311,6 +311,11 @@ export const memberHandlers = [
   ),
 
   http.get(
+    url('/me/push-subscriptions/key'),
+    withUser(() => HttpResponse.json({ public_key: null })),
+  ),
+
+  http.get(
     url('/me/notification-preferences'),
     withUser((_u, s) => HttpResponse.json(s.prefs)),
   ),

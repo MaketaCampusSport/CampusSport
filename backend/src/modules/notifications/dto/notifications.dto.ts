@@ -33,6 +33,15 @@ export class PushSubscriptionInputDto {
   keys: PushKeysDto;
 }
 
+/** `PushKey` schema. */
+export class PushKeyResponse {
+  @ApiProperty({
+    nullable: true,
+    description: 'P-256 public key, base64url; null when push is not configured.',
+  })
+  public_key: string | null;
+}
+
 export class PushSubscriptionResponse extends PushSubscriptionInputDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ format: 'date-time' }) created_at: string;

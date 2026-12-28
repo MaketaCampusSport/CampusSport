@@ -61,6 +61,11 @@ Utilizatorii au nevoie doar de un browser actual: Chrome, Firefox, Safari sau Ed
    PowerShell:      -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
    Linux / macOS:   openssl rand -hex 32
    ```
+   **Notificările push** (opțional) au nevoie de o pereche de chei, generată o singură dată:
+   ```
+   docker compose run --rm --no-deps api node node_modules/web-push/src/cli.js generate-vapid-keys
+   ```
+   Copiați *Public Key* în `VAPID_PUBLIC_KEY` și *Private Key* în `VAPID_PRIVATE_KEY`, iar în `VAPID_SUBJECT` puneți un email real de contact (`mailto:...`). Cheia privată este secretă. Nu schimbați cheile ulterior: utilizatorii nu mai primesc notificări până când redeschid aplicația.
 5. **Porniți aplicația**:
    ```
    docker compose up -d --build
@@ -115,6 +120,7 @@ Pașii sunt aceiași ca pe laptop, cu diferențele de mai jos.
 | `seed` se oprește cu `Cannot seed production data: ADMIN_...` | Lipsesc `ADMIN_EMAIL`, `ADMIN_NAME` sau `ADMIN_PASSWORD` (minimum 8 caractere) din `.env`. |
 | Portul 80 sau 443 este ocupat | Opriți programul care îl folosește (IIS, XAMPP/Apache, alt server web). |
 | Pozele resurselor nu apar | Aplicația web a fost construită înainte de actualizare: `docker compose up -d --build web`. |
+| În Profil, la *Notificări push* scrie „Nu sunt disponibile momentan” | Lipsesc `VAPID_PUBLIC_KEY` și `VAPID_PRIVATE_KEY` din `.env` (pasul 4). |
 | Ați schimbat `.env`, dar nu se vede nimic | Rulați din nou `docker compose up -d`. Parola bazei de date se schimbă doar cu `docker compose down -v`, care șterge datele. |
 
 ---
@@ -229,6 +235,8 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 ![Setările contului](manual/08-student-setari.jpg)
 
 **Aplicația pe ecranul principal.** Pe Android, apasă *Instalează* în *Profil → Instalează aplicația*. Pe iPhone, deschide site-ul în Safari, apasă *Partajează*, apoi *Adaugă pe ecranul principal*. Dacă fereastra de instalare nu apare, același buton îți arată pașii pentru dispozitivul tău. Instalarea este posibilă doar când aplicația are o adresă `https://`. Când apare mesajul *Este disponibilă o versiune nouă*, apasă *Actualizează*.
+
+**Notificările push.** Le pornești din *Profil → Notificări push* sau când aplicația te întreabă, după prima rezervare. Primești confirmarea, mementourile, anulările, locurile eliberate de pe lista de așteptare și anunțurile, chiar dacă aplicația e închisă. Fiecare telefon sau calculator se activează separat, iar la deconectare nu mai primește mesaje. Pe iPhone (iOS 16.4 sau mai nou), instalează întâi aplicația. Dacă scrie *Blocate*, permite notificările pentru site din setările browserului.
 
 **Fără internet.** Rezervările viitoare și codurile lor QR rămân pe telefon după ce ai deschis aplicația cu internet, deci poți arăta codul la intrare și fără semnal. Sus apare *Fără internet* și ora datelor. Căutarea, rezervarea, anularea și deconectarea au nevoie de conexiune. La deconectare, datele se șterg de pe telefon.
 

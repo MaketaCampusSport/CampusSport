@@ -220,6 +220,22 @@
       },
       "browse": "Caută un loc liber"
     },
+    "push": {
+      "inviteTitle": "Vrei să te anunțăm?",
+      "inviteBody": "Îți amintim de rezervare înainte să înceapă și îți spunem imediat dacă se anulează.",
+      "inviteYes": "Da, anunță-mă",
+      "inviteNo": "Nu, mulțumesc",
+      "enabled": "Notificările sunt activate pe acest dispozitiv.",
+      "failed": "Notificările nu au putut fi schimbate. Încearcă din nou.",
+      "state": {
+        "on": "Activate pe acest dispozitiv",
+        "off": "Dezactivate pe acest dispozitiv",
+        "blocked": "Blocate. Permite notificările pentru CampusSport din setările browserului.",
+        "install": "Pe iPhone, instalează întâi aplicația (iOS 16.4 sau mai nou).",
+        "unsupported": "Nu sunt disponibile în acest browser sau la această adresă.",
+        "unconfigured": "Nu sunt disponibile momentan."
+      }
+    },
     "profile": {
       "eyebrow": "Contul meu",
       "title": "Profilul meu",

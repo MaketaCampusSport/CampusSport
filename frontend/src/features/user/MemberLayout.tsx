@@ -5,9 +5,11 @@ import { Outlet } from 'react-router';
 import { BottomNav } from '@/components/BottomNav';
 import { Spinner } from '@/components/ui/feedback';
 import { OfflineSupport } from './OfflineSupport';
+import { usePushSync } from './push';
 
 /** Cadrul PWA pentru studenți, profesori și externi: o coloană de telefon + navigarea de jos (UI-02). */
 export function MemberLayout() {
+  usePushSync();
   return (
     <div className="mx-auto flex min-h-screen min-h-dvh max-w-md flex-col border-line bg-canvas sm:border-x sm:shadow-card">
       <OfflineSupport />

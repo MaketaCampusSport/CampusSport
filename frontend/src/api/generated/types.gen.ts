@@ -495,6 +495,13 @@ export type WaitlistEntry = {
     offered_slot?: SlotReference;
 };
 
+export type PushKey = {
+    /**
+     * Cheie P-256 publică, base64url.
+     */
+    public_key: string | null;
+};
+
 export type PushSubscriptionInput = {
     endpoint: string;
     keys: {
@@ -2523,6 +2530,31 @@ export type AcceptWaitlistOfferResponses = {
 };
 
 export type AcceptWaitlistOfferResponse = AcceptWaitlistOfferResponses[keyof AcceptWaitlistOfferResponses];
+
+export type GetPushKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/me/push-subscriptions/key';
+};
+
+export type GetPushKeyErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+};
+
+export type GetPushKeyError = GetPushKeyErrors[keyof GetPushKeyErrors];
+
+export type GetPushKeyResponses = {
+    /**
+     * Cheia publică.
+     */
+    200: PushKey;
+};
+
+export type GetPushKeyResponse = GetPushKeyResponses[keyof GetPushKeyResponses];
 
 export type RegisterPushSubscriptionData = {
     body: PushSubscriptionInput;
