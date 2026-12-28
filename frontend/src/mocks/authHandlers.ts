@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from 'msw';
 import { API_BASE, MOCK_LATENCY } from '@/api/config';
-import type { PasswordLogin, PasswordRegistration, RegistrationVerify, User } from '@/api/generated';
+import type { PasswordForgot, PasswordLogin, PasswordRegistration, PasswordReset, RegistrationVerify, User } from '@/api/generated';
 import { accountTypeFor } from '@/features/auth/emailRole';
 import { imageInvalid, readAvatar, setAvatar } from './avatars';
 import { currentUser, MOCK_PASSWORD, MOCK_USERS, sessionFor, setCurrentUser } from './session';
@@ -10,6 +10,8 @@ const url = (p: string) => `${API_BASE}${p}`;
 const DEMO_CODE = '123456';
 /** Înregistrările care așteaptă codul. */
 const pendingRegistrations = new Map<string, PasswordRegistration>();
+/** Parolele uitate care așteaptă codul: `reset_id` → contul, sau `null` pentru o adresă fără cont. */
+const pendingResets = new Map<string, string | null>();
 
 /** Parolele conturilor create în demo; conturile demo predefinite folosesc MOCK_PASSWORD. */
 const registeredPasswords = new Map<string, string>();
@@ -104,6 +106,24 @@ export const authHandlers = [
     registeredPasswords.set(user.id, body.password);
     setCurrentUser(user);
     return HttpResponse.json(sessionFor(user), { status: 201 });
+  }),
+  http.post(url('/auth/password/forgot'), async ({ request }) => {
+    await lag();
+    const { email } = (await request.json()) as PasswordForgot;
+    const resetId = crypto.randomUUID();
+    pendingResets.set(resetId, MOCK_USERS.find((u) => u.email === email.trim().toLowerCase())?.id ?? null);
+    return HttpResponse.json({ reset_id: resetId, expires_in: 600 }, { status: 202 });
+  }),
+  http.post(url('/auth/password/reset'), async ({ request }) => {
+    await lag();
+    const { reset_id, code, password } = (await request.json()) as PasswordReset;
+    if (password.length < 8) return apiError(422, 'VALIDATION_FAILED', 'Datele nu sunt valide.', 'The data is not valid.');
+    const user = MOCK_USERS.find((u) => u.id === pendingResets.get(reset_id));
+    if (!user || code !== DEMO_CODE) return otpInvalid();
+    pendingResets.delete(reset_id);
+    registeredPasswords.set(user.id, password);
+    setCurrentUser(user);
+    return HttpResponse.json(sessionFor(user));
   }),
   // DEZACTIVAT (autentificare cu email și parolă): 2FA pentru administratori și OTP pentru externi.
   // http.post(url('/auth/2fa/verify'), async ({ request }) => {

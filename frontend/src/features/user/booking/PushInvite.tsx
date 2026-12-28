@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/stores/toastStore';
-import { markAskedForPush, usePush, wasAskedForPush } from '../push';
+import { markAskedForPush, pushErrorKey, usePush, wasAskedForPush } from '../push';
 
 /**
  * După rezervare, o singură dată: „Vrei să te anunțăm?”. Întrebarea browserului apare abia după „Da”, pentru că
@@ -43,7 +43,7 @@ export function PushInvite() {
                 if (Notification.permission === 'granted') toast.success(t('user.push.enabled'));
                 close();
               },
-              () => toast.error(t('user.push.failed')),
+              (error: unknown) => toast.error(t(pushErrorKey(error))),
             )
           }
         >

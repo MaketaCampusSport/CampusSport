@@ -94,12 +94,22 @@ Pașii sunt aceiași ca pe laptop, cu diferențele de mai jos.
    ACME_EMAIL=<email pentru certificat>
    COOKIE_SECURE=true
    COMPOSE_PROFILES=
-   SMTP_HOST=<serverul de email al universității>
-   SMTP_PORT=<portul>
-   SMTP_FROM=CampusSport <no-reply@usv.ro>
+   SMTP_HOST=<serverul de email>
+   SMTP_PORT=587
+   SMTP_USER=<contul de email>
+   SMTP_PASSWORD=<parola contului>
+   SMTP_FROM=CampusSport <adresa contului>
    ```
-   `COMPOSE_PROFILES` gol oprește Mailpit. În producție emailurile pleacă prin serverul de email al universității. Fără un server de email funcțional nu se pot crea conturi noi, pentru că nu ajunge codul de confirmare.
+   `COMPOSE_PROFILES` gol oprește Mailpit. În producție emailurile pleacă prin serverul de email al universității sau printr-un cont Gmail făcut pentru aplicație (vezi mai jos). Fără un server de email funcțional nu se pot crea conturi noi, pentru că nu ajunge codul de confirmare.
 4. `docker compose up -d --build`, apoi deschideți `https://sport.usv.ro`.
+
+**Emailuri prin Gmail.** Folosiți un cont separat, făcut doar pentru aplicație:
+   1. Activați *Verificarea în doi pași* în contul Google, la *Securitate*.
+   2. Creați o parolă la <https://myaccount.google.com/apppasswords>. Google arată 16 litere; scrieți-le fără spații.
+   3. În `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=<adresa Gmail>`, `SMTP_PASSWORD=<cele 16 litere>`, `SMTP_FROM=CampusSport <adresa Gmail>`.
+   4. `docker compose up -d`, apoi `docker compose logs api`: trebuie să apară `Signed in to smtp.gmail.com:587`.
+
+   Gmail limitează numărul de mesaje pe zi. Conturile demonstrative (adrese `.example`) nu primesc emailuri prin serverul real.
 
 ### 1.4. Operații uzuale
 
@@ -121,6 +131,7 @@ Pașii sunt aceiași ca pe laptop, cu diferențele de mai jos.
 | Portul 80 sau 443 este ocupat | Opriți programul care îl folosește (IIS, XAMPP/Apache, alt server web). |
 | Pozele resurselor nu apar | Aplicația web a fost construită înainte de actualizare: `docker compose up -d --build web`. |
 | În Profil, la *Notificări push* scrie „Nu sunt disponibile momentan” | Lipsesc `VAPID_PUBLIC_KEY` și `VAPID_PRIVATE_KEY` din `.env` (pasul 4). |
+| Nu ajung emailurile, iar în `docker compose logs api` apare `Cannot sign in to ...` | `SMTP_USER` sau `SMTP_PASSWORD` sunt greșite. La Gmail trebuie parola pentru aplicații, nu cea a contului. |
 | Ați schimbat `.env`, dar nu se vede nimic | Rulați din nou `docker compose up -d`. Parola bazei de date se schimbă doar cu `docker compose down -v`, care șterge datele. |
 
 ---
@@ -174,7 +185,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
   După *Trimite codul*, pe email ajunge un cod de 6 cifre, valabil 10 minute. Contul se creează după introducerea lui. Dacă mesajul nu ajunge, verifică dosarul Spam sau apasă *Trimite alt cod*; merge doar ultimul cod.
 - **Alt tip de cont:** dacă adresa nu corespunde (de exemplu, un profesor cu altă adresă), administratorul schimbă rolul din pagina *Utilizatori* (vezi [3.5](#35-administrator)).
 - **Administratori:** intră pe aceeași pagină și ajung direct în panoul de administrare.
-- **Parola uitată:** administratorul poate seta o parolă nouă din pagina *Utilizatori*.
+- **Parola uitată:** apasă *Am uitat parola* sub butonul *Intră*, scrie emailul contului și apoi codul de 6 cifre primit, împreună cu parola nouă. Codul este valabil 10 minute. După schimbare intri direct în cont, iar celelalte dispozitive sunt deconectate. Din motive de siguranță, pagina nu spune dacă adresa are sau nu cont. Dacă utilizatorul nu mai are acces la email, administratorul îi poate seta o parolă nouă din pagina *Utilizatori*.
 
 ### 3.2. Student
 

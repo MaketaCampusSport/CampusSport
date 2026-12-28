@@ -30,7 +30,8 @@ export interface AppConfig {
   //   allowInsecure: boolean;
   // };
   totpIssuer: string;
-  mail: { host: string; port: number; from: string };
+  /** `user` is empty for a server without sign-in, such as Mailpit. */
+  mail: { host: string; port: number; user: string; password: string; from: string };
   vapid: { publicKey: string; privateKey: string; subject: string };
   smsDriver: 'log';
   /** Development-only `/auth/dev/*` routes that sign in as a seeded user without a password (never in production). */
@@ -114,6 +115,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mail: {
       host: env.SMTP_HOST ?? 'localhost',
       port: int(env, 'SMTP_PORT', 1025),
+      user: env.SMTP_USER ?? '',
+      password: env.SMTP_PASSWORD ?? '',
       from: env.SMTP_FROM ?? 'CampusSport <no-reply@campussport.example>',
     },
     vapid: {

@@ -227,6 +227,10 @@
       "inviteNo": "Nu, mulțumesc",
       "enabled": "Notificările sunt activate pe acest dispozitiv.",
       "failed": "Notificările nu au putut fi schimbate. Încearcă din nou.",
+      "refused": {
+        "brave": "Brave blochează notificările. Pornește „Use Google services for push messaging” din brave://settings/privacy, apoi redeschide browserul.",
+        "other": "Browserul nu a putut activa notificările. Încearcă într-o fereastră normală, fără VPN sau blocare de reclame."
+      },
       "state": {
         "on": "Activate pe acest dispozitiv",
         "off": "Dezactivate pe acest dispozitiv",
@@ -384,7 +388,15 @@
       "codeHint": "Are 6 cifre și este valabil 10 minute. Verifică și dosarul Spam.",
       "submitCode": "Creează contul",
       "resendCode": "Trimite alt cod",
-      "changeDetails": "Schimbă datele"
+      "changeDetails": "Schimbă datele",
+      "forgot": "Am uitat parola",
+      "forgotBody": "Scrie emailul contului și îți trimitem un cod cu care alegi o parolă nouă.",
+      "submitForgot": "Trimite codul",
+      "backToSignIn": "Înapoi la autentificare",
+      "resetCodeSent": "Dacă există un cont cu adresa {{email}}, am trimis acolo un cod.",
+      "resetCodeResent": "Dacă există un cont cu adresa {{email}}, am trimis acolo un cod nou. Codul vechi nu mai este valabil.",
+      "newPassword": "Parola nouă",
+      "submitReset": "Schimbă parola"
     }
   }
 }

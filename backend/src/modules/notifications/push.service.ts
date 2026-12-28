@@ -5,17 +5,27 @@ import type { AppConfig } from '../../config/configuration';
 
 export type PushOutcome = 'delivered' | 'gone' | 'failed';
 
-/** Web Push with VAPID (FR-34); disabled until VAPID keys are configured. */
+/** Why push is off with these keys, or `null` when they work. */
+export function vapidProblem({ publicKey, privateKey, subject }: AppConfig['vapid']): string | null {
+  if (!publicKey || !privateKey) return 'VAPID keys missing';
+  try {
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    return null;
+  } catch (err) {
+    return (err as Error).message;
+  }
+}
+
+/** Web Push with VAPID (FR-34); off, with a message in the log, until valid VAPID keys are configured. */
 @Injectable()
 export class PushService {
   private readonly logger = new Logger(PushService.name);
   readonly enabled: boolean;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    this.enabled = Boolean(config.vapid.publicKey && config.vapid.privateKey);
-    if (this.enabled)
-      webpush.setVapidDetails(config.vapid.subject, config.vapid.publicKey, config.vapid.privateKey);
-    else this.logger.warn('VAPID keys missing: push notifications are disabled');
+    const problem = vapidProblem(config.vapid);
+    this.enabled = !problem;
+    if (problem) this.logger.warn(`Push notifications are disabled: ${problem}`);
   }
 
   async send(

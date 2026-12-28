@@ -1,12 +1,8 @@
 import { MemoryKvStore } from '../../common/kv/kv-store';
 import { userEntity } from '../../testing/fixtures';
 import { TEST_CONFIG } from '../../testing/test-app';
-import {
-  REGISTRATION_MAX_ATTEMPTS,
-  REGISTRATION_MAX_EMAILS,
-  REGISTRATION_TTL_SECONDS,
-  RegistrationService,
-} from './registration.service';
+import { EMAIL_CODE_MAX_ATTEMPTS, EMAIL_CODE_MAX_EMAILS, EMAIL_CODE_TTL_SECONDS } from './email-codes';
+import { RegistrationService } from './registration.service';
 
 // scrypt is slow and not what these tests are about.
 jest.mock('./password', () => ({ hashPassword: jest.fn(async (p: string) => `hashed:${p}`) }));
@@ -34,7 +30,7 @@ describe('RegistrationService', () => {
   it('emails a code and creates the account only after it is confirmed', async () => {
     const { service, users, mail, code } = setup();
     const started = await service.start(DTO);
-    expect(started).toEqual({ registration_id: expect.any(String), expires_in: REGISTRATION_TTL_SECONDS });
+    expect(started).toEqual({ registration_id: expect.any(String), expires_in: EMAIL_CODE_TTL_SECONDS });
     expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'maria@usm.ro' }));
     expect(users.createWithPassword).not.toHaveBeenCalled();
 
@@ -83,10 +79,10 @@ describe('RegistrationService', () => {
     expect(users.createWithPassword).toHaveBeenCalledTimes(1);
   });
 
-  it(`discards the code after ${REGISTRATION_MAX_ATTEMPTS} wrong tries`, async () => {
+  it(`discards the code after ${EMAIL_CODE_MAX_ATTEMPTS} wrong tries`, async () => {
     const { service, users, code, wrong } = setup();
     const { registration_id } = await service.start(DTO);
-    for (let i = 0; i < REGISTRATION_MAX_ATTEMPTS; i++) {
+    for (let i = 0; i < EMAIL_CODE_MAX_ATTEMPTS; i++) {
       await expect(service.verify({ registration_id, code: wrong() })).rejects.toMatchObject({
         code: 'OTP_INVALID',
       });
@@ -100,7 +96,7 @@ describe('RegistrationService', () => {
   it('the code expires after 10 minutes', async () => {
     const { service, code, advance } = setup();
     const { registration_id } = await service.start(DTO);
-    advance(REGISTRATION_TTL_SECONDS + 1);
+    advance(EMAIL_CODE_TTL_SECONDS + 1);
     await expect(service.verify({ registration_id, code: code() })).rejects.toMatchObject({
       code: 'OTP_INVALID',
     });
@@ -122,12 +118,12 @@ describe('RegistrationService', () => {
     );
   });
 
-  it(`sends at most ${REGISTRATION_MAX_EMAILS} codes to one address in 10 minutes`, async () => {
+  it(`sends at most ${EMAIL_CODE_MAX_EMAILS} codes to one address in 10 minutes`, async () => {
     const { service, mail, advance } = setup();
-    for (let i = 0; i < REGISTRATION_MAX_EMAILS; i++) await service.start(DTO);
+    for (let i = 0; i < EMAIL_CODE_MAX_EMAILS; i++) await service.start(DTO);
     await expect(service.start(DTO)).rejects.toMatchObject({ code: 'RATE_LIMITED' });
-    expect(mail.send).toHaveBeenCalledTimes(REGISTRATION_MAX_EMAILS);
-    advance(REGISTRATION_TTL_SECONDS + 1);
+    expect(mail.send).toHaveBeenCalledTimes(EMAIL_CODE_MAX_EMAILS);
+    advance(EMAIL_CODE_TTL_SECONDS + 1);
     await expect(service.start(DTO)).resolves.toBeDefined();
   });
 

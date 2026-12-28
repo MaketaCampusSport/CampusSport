@@ -39,6 +39,11 @@ function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+/** Browserul nu a primit o adresă de la serviciul lui push; Brave îl are oprit implicit. */
+export class PushRefusedError extends Error {
+  readonly browser = 'brave' in navigator ? 'brave' : 'other';
+}
+
 /** Abonamentul dispozitivului, făcut cu cheia dată; unul vechi, cu altă cheie, se înlocuiește. */
 export async function subscribe(publicKey: string): Promise<{ endpoint: string; keys: { p256dh: string; auth: string } }> {
   const reg = await registration();
@@ -49,7 +54,11 @@ export async function subscribe(publicKey: string): Promise<{ endpoint: string; 
     await sub.unsubscribe();
     sub = null;
   }
-  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(publicKey) });
+  try {
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(publicKey) });
+  } catch {
+    throw new PushRefusedError();
+  }
   const { endpoint, keys } = sub.toJSON();
   if (!endpoint || !keys?.p256dh || !keys.auth) throw new Error('Incomplete subscription');
   return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };

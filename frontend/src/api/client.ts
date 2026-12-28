@@ -41,8 +41,11 @@ import type {
   PushKey,
   PushSubscription,
   PushSubscriptionInput,
+  PasswordForgot,
   PasswordLogin,
   PasswordRegistration,
+  PasswordReset,
+  PasswordResetStarted,
   RegistrationStarted,
   RegistrationVerify,
   Quota,
@@ -96,6 +99,10 @@ export const client = {
     verifyRegistration: (input: RegistrationVerify) => http.post<Session>('/auth/register/verify', input),
     /** POST /auth/login: email și parolă, pentru toate rolurile (inclusiv administratori). */
     login: (input: PasswordLogin) => http.post<Session>('/auth/login', input),
+    /** POST /auth/password/forgot: codul ajunge pe email doar dacă există contul; răspunsul este mereu același. */
+    forgotPassword: (input: PasswordForgot) => http.post<PasswordResetStarted>('/auth/password/forgot', input),
+    /** POST /auth/password/reset: schimbă parola, închide celelalte sesiuni și deschide una nouă. */
+    resetPassword: (input: PasswordReset) => http.post<Session>('/auth/password/reset', input),
     // DEZACTIVAT (autentificare cu email și parolă): SSO, 2FA pentru administratori și OTP pentru externi.
     // /** GET /auth/sso/login: navigare completă (302 către SSO); revenirea e la `return_to` sau la /auth/2fa. */
     // ssoLoginUrl: (returnTo: string) => `${API_BASE}/auth/sso/login?return_to=${enc(returnTo)}`,

@@ -1,7 +1,9 @@
+import webpush from 'web-push';
 import { scriptedDb, updated } from '../../testing/scripted-db';
 import type { SqlHandler } from '../../testing/scripted-db';
 import { TEST_CONFIG, TEST_USERS } from '../../testing/test-app';
 import { NotificationsService } from './notifications.service';
+import { PushService } from './push.service';
 
 const student = TEST_USERS.student;
 const PREFS = { push: true, email: false, sms: true, language: 'en' as const };
@@ -32,11 +34,20 @@ describe('NotificationsService (FR-34, FR-37)', () => {
     });
   });
 
-  it('pushKey is null until both VAPID keys are set', () => {
-    const key = (vapid: { publicKey: string; privateKey: string }) =>
-      new NotificationsService({} as never, { ...TEST_CONFIG, vapid: { subject: '', ...vapid } }).pushKey();
-    expect(key({ publicKey: 'pub', privateKey: 'priv' })).toEqual({ public_key: 'pub' });
-    expect(key({ publicKey: 'pub', privateKey: '' })).toEqual({ public_key: null });
+  it('pushKey is null with missing or wrong VAPID settings, which never stop the server', () => {
+    const { publicKey, privateKey } = webpush.generateVAPIDKeys();
+    const subject = 'mailto:admin@usv.ro';
+    const key = (vapid: { publicKey: string; privateKey: string; subject: string }) => {
+      const config = { ...TEST_CONFIG, vapid };
+      expect(new PushService(config).enabled).toBe(
+        new NotificationsService({} as never, config).pushKey().public_key !== null,
+      );
+      return new NotificationsService({} as never, config).pushKey().public_key;
+    };
+    expect(key({ publicKey, privateKey, subject })).toBe(publicKey);
+    expect(key({ publicKey, privateKey: '', subject })).toBeNull();
+    expect(key({ publicKey: privateKey, privateKey: publicKey, subject })).toBeNull();
+    expect(key({ publicKey, privateKey, subject: 'admin@usv.ro' })).toBeNull();
   });
 
   it('deletePush removes only the caller’s own device', async () => {

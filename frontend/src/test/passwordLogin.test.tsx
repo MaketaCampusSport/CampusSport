@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n';
+import { client } from '@/api/client';
 import { useSession } from '@/auth/sessionStore';
 import MemberLoginPage from '@/features/auth/MemberLoginPage';
 import { resetDb } from '@/mocks/db';
@@ -113,6 +114,44 @@ describe('Autentificare cu email și parolă (FR-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Trimite codul' }));
     await enterCode(user, '123456');
     expect(await screen.findByText('pagina membrului')).toBeInTheDocument();
+  });
+
+  it('schimbă parola uitată cu codul din email și intră direct', async () => {
+    const teacher = MOCK_USERS.find((u) => u.role === 'teacher')!;
+    const user = userEvent.setup();
+    renderLogin();
+    await user.type(await screen.findByLabelText('Email'), teacher.email);
+    await user.click(screen.getByRole('button', { name: 'Am uitat parola' }));
+    // Emailul scris deja se păstrează.
+    expect(screen.getByLabelText('Email')).toHaveValue(teacher.email);
+    await user.click(screen.getByRole('button', { name: 'Trimite codul' }));
+
+    const submit = await screen.findByRole('button', { name: 'Schimbă parola' });
+    await user.type(screen.getByLabelText('Codul din email'), '000000');
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText('Parola nouă'), 'parola-schimbata');
+    await user.click(submit);
+    expect(await screen.findByText('Cod incorect sau expirat.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Trimite alt cod' }));
+    expect(await screen.findByText(/am trimis acolo un cod nou/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Codul din email')).toHaveValue('');
+    await user.type(screen.getByLabelText('Codul din email'), '123456');
+    await user.click(submit);
+    expect(await screen.findByText('pagina membrului')).toBeInTheDocument();
+    await expect(client.auth.login({ email: teacher.email, password: MOCK_PASSWORD })).rejects.toMatchObject({ status: 401 });
+    await expect(client.auth.login({ email: teacher.email, password: 'parola-schimbata' })).resolves.toBeDefined();
+  });
+
+  it('nu spune că o adresă nu are cont și permite întoarcerea la autentificare', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    await user.click(await screen.findByRole('button', { name: 'Am uitat parola' }));
+    await user.type(screen.getByLabelText('Email'), 'nimeni@usm.ro');
+    await user.click(screen.getByRole('button', { name: 'Trimite codul' }));
+    expect(await screen.findByText(/Dacă există un cont cu adresa nimeni@usm\.ro/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Înapoi la autentificare' }));
+    expect(screen.getByRole('button', { name: 'Intră' })).toBeInTheDocument();
   });
 
   it('nu mai arată SSO, externii sau legătura spre panoul de administrare', async () => {

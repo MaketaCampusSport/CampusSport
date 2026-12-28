@@ -15,6 +15,7 @@ Singurele rute în afara contractului sunt `GET /auth/dev/users` și `POST /auth
 | Pornire la încărcare | `POST /auth/refresh` (cookie HttpOnly `refresh_token`, path `/api/v1/auth`) → `Session` |
 | Autentificare (toate rolurile, inclusiv administratori) | `POST /auth/login` `{email, password}` → `Session` + cookie |
 | Cont nou (rolul vine din domeniul emailului) | `POST /auth/register` `{full_name, email, password, phone?}` → `{registration_id, expires_in}` și cod pe email; apoi `POST /auth/register/verify` `{registration_id, code}` → `Session` + cookie |
+| Parolă uitată | `POST /auth/password/forgot` `{email}` → `{reset_id, expires_in}`, la fel și pentru o adresă fără cont; apoi `POST /auth/password/reset` `{reset_id, code, password}` → `Session` + cookie |
 | Dezactivate | SSO (`/auth/sso/*`), 2FA (`/auth/2fa/verify`) și OTP pentru externi (`/auth/external/*`), comentate în spec și în cod |
 | Ieșire | `POST /auth/logout` |
 

@@ -104,6 +104,31 @@ export class UsersService {
     return row?.passwordHash ?? null;
   }
 
+  /**
+   * New password after an emailed code (PasswordResetService). The code also proves the address.
+   * The audit entry has no actor: an actor would make the account impossible to delete (deleteByAdmin).
+   */
+  async resetPassword(userId: string, passwordHash: string): Promise<void> {
+    await this.dataSource.transaction(async (em) => {
+      await em.query(
+        `UPDATE users SET password_hash = $2, email_verified_at = COALESCE(email_verified_at, now()),
+                last_active_at = now()
+         WHERE id = $1`,
+        [userId, passwordHash],
+      );
+      await this.audit.record(
+        {
+          actorId: null,
+          action: 'user.password_reset',
+          entity: 'user',
+          entityId: userId,
+          after: { password_changed: true, self_service: true },
+        },
+        em,
+      );
+    });
+  }
+
   /** Account of a confirmed registration (RegistrationService; FR-01, FR-02). Externals need a phone number. */
   async createWithPassword(input: NewPasswordUser): Promise<User> {
     const email = normalizeEmail(input.email);

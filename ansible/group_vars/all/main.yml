@@ -23,6 +23,8 @@ campussport_dev_login: "{{ campussport_mode == 'demo' }}"
 # Outgoing mail. With Mailpit enabled these default to it; for production set a real relay.
 campussport_smtp_host: "{{ 'mailpit' if campussport_mailpit_enabled | bool else '' }}"
 campussport_smtp_port: 1025
+campussport_smtp_user: ""                    # empty = no sign-in (Mailpit)
+campussport_smtp_password: ""                # keep it in ansible-vault
 campussport_smtp_from: "CampusSport <no-reply@{{ campussport_domain }}>"
 
 campussport_facility_timezone: Europe/Bucharest

@@ -46,7 +46,7 @@ Set at least `ansible_host`, `campussport_domain`, `campussport_auth_domain`, `c
 | Example data (sports, resources, users) | loaded on every deploy | off (`campussport_seed_example_data: true` to load it once) |
 | Development sign-in on `/login` and `/admin/login` | on | off |
 | Keycloak realm | with test users `student1`, `teacher1`, `admin1` | realm only: create users in the Keycloak console, or point `OIDC_*` at the university IdP |
-| Mailpit (catch-all SMTP) | on | off: set `campussport_smtp_host/port/from` |
+| Mailpit (catch-all SMTP) | on | off: set `campussport_smtp_host/port/user/password/from` |
 | HTTPS, secure cookies, generated secrets | yes | yes |
 
 **Private repository:** create a read-only deploy key in GitHub (*Settings → Deploy keys*), then set:

@@ -9,6 +9,7 @@ import { PushInvite } from '@/features/user/booking/PushInvite';
 import { MemberLayout } from '@/features/user/MemberLayout';
 import ProfilePage from '@/features/user/profile/ProfilePage';
 import { server } from '@/mocks/node';
+import { useToastStore } from '@/stores/toastStore';
 import { resetMocks, useMockServer } from './msw';
 import { renderWithProviders } from './render';
 import { signInAs } from './session';
@@ -99,6 +100,24 @@ describe('Notificări push în Profil (FR-34)', () => {
     expect(await screen.findByText(/^Blocate\./)).toBeInTheDocument();
     expect(await pushSwitch()).toBeDisabled();
     expect(calls.registered).toEqual([]);
+  });
+
+  it('când refuză browserul, spune ce e de schimbat; în Brave, setarea exactă', async () => {
+    const device = browser('granted');
+    pushServer();
+    device.pushManager.subscribe.mockRejectedValue(new DOMException('push service error', 'AbortError'));
+    const view = renderWithProviders(<ProfilePage />);
+    await screen.findByText('Dezactivate pe acest dispozitiv');
+    await userEvent.click(await pushSwitch());
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.title).toMatch(/fereastră normală/));
+    view.unmount();
+
+    Object.defineProperty(navigator, 'brave', { configurable: true, value: {} });
+    renderWithProviders(<ProfilePage />);
+    await screen.findByText('Dezactivate pe acest dispozitiv');
+    await userEvent.click(await pushSwitch());
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.title).toMatch(/^Brave/));
+    Reflect.deleteProperty(navigator, 'brave');
   });
 
   it('dacă serverul nu îl înregistrează, dispozitivul nu pare abonat', async () => {

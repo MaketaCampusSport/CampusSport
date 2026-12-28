@@ -22,7 +22,7 @@ import { useOffline } from '@/lib/offline';
 import { useBookingSports } from '../bookings/sports';
 import { bookingCode, capitalFirst, fmtDayTitle, fmtMonth, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
-import { forgetPushDevice, usePush } from '../push';
+import { forgetPushDevice, pushErrorKey, usePush } from '../push';
 import { InstallCard } from './InstallCard';
 import { useMyBookings, useNotificationPreferences, useQuota, useUpdateNotificationPreferences } from '../queries';
 
@@ -66,7 +66,7 @@ function PushRow() {
             onSuccess: () => {
               if (on && Notification.permission === 'granted') toast.success(t('user.push.enabled'));
             },
-            onError: () => toast.error(t('user.push.failed')),
+            onError: (error) => toast.error(t(pushErrorKey(error))),
           })
         }
         label={t('user.profile.channel.push')}

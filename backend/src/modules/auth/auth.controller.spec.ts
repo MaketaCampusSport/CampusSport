@@ -6,6 +6,7 @@ import { userEntity } from '../../testing/fixtures';
 import { toUserResponse } from './dto/user.dto';
 import { AuthController } from './auth.controller';
 import { PasswordAuthService } from './password-auth.service';
+import { PasswordResetService } from './password-reset.service';
 import { RegistrationService } from './registration.service';
 import { SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
@@ -30,6 +31,7 @@ function refreshCookie(res: { headers: Record<string, unknown> }): string | unde
 describe('AuthController', () => {
   let t: TestApp;
   const passwords = { login: jest.fn() };
+  const resets = { start: jest.fn(), reset: jest.fn() };
   const registrations = { start: jest.fn(), verify: jest.fn() };
   const users = {
     getById: jest.fn(),
@@ -44,6 +46,7 @@ describe('AuthController', () => {
         SessionsService,
         { provide: KV_STORE, useValue: new MemoryKvStore() },
         { provide: PasswordAuthService, useValue: passwords },
+        { provide: PasswordResetService, useValue: resets },
         { provide: RegistrationService, useValue: registrations },
         { provide: UsersService, useValue: users },
       ],
@@ -132,6 +135,54 @@ describe('AuthController', () => {
         await t.http().post('/api/v1/auth/register/verify').send(body).expect(422);
       }
       expect(registrations.verify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /auth/password/forgot', () => {
+    it('202 with the reset id; lower-cases the email', async () => {
+      const started = { reset_id: REGISTRATION_ID, expires_in: 600 };
+      resets.start.mockResolvedValue(started);
+      const res = await t
+        .http()
+        .post('/api/v1/auth/password/forgot')
+        .send({ email: ' Ion.Popescu@Student.USV.ro ' })
+        .expect(202);
+      expect(res.body).toEqual(started);
+      expect(resets.start).toHaveBeenCalledWith({ email: 'ion.popescu@student.usv.ro' });
+    });
+
+    it('422 for a malformed email', async () => {
+      await t.http().post('/api/v1/auth/password/forgot').send({ email: 'ion' }).expect(422);
+      expect(resets.start).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('POST /auth/password/reset', () => {
+    const RESET = { reset_id: REGISTRATION_ID, code: '583021', password: 'parola456' };
+
+    it('200 Session + refresh cookie', async () => {
+      resets.reset.mockResolvedValue(userEntity('student'));
+      const res = await t.http().post('/api/v1/auth/password/reset').send(RESET).expect(200);
+      expect(res.body).toMatchObject({ token_type: 'Bearer', user: { role: 'student' } });
+      expect(refreshCookie(res)).toMatch(/HttpOnly/);
+      expect(resets.reset).toHaveBeenCalledWith(RESET);
+    });
+
+    it('401 OTP_INVALID, no cookie', async () => {
+      resets.reset.mockRejectedValue(new AppException('OTP_INVALID'));
+      const res = await t.http().post('/api/v1/auth/password/reset').send(RESET).expect(401);
+      expect(res.body.code).toBe('OTP_INVALID');
+      expect(refreshCookie(res)).toBeUndefined();
+    });
+
+    it('422 for a malformed code or a short password', async () => {
+      for (const body of [
+        { ...RESET, code: '12345' },
+        { ...RESET, password: 'scurta' },
+      ]) {
+        await t.http().post('/api/v1/auth/password/reset').send(body).expect(422);
+      }
+      expect(resets.reset).not.toHaveBeenCalled();
     });
   });
 
