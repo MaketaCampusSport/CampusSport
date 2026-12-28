@@ -1791,6 +1791,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /me/push-subscriptions/key:
+    get:
+      tags: [Notificări]
+      operationId: getPushKey
+      summary: Cheia publică pentru notificări push
+      description: Cheia VAPID cu care browserul înregistrează dispozitivul. `null` când serverul nu are chei configurate, deci nu trimite push.
+      x-min-role: utilizator
+      x-srs: [FR-34]
+      x-sdd-route: false
+      responses:
+        '200':
+          description: Cheia publică.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /me/push-subscriptions:
     post:
       tags: [Notificări]
@@ -3399,6 +3417,15 @@ components:
           description: '`null` când oferta merge la toți simultan (slot în sub 2 h).'
         offered_slot:
           $ref: '#/components/schemas/SlotReference'
+    PushKey:
+      type: object
+      required: [public_key]
+      properties:
+        public_key:
+          type: string
+          nullable: true
+          description: Cheie P-256 publică, base64url.
+          example: BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM
     PushSubscriptionInput:
       type: object
       required: [endpoint, keys]

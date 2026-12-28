@@ -17,6 +17,7 @@ import {
   AnnouncementCreateDto,
   AnnouncementResultResponse,
   NotificationPreferencesDto,
+  PushKeyResponse,
   PushSubscriptionInputDto,
   PushSubscriptionResponse,
 } from './dto/notifications.dto';
@@ -30,6 +31,13 @@ export class NotificationsController {
     private readonly notifications: NotificationsService,
     private readonly announcements: AnnouncementsService,
   ) {}
+
+  @Get('me/push-subscriptions/key')
+  @ApiOperation({ operationId: 'getPushKey', summary: 'Cheia publică pentru notificări push' })
+  @ApiOkResponse({ type: PushKeyResponse })
+  pushKey(): PushKeyResponse {
+    return this.notifications.pushKey();
+  }
 
   @Post('me/push-subscriptions')
   @ApiOperation({

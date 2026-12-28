@@ -32,6 +32,13 @@ describe('NotificationsService (FR-34, FR-37)', () => {
     });
   });
 
+  it('pushKey is null until both VAPID keys are set', () => {
+    const key = (vapid: { publicKey: string; privateKey: string }) =>
+      new NotificationsService({} as never, { ...TEST_CONFIG, vapid: { subject: '', ...vapid } }).pushKey();
+    expect(key({ publicKey: 'pub', privateKey: 'priv' })).toEqual({ public_key: 'pub' });
+    expect(key({ publicKey: 'pub', privateKey: '' })).toEqual({ public_key: null });
+  });
+
   it('deletePush removes only the caller’s own device', async () => {
     const { service, db } = setup([[/DELETE FROM push_subscriptions/, () => updated([1])]]);
     await expect(service.deletePush(student, 'p1')).resolves.toBeUndefined();

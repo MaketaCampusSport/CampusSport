@@ -22,10 +22,9 @@ import { useOffline } from '@/lib/offline';
 import { useBookingSports } from '../bookings/sports';
 import { bookingCode, capitalFirst, fmtDayTitle, fmtMonth, fmtTimeRange, langOf } from '../lib';
 import { ScreenHeader } from '../MemberLayout';
+import { forgetPushDevice, usePush } from '../push';
 import { InstallCard } from './InstallCard';
 import { useMyBookings, useNotificationPreferences, useQuota, useUpdateNotificationPreferences } from '../queries';
-
-const CHANNELS = ['push', 'email'] as const;
 
 /** Comutatorul din Figma (Notificări push / email). */
 function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -44,6 +43,35 @@ function Switch({ checked, disabled, onChange, label }: { checked: boolean; disa
     >
       <span className={cn('absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-6' : 'left-1')} />
     </button>
+  );
+}
+
+/** Notificările push țin de dispozitiv: fiecare telefon se activează separat. Dacă nu se poate, scrie de ce. */
+function PushRow() {
+  const { t } = useTranslation();
+  const { state, toggle, disabled } = usePush();
+  return (
+    <div className="flex items-center justify-between gap-3 py-3">
+      <div>
+        <p className="text-sm font-bold text-ink">{t('user.profile.channel.push')}</p>
+        <p role="status" className="text-xs text-muted">
+          {state && t(`user.push.state.${state}`)}
+        </p>
+      </div>
+      <Switch
+        checked={state === 'on'}
+        disabled={disabled}
+        onChange={(on) =>
+          toggle.mutate(on, {
+            onSuccess: () => {
+              if (on && Notification.permission === 'granted') toast.success(t('user.push.enabled'));
+            },
+            onError: () => toast.error(t('user.push.failed')),
+          })
+        }
+        label={t('user.profile.channel.push')}
+      />
+    </div>
   );
 }
 
@@ -71,20 +99,19 @@ function NotificationsCard() {
         <ErrorState onRetry={() => void prefs.refetch()} />
       ) : (
         <div className="mt-3 divide-y divide-line">
-          {CHANNELS.map((ch) => (
-            <div key={ch} className="flex items-center justify-between gap-3 py-3">
-              <div>
-                <p className="text-sm font-bold text-ink">{t(`user.profile.channel.${ch}`)}</p>
-                <p className="text-xs text-muted">{prefs.data[ch] ? t('user.profile.on') : t('user.profile.off')}</p>
-              </div>
-              <Switch
-                checked={prefs.data[ch]}
-                disabled={update.isPending}
-                onChange={(v) => change({ [ch]: v })}
-                label={t(`user.profile.channel.${ch}`)}
-              />
+          <PushRow />
+          <div className="flex items-center justify-between gap-3 py-3">
+            <div>
+              <p className="text-sm font-bold text-ink">{t('user.profile.channel.email')}</p>
+              <p className="text-xs text-muted">{prefs.data.email ? t('user.profile.on') : t('user.profile.off')}</p>
             </div>
-          ))}
+            <Switch
+              checked={prefs.data.email}
+              disabled={update.isPending}
+              onChange={(email) => change({ email })}
+              label={t('user.profile.channel.email')}
+            />
+          </div>
         </div>
       )}
     </Card>
@@ -263,7 +290,7 @@ export default function ProfilePage() {
     navigate('/login', { replace: true });
   }
 
-  const logout = useMutation({ mutationFn: () => client.auth.logout(), onSettled: signedOut });
+  const logout = useMutation({ mutationFn: () => forgetPushDevice().then(() => client.auth.logout()), onSettled: signedOut });
   const remove = useMutation({
     mutationFn: () => client.me.remove(),
     onSuccess: () => {

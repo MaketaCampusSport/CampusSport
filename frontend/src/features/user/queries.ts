@@ -16,6 +16,9 @@ export const memberKeys = {
   /** Culoarele unui bazin într-o zi (sub `availabilityAll`, ca să se reîmprospăteze după o rezervare). */
   poolLanes: (poolId: string, date: string) => ['member', 'availability', 'pool', poolId, date] as const,
   quota: ['member', 'quota'] as const,
+  /** Notificările pe acest dispozitiv și cheia serverului (`push.ts`). */
+  pushState: ['member', 'push', 'state'] as const,
+  pushKey: ['member', 'push', 'key'] as const,
   bookings: (scope: 'upcoming' | 'history') => ['member', 'bookings', scope] as const,
   bookingsAll: ['member', 'bookings'] as const,
   waitlist: ['member', 'waitlist'] as const,

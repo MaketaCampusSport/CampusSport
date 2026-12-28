@@ -20,6 +20,7 @@ const PREFS = { push: true, email: true, sms: false, language: 'ro' };
 describe('NotificationsController', () => {
   let t: TestApp;
   const notifications = {
+    pushKey: jest.fn(),
     registerPush: jest.fn(),
     deletePush: jest.fn(),
     getPreferences: jest.fn(),
@@ -38,6 +39,16 @@ describe('NotificationsController', () => {
   });
   afterAll(() => t.close());
   beforeEach(() => jest.clearAllMocks());
+
+  it('GET /me/push-subscriptions/key: 200 for a signed-in user, 401 anonymously', async () => {
+    notifications.pushKey.mockReturnValue({ public_key: SUBSCRIPTION.keys.p256dh });
+    await t
+      .http()
+      .get('/api/v1/me/push-subscriptions/key')
+      .set('Authorization', await t.bearer('student'))
+      .expect(200, { public_key: SUBSCRIPTION.keys.p256dh });
+    await t.http().get('/api/v1/me/push-subscriptions/key').expect(401);
+  });
 
   describe('POST /me/push-subscriptions', () => {
     it('201 PushSubscription', async () => {

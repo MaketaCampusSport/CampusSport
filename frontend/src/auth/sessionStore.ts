@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { User } from '@/api/generated';
 import { clearSaved, isUnreachable, readSaved, rememberUser } from '@/lib/offline';
+import { unsubscribe } from '@/lib/push';
 import { refreshSession, setAccessToken, type SessionPayload } from '@/api/http';
 
 export type SessionStatus = 'unknown' | 'loading' | 'authenticated' | 'anonymous';
@@ -40,6 +41,7 @@ export const useSession = create<SessionState>((set, get) => ({
         .then((session) => {
           if (!session) {
             clearSaved();
+            void unsubscribe();
             set({ status: 'anonymous', user: null });
           }
           return session?.user ?? null;
@@ -66,12 +68,15 @@ export const useSession = create<SessionState>((set, get) => ({
   clear() {
     setAccessToken(null);
     clearSaved();
+    void unsubscribe();
     set({ status: 'anonymous', user: null, signedOut: true });
   },
 
   markExpired() {
     setAccessToken(null);
     clearSaved();
+    // Fără sesiune, dispozitivul nu mai primește mesajele contului; se reactivează la autentificare.
+    void unsubscribe();
     set({ status: 'anonymous', user: null, expired: true, signedOut: false });
   },
 

@@ -27,6 +27,7 @@ import {
 import { downloadBookingCalendar, useCreateBooking, useJoinWaitlist, useQuota, useResource, useResourceDay, useSports, useTerms } from '../queries';
 import { BottomSheet } from '../components/BottomSheet';
 import { freeLanesAt, slotsFrom } from './lanes';
+import { PushInvite } from './PushInvite';
 
 /** Pasul 3 din 3: rezervarea e confirmată; QR-ul semnat vine de la server (FR-11). */
 function SuccessScreen({ booking }: { booking: Booking }) {
@@ -87,6 +88,8 @@ function SuccessScreen({ booking }: { booking: Booking }) {
             </div>
           ))}
         </div>
+
+        <PushInvite />
       </main>
 
       <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-4">

@@ -22,6 +22,12 @@ export class NotificationsService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  /** VAPID public key the browser subscribes with; `null` = no keys configured, so push is off. */
+  pushKey(): { public_key: string | null } {
+    const { publicKey, privateKey } = this.config.vapid;
+    return { public_key: publicKey && privateKey ? publicKey : null };
+  }
+
   /** Re-registering the same endpoint (e.g. after a re-login) moves it to the current user. */
   async registerPush(user: AuthUser, dto: PushSubscriptionInputDto): Promise<PushSubscriptionResponse> {
     const [row]: {
