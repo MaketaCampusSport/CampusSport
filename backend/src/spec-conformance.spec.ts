@@ -82,10 +82,10 @@ describe('API conformance with assets/livrabil05/openapi.json', () => {
   });
   afterAll(() => app.close());
 
-  it('implements all 71 operations with the same method and path', () => {
+  it('implements all 73 operations with the same method and path', () => {
     const expected = operations(spec);
     const actual = operations(generated);
-    expect(expected.size).toBe(71);
+    expect(expected.size).toBe(73);
     const missing = [...expected]
       .filter(([id, route]) => actual.get(id) !== route)
       .map(([id, route]) => `${id}: ${route} (got ${actual.get(id) ?? 'nothing'})`);
@@ -129,6 +129,6 @@ describe('API conformance with assets/livrabil05/openapi.json', () => {
       }
     }
     expect(problems).toEqual([]);
-    expect(checked).toBe(71);
+    expect(checked).toBe(73);
   });
 });

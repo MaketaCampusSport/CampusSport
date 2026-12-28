@@ -17,13 +17,17 @@ import { TokenService } from '../../common/auth/token.service';
 import { AppException } from '../../common/errors/app.exception';
 import type { User } from '../../database/entities';
 import {
+  PasswordForgotDto,
   PasswordLoginDto,
   PasswordRegistrationDto,
+  PasswordResetDto,
+  PasswordResetStartedResponse,
   RegistrationStartedResponse,
   RegistrationVerifyDto,
   SessionResponse,
 } from './dto/auth.dto';
 import { PasswordAuthService } from './password-auth.service';
+import { PasswordResetService } from './password-reset.service';
 import { RegistrationService } from './registration.service';
 // DISABLED with SSO / 2FA / external OTP (used by the commented-out handlers below):
 // Get, Query, ApiFoundResponse, AuthFlowsService, ExternalLoginDto, ExternalRegistrationDto,
@@ -31,7 +35,7 @@ import { RegistrationService } from './registration.service';
 import { REFRESH_COOKIE, SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
 
-/** Register, verify and login, each: 5 attempts per minute per caller. */
+/** Register, verify, login, forgot and reset, each: 5 attempts per minute per caller. */
 const STRICT = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('Auth')
@@ -40,6 +44,7 @@ export class AuthController {
   constructor(
     private readonly passwords: PasswordAuthService,
     private readonly registrations: RegistrationService,
+    private readonly resets: PasswordResetService,
     // DISABLED: private readonly flows: AuthFlowsService,
     private readonly sessions: SessionsService,
     private readonly tokens: TokenService,
@@ -87,6 +92,35 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SessionResponse> {
     return this.startSession(await this.passwords.login(dto), res);
+  }
+
+  @Public()
+  @Throttle(STRICT)
+  @Post('password/forgot')
+  @HttpCode(202)
+  @ApiOperation({ operationId: 'forgotPassword', summary: 'Cere pe email un cod pentru parola nouă' })
+  @ApiAcceptedResponse({
+    type: PasswordResetStartedResponse,
+    description: 'Același răspuns și când nu există cont cu acest email.',
+  })
+  @ApiTooManyRequestsResponse()
+  forgotPassword(@Body() dto: PasswordForgotDto): Promise<PasswordResetStartedResponse> {
+    return this.resets.start(dto);
+  }
+
+  @Public()
+  @Throttle(STRICT)
+  @Post('password/reset')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'resetPassword', summary: 'Setează parola nouă cu codul din email' })
+  @ApiOkResponse({ type: SessionResponse, description: 'Parolă schimbată, sesiune deschisă.' })
+  @ApiUnauthorizedResponse({ description: 'Cod greșit sau expirat (`OTP_INVALID`).' })
+  @ApiTooManyRequestsResponse()
+  async resetPassword(
+    @Body() dto: PasswordResetDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionResponse> {
+    return this.startSession(await this.resets.reset(dto), res);
   }
 
   // DISABLED: SSO, admin 2FA and the external OTP flow; sign-in is email + password (register/login above).

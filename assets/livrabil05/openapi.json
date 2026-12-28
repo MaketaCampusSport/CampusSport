@@ -255,6 +255,112 @@
         }
       }
     },
+    "/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "forgotPassword",
+        "summary": "Cere pe email un cod pentru parola nouă",
+        "description": "Pentru toate rolurile. Trimite un cod de 6 cifre, valabil 10 minute. Răspunsul este același și când nu există cont cu acest email. Pentru un cod nou se repetă cererea.",
+        "x-min-role": "public",
+        "x-srs": [
+          "FR-01"
+        ],
+        "x-sdd-route": false,
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordForgot"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Cerere primită. Codul ajunge pe email doar dacă există contul.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "resetPassword",
+        "summary": "Setează parola nouă cu codul din email",
+        "description": "Schimbă parola, închide sesiunile de pe toate dispozitivele și deschide una nouă. Codul se anulează după 5 încercări greșite.",
+        "x-min-role": "public",
+        "x-srs": [
+          "FR-01"
+        ],
+        "x-sdd-route": false,
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parolă schimbată, sesiune deschisă.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Cookie-ul `refresh_token`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cod greșit sau expirat (`OTP_INVALID`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/auth/refresh": {
       "post": {
         "tags": [
@@ -4269,6 +4375,66 @@
             "pattern": "^\\d{6}$",
             "description": "Codul din email.",
             "example": "583021"
+          }
+        }
+      },
+      "PasswordForgot": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "ion.popescu@student.usv.ro"
+          }
+        }
+      },
+      "PasswordResetStarted": {
+        "type": "object",
+        "required": [
+          "reset_id",
+          "expires_in"
+        ],
+        "properties": {
+          "reset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifică cererea la schimbarea parolei."
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "Valabilitatea codului, în secunde.",
+            "example": 600
+          }
+        }
+      },
+      "PasswordReset": {
+        "type": "object",
+        "required": [
+          "reset_id",
+          "code",
+          "password"
+        ],
+        "properties": {
+          "reset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "Codul din email.",
+            "example": "583021"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Parola nouă.",
+            "example": "parola456"
           }
         }
       },

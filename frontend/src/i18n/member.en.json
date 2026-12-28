@@ -383,7 +383,15 @@
       "codeHint": "It has 6 digits and is valid for 10 minutes. Check your spam folder too.",
       "submitCode": "Create account",
       "resendCode": "Send another code",
-      "changeDetails": "Change the details"
+      "changeDetails": "Change the details",
+      "forgot": "Forgot password",
+      "forgotBody": "Enter your account email and we will send you a code to choose a new password.",
+      "submitForgot": "Send the code",
+      "backToSignIn": "Back to sign in",
+      "resetCodeSent": "If there is an account for {{email}}, we sent a code there.",
+      "resetCodeResent": "If there is an account for {{email}}, we sent a new code there. The old one no longer works.",
+      "newPassword": "New password",
+      "submitReset": "Change the password"
     }
   }
 }

@@ -612,6 +612,7 @@
         "create": "Cont creat",
         "update": "Cont modificat",
         "auto_suspend": "Cont suspendat automat",
+        "password_reset": "Parolă resetată de titular",
         "avatar": {
           "set": "Fotografie schimbată",
           "delete": "Fotografie ștearsă"

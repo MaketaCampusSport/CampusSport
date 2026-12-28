@@ -8,6 +8,7 @@ import {
 } from '../src/database/seeds/example-data';
 import { DEFAULT_RULES } from '../src/modules/settings/settings.service';
 import { WaitlistService } from '../src/modules/waitlist/waitlist.service';
+import { verifyPassword } from '../src/modules/auth/password';
 import { createE2eApp, E2eContext } from './e2e-setup';
 
 const TZ = 'Europe/Chisinau';
@@ -76,6 +77,46 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
     );
     const tennis = await t.http().get(`/api/v1/resources?sport=${EXAMPLE_SPORTS.tennis.id}`).expect(200);
     expect(tennis.body.map((r: { name: string }) => r.name)).toEqual(['Teren tenis 1']);
+  });
+
+  it('forgotten password: code by email, new password, old sessions closed', async () => {
+    const email = `e2e.reset.${Date.now()}@usm.ro`;
+    const registered = await t.register({ full_name: 'Elena Reset', email, password: 'parola-veche-1' });
+    expect(registered.status).toBe(201);
+    const cookie = (res: { headers: Record<string, unknown> }) =>
+      (res.headers['set-cookie'] as string[]).find((c) => c.startsWith('refresh_token='))!.split(';')[0];
+    const oldSession = cookie(registered);
+
+    const before = t.mails.length;
+    const unknown = await t
+      .http()
+      .post('/api/v1/auth/password/forgot')
+      .send({ email: `nimeni.${Date.now()}@usm.ro` })
+      .expect(202);
+    expect(t.mails).toHaveLength(before);
+    const started = await t.http().post('/api/v1/auth/password/forgot').send({ email }).expect(202);
+    expect(Object.keys(started.body)).toEqual(Object.keys(unknown.body));
+    expect(t.mails).toHaveLength(before + 1);
+    const code = /\b\d{6}\b/.exec(t.mails.at(-1)!.text)![0];
+
+    const reset = await t
+      .http()
+      .post('/api/v1/auth/password/reset')
+      .send({ reset_id: started.body.reset_id, code, password: 'parola-noua-1' })
+      .expect(200);
+    expect(reset.body.user).toMatchObject({ email });
+    await t.http().post('/api/v1/auth/refresh').set('Cookie', oldSession).expect(401);
+    await t.http().post('/api/v1/auth/refresh').set('Cookie', cookie(reset)).expect(200);
+
+    // Checked on the stored hash: /auth/login allows only 5 calls per minute in this file.
+    const stored = await t.db.query(`SELECT password_hash FROM users WHERE email = $1`, [email]);
+    expect(await verifyPassword('parola-veche-1', stored.rows[0].password_hash)).toBe(false);
+    expect(await verifyPassword('parola-noua-1', stored.rows[0].password_hash)).toBe(true);
+    const log = await t.db.query(
+      `SELECT actor_id, after FROM audit_log WHERE action = 'user.password_reset' AND entity_id = $1`,
+      [reset.body.user.id],
+    );
+    expect(log.rows).toEqual([{ actor_id: null, after: { password_changed: true, self_service: true } }]);
   });
 
   it('email + password: register, duplicate email, login, wrong password, seeded admin', async () => {

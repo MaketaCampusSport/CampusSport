@@ -600,6 +600,7 @@
         "create": "Account created",
         "update": "Account updated",
         "auto_suspend": "Account suspended automatically",
+        "password_reset": "Password reset by the holder",
         "avatar": {
           "set": "Photo changed",
           "delete": "Photo removed"

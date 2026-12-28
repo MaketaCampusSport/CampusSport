@@ -5,6 +5,7 @@ import { AvatarsService } from './avatars.service';
 import { DevAuthController } from './dev-auth.controller';
 import { MeController } from './me.controller';
 import { PasswordAuthService } from './password-auth.service';
+import { PasswordResetService } from './password-reset.service';
 import { RegistrationService } from './registration.service';
 import { SessionsService } from './sessions.service';
 import { UserAvatarController } from './user-avatar.controller';
@@ -21,6 +22,7 @@ import { UsersService } from './users.service';
   providers: [
     AvatarsService,
     PasswordAuthService,
+    PasswordResetService,
     RegistrationService,
     SessionsService,
     UsersService,

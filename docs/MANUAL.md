@@ -185,7 +185,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
   După *Trimite codul*, pe email ajunge un cod de 6 cifre, valabil 10 minute. Contul se creează după introducerea lui. Dacă mesajul nu ajunge, verifică dosarul Spam sau apasă *Trimite alt cod*; merge doar ultimul cod.
 - **Alt tip de cont:** dacă adresa nu corespunde (de exemplu, un profesor cu altă adresă), administratorul schimbă rolul din pagina *Utilizatori* (vezi [3.5](#35-administrator)).
 - **Administratori:** intră pe aceeași pagină și ajung direct în panoul de administrare.
-- **Parola uitată:** administratorul poate seta o parolă nouă din pagina *Utilizatori*.
+- **Parola uitată:** apasă *Am uitat parola* sub butonul *Intră*, scrie emailul contului și apoi codul de 6 cifre primit, împreună cu parola nouă. Codul este valabil 10 minute. După schimbare intri direct în cont, iar celelalte dispozitive sunt deconectate. Din motive de siguranță, pagina nu spune dacă adresa are sau nu cont. Dacă utilizatorul nu mai are acces la email, administratorul îi poate seta o parolă nouă din pagina *Utilizatori*.
 
 ### 3.2. Student
 

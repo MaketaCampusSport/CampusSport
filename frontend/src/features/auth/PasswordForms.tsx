@@ -27,6 +27,7 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: (s: Session) => 
   const signIn = useSession((s) => s.signIn);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [forgot, setForgot] = useState(false);
 
   const login = useMutation({
     mutationFn: () => client.auth.login({ email: email.trim(), password }),
@@ -40,6 +41,8 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: (s: Session) => 
     e.preventDefault();
     login.mutate();
   };
+
+  if (forgot) return <ForgotPasswordForm initialEmail={email} onBack={() => setForgot(false)} onSignedIn={onSignedIn} />;
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
@@ -68,6 +71,141 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: (s: Session) => 
       >
         {t('auth.password.submitSignIn')}
       </Button>
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => {
+            login.reset();
+            setPassword('');
+            setForgot(true);
+          }}
+          className={linkClasses}
+        >
+          {t('auth.password.forgot')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Parolă uitată: emailul (POST /auth/password/forgot), apoi codul primit și parola nouă (POST /auth/password/reset).
+ * Serverul răspunde la fel și pentru o adresă fără cont, deci nici mesajul de aici nu spune dacă ea există.
+ */
+function ForgotPasswordForm({
+  initialEmail,
+  onBack,
+  onSignedIn,
+}: {
+  initialEmail: string;
+  onBack: () => void;
+  onSignedIn: (s: Session) => void;
+}) {
+  const { t } = useTranslation();
+  const signIn = useSession((s) => s.signIn);
+  const [email, setEmail] = useState(initialEmail.trim());
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [resent, setResent] = useState(false);
+
+  // Ultima cerere reușită; un cod nou vine cu alt `reset_id`, iar codul vechi nu mai este bun aici.
+  const [resetId, setResetId] = useState<string | null>(null);
+  const request = useMutation({
+    mutationFn: () => client.auth.forgotPassword({ email: email.trim() }),
+    onSuccess: (started) => {
+      setResent(resetId !== null);
+      setResetId(started.reset_id);
+      setCode('');
+      reset.reset();
+    },
+  });
+  const reset = useMutation({
+    mutationFn: () => client.auth.resetPassword({ reset_id: resetId ?? '', code, password }),
+    onSuccess: (session) => {
+      signIn(session);
+      onSignedIn(session);
+    },
+  });
+
+  if (resetId === null) {
+    const submit = (e: FormEvent) => {
+      e.preventDefault();
+      request.mutate();
+    };
+    return (
+      <form key="email" onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <p className="text-sm text-muted">{t('auth.password.forgotBody')}</p>
+        <Field label={t('auth.password.email')} error={errorText(request.error, t('errors.generic'))}>
+          {(control) => (
+            <Input {...control} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
+          )}
+        </Field>
+        <Button type="submit" variant="accent" size="lg" className="w-full" loading={request.isPending} disabled={!looksLikeEmail(email)}>
+          {t('auth.password.submitForgot')}
+        </Button>
+        <div className="flex justify-center">
+          <button type="button" onClick={onBack} className={linkClasses}>
+            {t('auth.password.backToSignIn')}
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    reset.mutate();
+  };
+  return (
+    <form key="code" onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <p role="status" className="text-sm text-muted">
+        {t(resent ? 'auth.password.resetCodeResent' : 'auth.password.resetCodeSent', { email: email.trim() })}
+      </p>
+      <Field
+        label={t('auth.password.code')}
+        hint={t('auth.password.codeHint')}
+        error={errorText(reset.error ?? request.error, t('errors.generic'))}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="000000"
+            autoFocus
+          />
+        )}
+      </Field>
+      <Field label={t('auth.password.newPassword')} hint={t('auth.password.passwordHint', { min: MIN_PASSWORD_LENGTH })}>
+        {(control) => (
+          <PasswordInput
+            {...control}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+          />
+        )}
+      </Field>
+      <Button
+        type="submit"
+        variant="accent"
+        size="lg"
+        className="w-full"
+        loading={reset.isPending}
+        disabled={code.length !== 6 || password.length < MIN_PASSWORD_LENGTH}
+      >
+        {t('auth.password.submitReset')}
+      </Button>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <button type="button" onClick={onBack} className={linkClasses}>
+          {t('auth.password.backToSignIn')}
+        </button>
+        <button type="button" onClick={() => request.mutate()} disabled={request.isPending || reset.isPending} className={linkClasses}>
+          {t('auth.password.resendCode')}
+        </button>
+      </div>
     </form>
   );
 }

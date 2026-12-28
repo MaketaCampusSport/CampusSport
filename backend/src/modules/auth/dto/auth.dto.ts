@@ -94,6 +94,42 @@ export class PasswordLoginDto {
   password: string;
 }
 
+/** `PasswordForgot` schema. */
+export class PasswordForgotDto {
+  @ApiProperty({ format: 'email', example: 'ion.popescu@student.usv.ro' })
+  @Transform(lower)
+  @IsEmail()
+  @MaxLength(254)
+  email: string;
+}
+
+/** `PasswordResetStarted` schema. */
+export class PasswordResetStartedResponse {
+  @ApiProperty({ format: 'uuid', description: 'Identifică cererea la schimbarea parolei.' })
+  reset_id: string;
+
+  @ApiProperty({ example: 600, description: 'Valabilitatea codului, în secunde.' })
+  expires_in: number;
+}
+
+/** `PasswordReset` schema. */
+export class PasswordResetDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  reset_id: string;
+
+  @ApiProperty({ pattern: '^\\d{6}$', example: '583021', description: 'Codul din email.' })
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code: string;
+
+  @ApiProperty({ format: 'password', minLength: 8, maxLength: 128, example: 'parola456' })
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  password: string;
+}
+
 // DISABLED: SSO, admin 2FA and the external OTP flow are commented out; sign-in is email + password.
 // /** `OtpSent` schema. */
 // export class OtpSentResponse {

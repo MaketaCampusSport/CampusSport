@@ -136,6 +136,33 @@ export type RegistrationVerify = {
     code: string;
 };
 
+export type PasswordForgot = {
+    email: string;
+};
+
+export type PasswordResetStarted = {
+    /**
+     * Identifică cererea la schimbarea parolei.
+     */
+    reset_id: string;
+    /**
+     * Valabilitatea codului, în secunde.
+     */
+    expires_in: number;
+};
+
+export type PasswordReset = {
+    reset_id: string;
+    /**
+     * Codul din email.
+     */
+    code: string;
+    /**
+     * Parola nouă.
+     */
+    password: string;
+};
+
 export type PasswordLogin = {
     email: string;
     password: string;
@@ -1011,6 +1038,68 @@ export type LoginWithPasswordResponses = {
 };
 
 export type LoginWithPasswordResponse = LoginWithPasswordResponses[keyof LoginWithPasswordResponses];
+
+export type ForgotPasswordData = {
+    body: PasswordForgot;
+    path?: never;
+    query?: never;
+    url: '/auth/password/forgot';
+};
+
+export type ForgotPasswordErrors = {
+    /**
+     * Datele nu sunt valide sau încalcă o regulă (`VALIDATION_FAILED`); `details` indică câmpurile.
+     */
+    422: Error;
+    /**
+     * Prea multe cereri (`RATE_LIMITED`).
+     */
+    429: Error;
+};
+
+export type ForgotPasswordError = ForgotPasswordErrors[keyof ForgotPasswordErrors];
+
+export type ForgotPasswordResponses = {
+    /**
+     * Cerere primită. Codul ajunge pe email doar dacă există contul.
+     */
+    202: PasswordResetStarted;
+};
+
+export type ForgotPasswordResponse = ForgotPasswordResponses[keyof ForgotPasswordResponses];
+
+export type ResetPasswordData = {
+    body: PasswordReset;
+    path?: never;
+    query?: never;
+    url: '/auth/password/reset';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * Cod greșit sau expirat (`OTP_INVALID`).
+     */
+    401: Error;
+    /**
+     * Datele nu sunt valide sau încalcă o regulă (`VALIDATION_FAILED`); `details` indică câmpurile.
+     */
+    422: Error;
+    /**
+     * Prea multe cereri (`RATE_LIMITED`).
+     */
+    429: Error;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * Parolă schimbată, sesiune deschisă.
+     */
+    200: Session;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
 
 export type RefreshSessionData = {
     body?: never;
