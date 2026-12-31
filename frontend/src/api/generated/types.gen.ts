@@ -2465,7 +2465,12 @@ export type AdminCancelBookingResponse = AdminCancelBookingResponses[keyof Admin
 export type GetMyQuotaData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * O zi din luna cerută; implicit luna curentă.
+         */
+        date?: string;
+    };
     url: '/me/quota';
 };
 
@@ -2484,7 +2489,7 @@ export type GetMyQuotaError = GetMyQuotaErrors[keyof GetMyQuotaErrors];
 
 export type GetMyQuotaResponses = {
     /**
-     * Contorul curent.
+     * Contorul lunii.
      */
     200: Quota;
 };

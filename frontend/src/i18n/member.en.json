@@ -85,7 +85,7 @@
       "decreaseParticipantsAria": "Decrease participants",
       "increaseParticipantsAria": "Increase participants",
       "policiesAria": "Quota and policies",
-      "quotaUsage": "Uses 1 entry from your quota",
+      "quotaUsage": "Uses 1 entry from your {{month}} quota",
       "quotaRemaining": "{{remaining}} of {{total}} left",
       "freeCancelRule": "Free cancellation up to {{hours}} h before",
       "checkInRule": "QR check-in between {{window}}",
@@ -100,7 +100,7 @@
         "waitlistJoinedTitle": "You're on the waitlist",
         "waitlistJoinedBody": "We'll notify you as soon as the slot frees up.",
         "quotaExhaustedTitle": "Monthly quota reached",
-        "quotaExhaustedBody": "You have used all your free entries for this month.",
+        "quotaExhaustedBody": "You have used all your entries for {{month}}.",
         "laneTakenTitle": "The lane you chose was just taken",
         "laneTakenBody": "Choose another free lane below."
       },

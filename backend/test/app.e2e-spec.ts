@@ -229,7 +229,11 @@ describe('CampusSport API (e2e, real PostgreSQL)', () => {
       grid.body.resources[0].slots.find((s: { start: string }) => s.start === at(day, 18)),
     ).toMatchObject({ status: 'occupied', waitlist_available: true });
 
-    const quota = await t.http().get('/api/v1/me/quota').set('Authorization', student).expect(200);
+    const quota = await t
+      .http()
+      .get(`/api/v1/me/quota?date=${day.toISODate()}`)
+      .set('Authorization', student)
+      .expect(200);
     expect(quota.body.used).toBeGreaterThanOrEqual(1);
 
     const cancelled = await t

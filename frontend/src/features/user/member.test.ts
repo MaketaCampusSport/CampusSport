@@ -97,10 +97,11 @@ describe('fluxul de rezervare pe serverul simulat', () => {
 
   it('rezervă, listează, anulează și restituie intrarea', async () => {
     await signInAs('student');
-    const before = await client.me.quota();
     // Un slot liber, rezervabil, de poimâine (după fereastra de anulare gratuită).
+    const day = dayKey(new Date(Date.now() + 2 * 86_400_000));
+    const before = await client.me.quota(day);
     const [sport] = await client.catalog.sports();
-    const grid = await client.availability.get({ sport: sport!.id, date: dayKey(new Date(Date.now() + 2 * 86_400_000)) });
+    const grid = await client.availability.get({ sport: sport!.id, date: day });
     const free = grid.resources.flatMap((r) => r.slots.map((s) => ({ r, s }))).find(({ s }) => s.bookable);
     expect(free).toBeDefined();
     const resource_id = free!.r.resource_id;
@@ -108,7 +109,7 @@ describe('fluxul de rezervare pe serverul simulat', () => {
 
     const booking = await client.bookings.create({ resource_id, start });
     expect(booking.qr_token).toContain(booking.id);
-    expect((await client.me.quota()).remaining).toBe(before.remaining! - 1);
+    expect((await client.me.quota(day)).remaining).toBe(before.remaining! - 1);
     expect((await client.me.bookings({ scope: 'upcoming' })).items.map((b) => b.id)).toContain(booking.id);
 
     // O singură rezervare la un moment dat.
@@ -120,7 +121,7 @@ describe('fluxul de rezervare pe serverul simulat', () => {
 
     const result = await client.bookings.cancel(booking.id);
     expect(result.quota_refunded).toBe(true);
-    expect((await client.me.quota()).remaining).toBe(before.remaining);
+    expect((await client.me.quota(day)).remaining).toBe(before.remaining);
     expect((await client.me.bookings({ scope: 'history' })).items.find((b) => b.id === booking.id)?.status).toBe('cancelled');
   });
 

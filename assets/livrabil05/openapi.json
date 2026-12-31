@@ -2476,7 +2476,8 @@
           "Cote"
         ],
         "operationId": "getMyQuota",
-        "summary": "Intrări folosite și rămase în luna curentă",
+        "summary": "Intrări folosite și rămase într-o lună",
+        "description": "O rezervare folosește cota lunii în care are loc, nu a lunii în care este făcută.",
         "x-min-role": "utilizator",
         "x-srs": [
           "FR-25",
@@ -2485,9 +2486,21 @@
           "FR-28",
           "FR-29"
         ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "O zi din luna cerută; implicit luna curentă.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-12"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Contorul curent.",
+            "description": "Contorul lunii.",
             "content": {
               "application/json": {
                 "schema": {

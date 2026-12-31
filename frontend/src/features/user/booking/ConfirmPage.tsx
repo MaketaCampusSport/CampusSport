@@ -16,6 +16,7 @@ import {
   fmtDayLong,
   fmtDayTitle,
   fmtDuration,
+  fmtMonth,
   fmtTime,
   fmtTimeRange,
   langOf,
@@ -130,7 +131,7 @@ export default function ConfirmPage() {
 
   const resource = useResource(resourceId);
   const sports = useSports();
-  const quota = useQuota();
+  const quota = useQuota(start ? dayKey(start) : undefined);
   const create = useCreateBooking();
   const waitlist = useJoinWaitlist();
   const [participants, setParticipants] = useState(1);
@@ -255,7 +256,7 @@ export default function ConfirmPage() {
         )}
         {error?.code === 'QUOTA_EXHAUSTED' && (
           <Banner role="alert" tone="danger" title={t('user.confirm.errors.quotaExhaustedTitle')}>
-            <p>{t('user.confirm.errors.quotaExhaustedBody')}</p>
+            <p>{t('user.confirm.errors.quotaExhaustedBody', { month: fmtMonth(start, lang) })}</p>
           </Banner>
         )}
         {create.isError && !taken && error?.code !== 'QUOTA_EXHAUSTED' && (
@@ -398,7 +399,7 @@ export default function ConfirmPage() {
         {limit !== null && remaining !== null && (
           <Card aria-label={t('user.confirm.policiesAria')} className="border border-line/60 p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-ink">{t('user.confirm.quotaUsage')}</span>
+              <span className="text-sm font-bold text-ink">{t('user.confirm.quotaUsage', { month: fmtMonth(start, lang) })}</span>
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold text-brand-text">
                 {t('user.confirm.quotaRemaining', { remaining: Math.max(0, remaining - 1), total: limit })}
               </span>

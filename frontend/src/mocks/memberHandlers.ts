@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import { API_BASE, MOCK_LATENCY } from '@/api/config';
 import type { Booking, NotificationPreferences, User, WaitlistEntry } from '@/api/generated';
+import { dayKey } from '@/features/user/lib';
 import { apiError, unauthenticated } from './authHandlers';
 import { db, iso, parseDay, slotsForDay, type MockBooking } from './db';
 import { blocksOverlapping, bookingsOverlapping, maxSlotsOf, ownOverlap, staffCheckIn } from './occupancy';
@@ -52,10 +53,11 @@ const own = (user: User, id: unknown) => db.bookings.find((b) => b.id === String
 /** Răspunsul public: fără câmpurile interne ale demo-ului. */
 const toBooking = ({ holder_name: _h, category: _c, ...b }: MockBooking): Booking => b;
 
-function quotaOf(user: User) {
+/** Cota lunii în care cade `day`; o rezervare folosește cota lunii în care are loc. */
+function quotaOf(user: User, day = dayKey()) {
   const now = new Date();
-  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const mine = db.bookings.filter((b) => b.user_id === user.id && b.start.slice(0, 7) === month);
+  const month = day.slice(0, 7);
+  const mine = db.bookings.filter((b) => b.user_id === user.id && dayKey(b.start).slice(0, 7) === month);
   const used = mine.length;
   const back = mine.filter((b) => refunded.has(b.id)).length;
   const hasQuota = user.role === 'student' || user.role === 'external';
@@ -88,7 +90,7 @@ function quotaOf(user: User) {
 export const memberHandlers = [
   http.get(
     url('/me/quota'),
-    withUser((user) => HttpResponse.json(quotaOf(user))),
+    withUser((user, _s, { request }) => HttpResponse.json(quotaOf(user, new URL(request.url).searchParams.get('date') ?? undefined))),
   ),
 
   http.get(
@@ -126,7 +128,7 @@ export const memberHandlers = [
       if (count > maxSlotsOf(user, resource)) {
         return apiError(422, 'DURATION_EXCEEDED', 'Rezervarea are prea multe ore la rând.', 'The booking has too many hours in a row.');
       }
-      const quota = quotaOf(user);
+      const quota = quotaOf(user, dayKey(start));
       if (quota.remaining === 0) {
         return apiError(422, 'QUOTA_EXHAUSTED', 'Ai folosit toate intrările din această lună.', 'You have used all entries this month.');
       }

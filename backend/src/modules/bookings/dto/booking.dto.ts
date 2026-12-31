@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   Min,
   ValidateIf,
@@ -131,6 +132,14 @@ export class BookingPage {
   @ApiProperty() page_size: number;
   @ApiProperty() total: number;
   @ApiProperty({ type: [BookingResponse] }) items: BookingResponse[];
+}
+
+export class QuotaQueryDto {
+  @ApiPropertyOptional({ format: 'date', description: 'O zi din luna cerută; implicit luna curentă.' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  date?: string;
 }
 
 /** `BookingTerms` schema: the rules of the caller's role that the app shows as text. */

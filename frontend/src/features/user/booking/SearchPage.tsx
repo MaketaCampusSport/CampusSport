@@ -55,7 +55,7 @@ export default function SearchPage() {
   const dayRow = useCenterSelected<HTMLDivElement>(date, days.some((d) => d.key === date));
   const catalog = useSportResources(sportId);
   const role = useSession((s) => s.user?.role);
-  const quota = useQuota();
+  const quota = useQuota(date);
   const [thumbFailed, setThumbFailed] = useState<Record<string, boolean>>({});
 
   // Culoarele unui bazin apar ca un singur card „Bazin”; culoarul se alege la confirmare.
@@ -74,7 +74,7 @@ export default function SearchPage() {
   const blockedForMe = allSlots.some((s) => slotView(s) === 'unavailable' && s.start > new Date().toISOString()) && !allSlots.some((s) => slotView(s) === 'free');
   // Limitele vin de la server; profesorii au doar limita de rezervări active (`remaining` e `null`).
   const q = quota.data;
-  const whyBlocked = !blockedForMe
+  const whyBlocked = !blockedForMe || quota.isPending
     ? null
     : q && q.remaining === 0
       ? t(role === 'external' ? 'user.availability.blocked.quotaExternal' : 'user.availability.blocked.quota')
