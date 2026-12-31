@@ -154,6 +154,16 @@ describe('Autentificare cu email și parolă (FR-01)', () => {
     expect(screen.getByRole('button', { name: 'Intră' })).toBeInTheDocument();
   });
 
+  it('trimite la politica de confidențialitate, fără să piardă datele contului nou', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    expect(await screen.findByRole('link', { name: 'Politica de confidențialitate' })).toHaveAttribute('href', '/privacy');
+    await user.click(screen.getByRole('radio', { name: 'Cont nou' }));
+    const link = screen.getByRole('link', { name: 'politica de confidențialitate' });
+    expect(link).toHaveAttribute('href', '/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('nu mai arată SSO, externii sau legătura spre panoul de administrare', async () => {
     renderLogin();
     await screen.findByLabelText('Email');

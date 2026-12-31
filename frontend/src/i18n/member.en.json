@@ -393,5 +393,72 @@
       "newPassword": "New password",
       "submitReset": "Change the password"
     }
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Updated on 31 December 2026",
+    "back": "Back",
+    "link": "Privacy policy",
+    "registerNotice": "By creating an account you confirm that you have read the",
+    "registerLink": "privacy policy",
+    "contact": "For questions and requests about your data, write to",
+    "sections": {
+      "controller": {
+        "title": "Who is responsible for your data",
+        "items": [
+          "CampusSport is a student project for booking the courts and halls of the university sports centre. The CampusSport project team is responsible for your data.",
+          "If the university takes over the application, the responsible party changes and this page will be updated."
+        ]
+      },
+      "data": {
+        "title": "What data we keep",
+        "items": [
+          "Account: your name, email and account type; your phone number, required only for external accounts; your photo, if you add one.",
+          "Password: we do not keep it as text, only in a form from which it cannot be recovered.",
+          "Use of the sports centre: bookings, attendance and no-shows, the waiting list and any suspensions.",
+          "Messages: the notifications we sent and your preferences for them."
+        ]
+      },
+      "technical": {
+        "title": "Technical data",
+        "items": [
+          "The server logs contain your IP address and browser type, for security and for finding errors.",
+          "We use a single cookie, needed to keep you signed in. The language, the theme and the bookings for offline mode are saved only on your device; the bookings are removed from it when you sign out.",
+          "We show no ads and do not track your activity on other sites."
+        ]
+      },
+      "purpose": {
+        "title": "Why we use it",
+        "items": [
+          "For your account, bookings, the check at the entrance and the messages about them: without this data we cannot provide the service you asked for (GDPR art. 6(1)(b)).",
+          "For the security of the application and the fair use of places: legitimate interest (art. 6(1)(f)).",
+          "Phone notifications start only with your consent and can be turned off at any time in your Profile (art. 6(1)(a))."
+        ]
+      },
+      "access": {
+        "title": "Who can see it",
+        "items": [
+          "The administrators of the sports centre. Other users only see that a slot is taken, not by whom.",
+          "The email service that delivers our messages and, if you turn on notifications, your browser’s notification service (for example Google, Apple or Mozilla). These services may also process data outside the European Union.",
+          "We do not sell your data to anyone."
+        ]
+      },
+      "retention": {
+        "title": "How long we keep it",
+        "items": [
+          "Account data is kept for as long as the account exists.",
+          "When an account is deleted, its future bookings are cancelled and the past ones stay without a name, for statistics.",
+          "The log of administrator actions may keep the name and email of an account that they changed or deleted."
+        ]
+      },
+      "rights": {
+        "title": "Your rights",
+        "items": [
+          "You can ask to see, correct or delete your data, to get a copy of it or to restrict its use, and you can object to its use.",
+          "You can delete your account yourself in your Profile. For anything else, write to the address below; we answer within one month.",
+          "You can file a complaint with the Romanian data protection authority (ANSPDCP), www.dataprotection.ro."
+        ]
+      }
+    }
   }
 }

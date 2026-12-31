@@ -398,5 +398,72 @@
       "newPassword": "Parola nouă",
       "submitReset": "Schimbă parola"
     }
+  },
+  "privacy": {
+    "title": "Politica de confidențialitate",
+    "updated": "Actualizată la 31 decembrie 2026",
+    "back": "Înapoi",
+    "link": "Politica de confidențialitate",
+    "registerNotice": "Prin crearea contului confirmi că ai citit",
+    "registerLink": "politica de confidențialitate",
+    "contact": "Pentru întrebări și cereri despre datele tale, scrie la",
+    "sections": {
+      "controller": {
+        "title": "Cine răspunde de date",
+        "items": [
+          "CampusSport este un proiect studențesc pentru rezervarea terenurilor și sălilor bazei sportive universitare. De datele tale răspunde echipa proiectului CampusSport.",
+          "Dacă aplicația va fi preluată de universitate, responsabilul se schimbă, iar pagina aceasta va fi actualizată."
+        ]
+      },
+      "data": {
+        "title": "Ce date păstrăm",
+        "items": [
+          "Contul: numele, emailul și tipul contului; telefonul, obligatoriu doar pentru conturile externe; fotografia, dacă o adaugi.",
+          "Parola: nu o păstrăm ca text, ci doar într-o formă din care nu poate fi aflată.",
+          "Folosirea bazei sportive: rezervările, prezențele și neprezentările, lista de așteptare și eventualele suspendări.",
+          "Mesajele: notificările trimise și preferințele tale pentru ele."
+        ]
+      },
+      "technical": {
+        "title": "Date tehnice",
+        "items": [
+          "Jurnalele serverului conțin adresa IP și tipul browserului, pentru securitate și găsirea erorilor.",
+          "Folosim un singur cookie, necesar ca să rămâi autentificat. Limba, tema și rezervările pentru modul fără internet se salvează doar pe dispozitivul tău; rezervările se șterg de acolo la deconectare.",
+          "Nu folosim reclame și nu îți urmărim activitatea pe alte site-uri."
+        ]
+      },
+      "purpose": {
+        "title": "De ce le folosim",
+        "items": [
+          "Pentru cont, rezervări, verificarea la intrare și mesajele despre ele: fără aceste date nu îți putem oferi serviciul cerut (art. 6 alin. 1 lit. b din GDPR).",
+          "Pentru securitatea aplicației și folosirea corectă a locurilor: interes legitim (art. 6 alin. 1 lit. f).",
+          "Notificările pe telefon pornesc doar cu acordul tău și se pot opri oricând din Profil (art. 6 alin. 1 lit. a)."
+        ]
+      },
+      "access": {
+        "title": "Cine le vede",
+        "items": [
+          "Administratorii bazei sportive. Ceilalți utilizatori văd doar că un interval este ocupat, nu și de cine.",
+          "Serviciul de email prin care trimitem mesajele și, dacă pornești notificările, serviciul de notificări al browserului tău (de exemplu Google, Apple sau Mozilla). Aceste servicii pot prelucra date și în afara Uniunii Europene.",
+          "Nu vindem datele nimănui."
+        ]
+      },
+      "retention": {
+        "title": "Cât timp le păstrăm",
+        "items": [
+          "Datele contului se păstrează cât timp există contul.",
+          "Când contul este șters, rezervările viitoare se anulează, iar cele trecute rămân fără nume, pentru statistici.",
+          "Jurnalul acțiunilor făcute de administratori poate păstra numele și emailul unui cont modificat sau șters de ei."
+        ]
+      },
+      "rights": {
+        "title": "Drepturile tale",
+        "items": [
+          "Poți cere să vezi, să corectezi sau să ștergi datele tale, o copie a lor sau limitarea folosirii lor și te poți opune folosirii lor.",
+          "Contul îl poți șterge singur din Profil. Pentru rest, scrie la adresa de mai jos; răspundem în cel mult o lună.",
+          "Poți depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP), www.dataprotection.ro."
+        ]
+      }
+    }
   }
 }

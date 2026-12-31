@@ -425,6 +425,14 @@ export default function ProfilePage() {
             />
           </div>
           <MessageLanguage />
+          <button
+            type="button"
+            onClick={() => navigate('/privacy')}
+            className="flex w-full items-center justify-between rounded-2xl bg-surface px-4 py-3.5 text-left text-sm font-bold text-ink shadow-card"
+          >
+            {t('privacy.link')}
+            <span aria-hidden>→</span>
+          </button>
           <Button variant="ghost" size="md" className="w-full text-danger-ink" leftIcon={<Trash2 size={16} aria-hidden />} onClick={() => setConfirmDelete(true)}>
             {t('user.profile.delete')}
           </Button>
