@@ -5,7 +5,7 @@ import { USE_MOCKS } from '@/api/config';
 import type { BookingCreate, NotificationPreferences, WaitlistJoin } from '@/api/generated';
 import { useSession } from '@/auth/sessionStore';
 import { withSaved } from '@/lib/offline';
-import { DEFAULT_TERMS } from './lib';
+import { dayKey, DEFAULT_TERMS } from './lib';
 
 /** Chei TanStack Query ale aplicației utilizatorilor (separate de cele ale panoului de admin). */
 export const memberKeys = {
@@ -52,10 +52,20 @@ export function useSportResources(sportId: string) {
   });
 }
 
-/** Cota lunară (studenți și externi; `limit` e `null` la ceilalți) și limita de rezervări active (FR-26, FR-29). */
-export function useQuota() {
+/**
+ * Cota lunară (studenți și externi; `limit` e `null` la ceilalți) și limita de rezervări active (FR-26, FR-29).
+ * O rezervare folosește cota lunii în care are loc, deci ecranele de rezervare trimit ziua ei; implicit luna curentă.
+ */
+export function useQuota(day = dayKey()) {
   const signedIn = useSession((s) => !!s.user);
-  return useQuery({ queryKey: memberKeys.quota, queryFn: () => withSaved('quota', () => client.me.quota()), enabled: signedIn });
+  const month = day.slice(0, 7);
+  const load = () => client.me.quota(day);
+  return useQuery({
+    queryKey: [...memberKeys.quota, month],
+    // Fără internet se arată doar luna curentă.
+    queryFn: () => (month === dayKey().slice(0, 7) ? withSaved('quota', load) : load()),
+    enabled: signedIn,
+  });
 }
 
 /** Termenele din Reguli care se aplică utilizatorului (anulare, check-in, oferte, fereastra de rezervare). */

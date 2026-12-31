@@ -87,7 +87,7 @@
       "decreaseParticipantsAria": "Scade numărul de participanți",
       "increaseParticipantsAria": "Crește numărul de participanți",
       "policiesAria": "Cotă și reguli",
-      "quotaUsage": "Folosești 1 intrare din cotă",
+      "quotaUsage": "Folosești 1 intrare din cota pe {{month}}",
       "quotaRemaining": "{{remaining}} din {{total}} rămân",
       "freeCancelRule": "Anulare gratuită până la {{hours}} h înainte",
       "checkInRule": "Check-in cu QR între {{window}}",
@@ -102,7 +102,7 @@
         "waitlistJoinedTitle": "Ești pe lista de așteptare",
         "waitlistJoinedBody": "Vei primi o notificare dacă locul devine disponibil.",
         "quotaExhaustedTitle": "Cota lunară a fost epuizată",
-        "quotaExhaustedBody": "Ai folosit toate intrările gratuite din această lună.",
+        "quotaExhaustedBody": "Ai folosit toate intrările din {{month}}.",
         "laneTakenTitle": "Culoarul ales tocmai a fost ocupat",
         "laneTakenBody": "Alege alt culoar liber de mai jos."
       },

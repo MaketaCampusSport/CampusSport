@@ -9,6 +9,18 @@ export interface EmailMessage {
   text: string;
 }
 
+/**
+ * Whether sending the same message again can work: not for a refused recipient (SMTP 5xx) or an example address.
+ * A refused sign-in is worth it, because the password can be corrected meanwhile.
+ */
+export function isTemporaryMailError(err: unknown): boolean {
+  const { responseCode, code } = err as { responseCode?: number; code?: string };
+  if (err instanceof ExampleAddressError) return false;
+  return code === 'EAUTH' || !responseCode || responseCode < 500;
+}
+
+class ExampleAddressError extends Error {}
+
 export interface SmsMessage {
   to: string;
   text: string;
@@ -53,7 +65,7 @@ export class MailService implements OnApplicationBootstrap {
 
   async send(message: EmailMessage): Promise<void> {
     if (this.config.mail.user && RESERVED_DOMAIN.test(message.to))
-      throw new Error(`${message.to} is an example address`);
+      throw new ExampleAddressError(`${message.to} is an example address`);
     try {
       await this.transporter.sendMail({ from: this.config.mail.from, ...message });
     } catch (err) {
@@ -68,14 +80,14 @@ export class MailService implements OnApplicationBootstrap {
 }
 
 /**
- * SMS through a provider's REST API (FR-36). The provider is still undecided (SRS 9.7),
- * so the only driver for now logs the message.
+ * SMS through a provider's REST API (FR-36). The provider is still undecided (SRS 9.7), so the channel is off:
+ * nothing is sent and nothing is counted as delivered. A driver sets `enabled` and implements `send`.
  */
 @Injectable()
 export class SmsService {
-  private readonly logger = new Logger('SMS');
+  readonly enabled: boolean = false;
 
-  async send(message: SmsMessage): Promise<void> {
-    this.logger.log(`[log driver] to ${message.to}: ${message.text}`);
+  async send(_message: SmsMessage): Promise<void> {
+    throw new Error('no SMS provider');
   }
 }

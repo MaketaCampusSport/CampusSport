@@ -10,12 +10,19 @@ import type { Role } from '../../database/enums';
 export const REFRESH_COOKIE = 'refresh_token';
 const COOKIE_PATH = '/api/v1/auth';
 
+/** A renewed token stays usable this long: other tabs send it at the same moment, or the answer got lost. */
+export const REFRESH_GRACE_SECONDS = 60;
+
 interface StoredSession {
   userId: string;
   secretHash: string;
   admin: boolean;
   /** Epoch ms; absolute for admins (8 h), sliding for everyone else (30 days). */
   expiresAt: number;
+  /** The session this one was renewed from, still in its grace period. */
+  previous?: string;
+  /** Already renewed: only the grace period is left. */
+  renewed?: boolean;
 }
 
 export interface IssuedSession {
@@ -30,7 +37,7 @@ function hashSecret(secret: string): string {
 
 /**
  * Refresh tokens (SDD 8.1): opaque `<sessionId>.<secret>` in an HttpOnly cookie, stored hashed in Redis,
- * rotated on every use.
+ * rotated on every use. The old one keeps working for REFRESH_GRACE_SECONDS, so several tabs can renew at once.
  */
 @Injectable()
 export class SessionsService {
@@ -47,31 +54,55 @@ export class SessionsService {
       : this.config.jwt.refreshTtlMemberDays * 86_400_000;
   }
 
-  async create(user: { id: string; role: Role }, expiresAt?: number): Promise<IssuedSession> {
+  async create(
+    user: { id: string; role: Role },
+    expiresAt?: number,
+    previous?: string,
+  ): Promise<IssuedSession> {
     const admin = user.role === 'admin';
     const sessionId = randomUUID();
     const secret = randomBytes(32).toString('base64url');
     const exp = expiresAt ?? Date.now() + this.ttlMs(admin);
     const ttlSeconds = Math.max(1, Math.ceil((exp - Date.now()) / 1000));
-    const stored: StoredSession = { userId: user.id, secretHash: hashSecret(secret), admin, expiresAt: exp };
+    const stored: StoredSession = {
+      userId: user.id,
+      secretHash: hashSecret(secret),
+      admin,
+      expiresAt: exp,
+      ...(previous ? { previous } : {}),
+    };
     await this.kv.set(`refresh:${sessionId}`, stored, ttlSeconds);
     await this.kv.sadd(`user-sessions:${user.id}`, sessionId, Math.ceil(this.ttlMs(false) / 1000));
     return { userId: user.id, token: `${sessionId}.${secret}`, expiresAt: exp };
   }
 
-  /** Consumes the presented token and issues a new one; `null` if invalid, reused or expired. */
+  /** Issues a new token for the presented one; `null` if invalid, expired or renewed too long ago. */
   async rotate(
     token: string | undefined,
     role: (userId: string) => Promise<Role | null>,
   ): Promise<IssuedSession | null> {
     const parsed = this.parse(token);
     if (!parsed) return null;
-    const stored = await this.kv.take<StoredSession>(`refresh:${parsed.sessionId}`);
-    if (!stored || !this.matches(stored, parsed.secret) || stored.expiresAt <= Date.now()) return null;
-    await this.kv.srem(`user-sessions:${stored.userId}`, parsed.sessionId);
-    const currentRole = await role(stored.userId);
-    if (!currentRole) return null;
-    return this.create({ id: stored.userId, role: currentRole }, stored.admin ? stored.expiresAt : undefined);
+    const key = `refresh:${parsed.sessionId}`;
+    const stored = await this.kv.get<StoredSession>(key);
+    if (!stored || !this.matches(stored, parsed.secret)) return null;
+    const left = Math.ceil((stored.expiresAt - Date.now()) / 1000);
+    const currentRole = left > 0 ? await role(stored.userId) : null;
+    if (!currentRole) {
+      await this.kv.del(key);
+      return null;
+    }
+    // Only the first renewal starts the grace period; using the old token again does not extend it.
+    if (!stored.renewed) {
+      await this.kv.set(key, { ...stored, renewed: true }, Math.min(left, REFRESH_GRACE_SECONDS));
+      // It stays in the user's index until the next renewal, so revokeAll() closes it too.
+      if (stored.previous) await this.kv.srem(`user-sessions:${stored.userId}`, stored.previous);
+    }
+    return this.create(
+      { id: stored.userId, role: currentRole },
+      stored.admin ? stored.expiresAt : undefined,
+      parsed.sessionId,
+    );
   }
 
   /**
@@ -83,7 +114,9 @@ export class SessionsService {
     if (!parsed) return;
     try {
       const stored = await this.kv.take<StoredSession>(`refresh:${parsed.sessionId}`);
-      if (stored) await this.kv.srem(`user-sessions:${stored.userId}`, parsed.sessionId);
+      if (!stored) return;
+      await this.kv.srem(`user-sessions:${stored.userId}`, parsed.sessionId);
+      if (stored.previous) await this.kv.del(`refresh:${stored.previous}`);
     } catch (err) {
       this.logger.warn(`Could not revoke a refresh session: ${(err as Error).message}`);
     }

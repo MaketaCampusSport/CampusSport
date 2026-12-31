@@ -2019,7 +2019,7 @@
       "description": "Contorul lunar per student (FR-25 – FR-29).",
       "item": [
         {
-          "name": "Intrări folosite și rămase în luna curentă",
+          "name": "Intrări folosite și rămase într-o lună",
           "request": {
             "method": "GET",
             "header": [],
@@ -2033,7 +2033,7 @@
                 "quota"
               ]
             },
-            "description": "Intrări folosite și rămase în luna curentă\n\n**Operation:** `getMyQuota` · **Min role:** `utilizator` · **SRS:** FR-25, FR-26, FR-27, FR-28, FR-29\n\n",
+            "description": "O rezervare folosește cota lunii în care are loc, nu a lunii în care este făcută.\n\n**Operation:** `getMyQuota` · **Min role:** `utilizator` · **SRS:** FR-25, FR-26, FR-27, FR-28, FR-29\n\n",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -2472,7 +2472,7 @@
                 "notification-preferences"
               ]
             },
-            "description": "Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36).\n\n**Operation:** `updateNotificationPreferences` · **Min role:** `utilizator` · **SRS:** FR-36, FR-37\n\n",
+            "description": "Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36); nu se trimite până la alegerea unui furnizor.\n\n**Operation:** `updateNotificationPreferences` · **Min role:** `utilizator` · **SRS:** FR-36, FR-37\n\n",
             "auth": {
               "type": "bearer",
               "bearer": [

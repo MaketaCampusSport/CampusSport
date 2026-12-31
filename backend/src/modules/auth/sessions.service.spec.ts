@@ -80,10 +80,10 @@ describe('SessionsService storage', () => {
 
   it.each([undefined, '', 'no-dot', '.secret', 'sid.'])('ignores a malformed token %p', async (token) => {
     const kv = new MemoryKvStore();
-    const take = jest.spyOn(kv, 'take');
+    const read = [jest.spyOn(kv, 'take'), jest.spyOn(kv, 'get')];
     const sessions = new SessionsService(kv, TEST_CONFIG);
     await sessions.revoke(token);
     await expect(sessions.rotate(token, async () => 'student')).resolves.toBeNull();
-    expect(take).not.toHaveBeenCalled();
+    for (const spy of read) expect(spy).not.toHaveBeenCalled();
   });
 });

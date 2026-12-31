@@ -429,8 +429,9 @@ export class BookingsService {
 
   // ---------- quota (FR-26) ----------
 
-  async myQuota(user: AuthUser, now = new Date()): Promise<QuotaResponse> {
-    const month = monthOf(now, this.zone);
+  /** Counters of the month of `date` (`YYYY-MM-DD`), because a booking uses the quota of its own month. */
+  async myQuota(user: AuthUser, date?: string, now = new Date()): Promise<QuotaResponse> {
+    const month = date ? `${date.slice(0, 7)}-01` : monthOf(now, this.zone);
     const [counters, rules, active] = await Promise.all([
       this.quota.counters(user.id, month),
       this.settings.rules(),

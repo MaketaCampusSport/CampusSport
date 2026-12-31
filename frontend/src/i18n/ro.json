@@ -125,7 +125,7 @@
       "title": "{{name}} este blocată de urgență din {{since}} · {{reason}}",
       "loading": "Se pregătește raportul de trimitere…",
       "progress": "Anunțați {{delivered}} din {{total}} utilizatori…",
-      "done": "Toți cei {{total}} utilizatori afectați au fost anunțați (push {{push}}, e-mail {{email}}, SMS {{sms}})."
+      "done": "Toți cei {{total}} utilizatori afectați au fost anunțați (push {{push}}, e-mail {{email}})."
     },
     "waitlist": "Listă de așteptare",
     "waiting_one": "{{count}} persoană așteaptă",
@@ -317,8 +317,7 @@
         "delivered": "Livrate",
         "failed": "Eșuate",
         "push": "Push",
-        "email": "E-mail",
-        "sms": "SMS"
+        "email": "E-mail"
       }
     }
   },
@@ -463,7 +462,7 @@
     "reachNote": "Numărul destinatarilor apare după trimitere.",
     "send": "Trimite",
     "howTitle": "Cine primește anunțul",
-    "howBody": "Titularii rezervărilor active pe resursa aleasă și/sau în intervalul ales, pe canalele din preferințele lor (push, e-mail, SMS).",
+    "howBody": "Titularii rezervărilor active pe resursa aleasă și/sau în intervalul ales, pe canalele din preferințele lor (push, e-mail).",
     "toast": {
       "sent": "Anunțul a fost trimis",
       "recipients_one": "{{count}} destinatar",

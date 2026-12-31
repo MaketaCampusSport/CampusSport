@@ -2,7 +2,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { TEST_JWT_SECRET, TEST_USERS } from '../../testing/test-app';
-import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
+import { IGNORE_BEARER_KEY, IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
 import { bearerToken, JwtAuthGuard } from './jwt-auth.guard';
 
 const jwt = new JwtService({ secret: TEST_JWT_SECRET });
@@ -12,6 +12,7 @@ function context(headers: Record<string, string>, meta: Record<string, unknown> 
   const req: { headers: Record<string, string>; user?: unknown } = { headers };
   const handler = () => undefined;
   Reflect.defineMetadata(IS_PUBLIC_KEY, meta[IS_PUBLIC_KEY], handler);
+  Reflect.defineMetadata(IGNORE_BEARER_KEY, meta[IGNORE_BEARER_KEY], handler);
   Reflect.defineMetadata(ROLES_KEY, meta[ROLES_KEY], handler);
   const ctx = {
     getType: () => type,
@@ -84,12 +85,29 @@ describe('JwtAuthGuard', () => {
     });
   });
 
-  it('a public route passes without a token, and with a bad one', async () => {
+  it('a public route passes without a token, but not with an expired one: the client must renew it', async () => {
     const { guard } = setup();
     await expect(guard.canActivate(context({}, { [IS_PUBLIC_KEY]: true }).ctx)).resolves.toBe(true);
-    const bad = context({ authorization: 'Bearer garbage' }, { [IS_PUBLIC_KEY]: true });
+    const claims = { sub: student.id, role: 'student', typ: 'access' };
+    const expired = await jwt.signAsync(claims, { expiresIn: -10 });
+    const { ctx } = context({ authorization: `Bearer ${expired}` }, { [IS_PUBLIC_KEY]: true });
+    await expect(guard.canActivate(ctx)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+  });
+
+  it('a sign-in route ignores a bad token', async () => {
+    const { guard } = setup();
+    const meta = { [IS_PUBLIC_KEY]: true, [IGNORE_BEARER_KEY]: true };
+    const bad = context({ authorization: 'Bearer garbage' }, meta);
     await expect(guard.canActivate(bad.ctx)).resolves.toBe(true);
     expect(bad.req.user).toBeUndefined();
+  });
+
+  it('a database error is not taken for a bad token', async () => {
+    const { guard, users } = setup();
+    users.load.mockRejectedValueOnce(new Error('connection lost'));
+    const token = await sign({ sub: student.id, role: 'student', typ: 'access' });
+    const { ctx } = context({ authorization: `Bearer ${token}` });
+    await expect(guard.canActivate(ctx)).rejects.toThrow('connection lost');
   });
 
   it('a public route still identifies a signed-in caller', async () => {

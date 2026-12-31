@@ -349,7 +349,7 @@ describe('AuthController', () => {
       expect(refreshCookie(res)).toMatch(/Expires=Thu, 01 Jan 1970/);
     });
 
-    it('refresh rotates the cookie; the old one stops working; logout revokes', async () => {
+    it('refresh rotates the cookie; another tab can still use the old one; logout revokes both', async () => {
       const student = userEntity('student');
       users.getById.mockResolvedValue(student);
       const sessions = t.get(SessionsService);
@@ -364,9 +364,10 @@ describe('AuthController', () => {
       const rotated = refreshCookie(res)!.split(';')[0];
       expect(rotated).not.toBe(`refresh_token=${first.token}`);
 
-      await t.http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${first.token}`).expect(401);
+      await t.http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${first.token}`).expect(200);
 
       await t.http().post('/api/v1/auth/logout').set('Cookie', rotated).expect(204);
+      await t.http().post('/api/v1/auth/refresh').set('Cookie', `refresh_token=${first.token}`).expect(401);
       await t.http().post('/api/v1/auth/refresh').set('Cookie', rotated).expect(401);
     });
 

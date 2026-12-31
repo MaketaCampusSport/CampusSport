@@ -15,9 +15,18 @@ export class NotificationsProcessor extends WorkerHost {
   }
 
   async process(job: Job<NotifyJob>): Promise<unknown> {
-    const due = (job.timestamp ?? Date.now()) + (job.opts?.delay ?? 0);
-    notificationLag.observe({ type: job.data.type }, Math.max(0, (Date.now() - due) / 1000));
-    return this.delivery.deliver(job.data);
+    if (!job.data.retry) {
+      const due = (job.timestamp ?? Date.now()) + (job.opts?.delay ?? 0);
+      notificationLag.observe({ type: job.data.type }, Math.max(0, (Date.now() - due) / 1000));
+    }
+    const results = await this.delivery.deliver(job.data);
+    const retry = Object.fromEntries(results.flatMap((r) => (r.retryId ? [[r.channel, r.retryId]] : [])));
+    if (Object.keys(retry).length) {
+      // Failing the job makes BullMQ run it again later, only for these channels.
+      await job.updateData({ ...job.data, retry });
+      throw new Error(`Temporary failure: ${Object.keys(retry).join(', ')}`);
+    }
+    return results;
   }
 }
 

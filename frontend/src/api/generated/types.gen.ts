@@ -602,7 +602,13 @@ export type BlockResult = {
 export type DeliveryStatus = {
     notified: number;
     delivered: number;
+    /**
+     * Utilizatori la care nu a ajuns mesajul pe niciun canal.
+     */
     failed: number;
+    /**
+     * Mesaje ajunse pe fiecare canal. SMS rămâne 0 cât timp nu există un furnizor.
+     */
     by_channel: {
         push?: number;
         email?: number;
@@ -1119,7 +1125,7 @@ export type RefreshSessionError = RefreshSessionErrors[keyof RefreshSessionError
 
 export type RefreshSessionResponses = {
     /**
-     * JWT nou; cookie-ul este rotit.
+     * JWT nou; cookie-ul este rotit, iar cel vechi mai este acceptat 60 de secunde.
      */
     200: Session;
 };
@@ -1618,6 +1624,15 @@ export type ListSportsData = {
     url: '/sports';
 };
 
+export type ListSportsErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+};
+
+export type ListSportsError = ListSportsErrors[keyof ListSportsErrors];
+
 export type ListSportsResponses = {
     /**
      * Sporturile disponibile.
@@ -1633,6 +1648,15 @@ export type ListEquipmentData = {
     query?: never;
     url: '/equipment';
 };
+
+export type ListEquipmentErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+};
+
+export type ListEquipmentError = ListEquipmentErrors[keyof ListEquipmentErrors];
 
 export type ListEquipmentResponses = {
     /**
@@ -1659,6 +1683,15 @@ export type ListResourcesData = {
     url: '/resources';
 };
 
+export type ListResourcesErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+};
+
+export type ListResourcesError = ListResourcesErrors[keyof ListResourcesErrors];
+
 export type ListResourcesResponses = {
     /**
      * Resursele găsite.
@@ -1678,6 +1711,10 @@ export type GetResourceData = {
 };
 
 export type GetResourceErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
     /**
      * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
      */
@@ -1864,6 +1901,10 @@ export type GetAvailabilityErrors = {
      */
     400: Error;
     /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
+    /**
      * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
      */
     404: Error;
@@ -1891,6 +1932,10 @@ export type StreamAvailabilityData = {
 };
 
 export type StreamAvailabilityErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
     /**
      * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
      */
@@ -2150,6 +2195,10 @@ export type GetInvitationData = {
 };
 
 export type GetInvitationErrors = {
+    /**
+     * Lipsește autentificarea sau a expirat (`UNAUTHENTICATED`).
+     */
+    401: Error;
     /**
      * Nu există sau nu este vizibil pentru apelant (`NOT_FOUND`).
      */
@@ -2416,7 +2465,12 @@ export type AdminCancelBookingResponse = AdminCancelBookingResponses[keyof Admin
 export type GetMyQuotaData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * O zi din luna cerută; implicit luna curentă.
+         */
+        date?: string;
+    };
     url: '/me/quota';
 };
 
@@ -2435,7 +2489,7 @@ export type GetMyQuotaError = GetMyQuotaErrors[keyof GetMyQuotaErrors];
 
 export type GetMyQuotaResponses = {
     /**
-     * Contorul curent.
+     * Contorul lunii.
      */
     200: Quota;
 };

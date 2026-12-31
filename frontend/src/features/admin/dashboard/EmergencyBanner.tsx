@@ -44,7 +44,6 @@ export function EmergencyBanner({ block, resourceName }: { block: Block; resourc
               total: report.notified,
               push: report.by_channel.push ?? 0,
               email: report.by_channel.email ?? 0,
-              sms: report.by_channel.sms ?? 0,
             })}
     </Banner>
   );

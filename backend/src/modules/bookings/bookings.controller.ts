@@ -27,6 +27,7 @@ import {
   CheckInDto,
   CheckInResultResponse,
   MyBookingsQueryDto,
+  QuotaQueryDto,
   QuotaResponse,
 } from './dto/booking.dto';
 
@@ -163,10 +164,10 @@ export class MyBookingsController {
 
   @Get('quota')
   @ApiTags('Cote')
-  @ApiOperation({ operationId: 'getMyQuota', summary: 'Intrări folosite și rămase în luna curentă' })
+  @ApiOperation({ operationId: 'getMyQuota', summary: 'Intrări folosite și rămase într-o lună' })
   @ApiOkResponse({ type: QuotaResponse })
-  quota(@CurrentUser() user: AuthUser): Promise<QuotaResponse> {
-    return this.bookings.myQuota(user);
+  quota(@CurrentUser() user: AuthUser, @Query() query: QuotaQueryDto): Promise<QuotaResponse> {
+    return this.bookings.myQuota(user, query.date);
   }
 }
 

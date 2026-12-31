@@ -505,7 +505,7 @@ describe('BookingsService.checkIn', () => {
 describe('BookingsService.myQuota', () => {
   it('returns the Quota example for November, with the active bookings and their limit (BR-02)', async () => {
     const { service } = setup({ quota: { used: 3, refunded: 1 }, active: 1 });
-    expect(await service.myQuota(TEST_USERS.student, NOW)).toEqual({
+    expect(await service.myQuota(TEST_USERS.student, undefined, NOW)).toEqual({
       month: '2026-11-01',
       limit: 7,
       used: 3,
@@ -524,9 +524,15 @@ describe('BookingsService.myQuota', () => {
     });
   });
 
+  it('counts the month of the given day, not the current one', async () => {
+    const { service, sql } = setup({ quota: { used: 1, refunded: 0 } });
+    expect((await service.myQuota(TEST_USERS.student, '2026-12-02', NOW)).month).toBe('2026-12-01');
+    expect(sql(/FROM monthly_quota/)[0].params).toEqual([TEST_USERS.student.id, '2026-12-01']);
+  });
+
   it('teachers have no quota, only the active limit; admins have neither', async () => {
     const { service } = setup({ active: 2 });
-    expect(await service.myQuota(TEST_USERS.teacher, NOW)).toMatchObject({
+    expect(await service.myQuota(TEST_USERS.teacher, undefined, NOW)).toMatchObject({
       limit: null,
       remaining: null,
       over_quota_last_24h_only: false,
@@ -534,6 +540,8 @@ describe('BookingsService.myQuota', () => {
       max_active_bookings: 5,
       terms: { booking_window_hours: 336 },
     });
-    expect(await service.myQuota(TEST_USERS.admin, NOW)).toMatchObject({ max_active_bookings: null });
+    expect(await service.myQuota(TEST_USERS.admin, undefined, NOW)).toMatchObject({
+      max_active_bookings: null,
+    });
   });
 });

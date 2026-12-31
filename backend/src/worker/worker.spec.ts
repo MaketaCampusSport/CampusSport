@@ -66,8 +66,28 @@ describe('MaintenanceService.checkNoShow (BR-06)', () => {
 });
 
 describe('processors', () => {
+  it('a temporary failure fails the job, so it runs again only for that channel', async () => {
+    const deliver = jest
+      .fn()
+      .mockResolvedValueOnce([
+        { channel: 'push', delivered: true },
+        { channel: 'email', delivered: false, error: 'try later', retryId: 'n1' },
+      ])
+      .mockResolvedValueOnce([{ channel: 'email', delivered: true }]);
+    const job = {
+      data: { type: 'booking-confirmed', userId: 'u', data: {} } as object,
+      updateData: jest.fn(async (data: object) => {
+        job.data = data;
+      }),
+    };
+    const processor = new NotificationsProcessor({ deliver } as never);
+    await expect(processor.process(job as never)).rejects.toThrow('Temporary failure: email');
+    await expect(processor.process(job as never)).resolves.toEqual([{ channel: 'email', delivered: true }]);
+    expect(deliver).toHaveBeenLastCalledWith(expect.objectContaining({ retry: { email: 'n1' } }));
+  });
+
   it('route jobs to the right service', async () => {
-    const delivery = { deliver: jest.fn() };
+    const delivery = { deliver: jest.fn(async () => []) };
     const waitlist = { offerFreedPeriod: jest.fn(), expireOffer: jest.fn() };
     const maintenance = {
       expireOffers: jest.fn(),

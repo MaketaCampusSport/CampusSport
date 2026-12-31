@@ -3,7 +3,7 @@
   "info": {
     "title": "CampusSport API",
     "version": "1.0.0",
-    "description": "API REST JSON pentru **CampusSport**, sistemul de programare a bazei sportive universitare.\nImplementează interfața descrisă în SDD cap. 6 și cerințele din SRS cap. 8.\n\n## Convenții\n- **Versionare:** toate rutele sunt sub `/api/v1` (SDD 6).\n- **Transport:** HTTPS cu TLS 1.2+ (NFR-08, SRS 8.3.4).\n- **Timp:** intervalele se transmit ca `start` / `end` în ISO 8601 cu fus orar; în baza de date sunt un singur `tstzrange` (`period`). Parametrii de tip `date` se interpretează în fusul orar al bazei sportive.\n- **Denumiri:** câmpurile JSON folosesc `snake_case`, ca în tabelele din SDD 5.1.\n- **Erori:** orice eroare are un `code` stabil și mesaje pentru utilizator în română și engleză (SDD 6.1).\n- **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1).\n\n## Coduri de eroare\n| HTTP | Coduri |\n|---|---|\n| 400 | `BAD_REQUEST` |\n| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `OTP_INVALID` |\n| 403 | `FORBIDDEN`, `ACCOUNT_SUSPENDED` |\n| 404 | `NOT_FOUND` |\n| 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |\n| 410 | `OFFER_EXPIRED` |\n| 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `BOOKING_OVERLAP`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |\n| 429 | `RATE_LIMITED` |\n\n## Autentificare\n- **Toate rolurile:** email și parolă păstrate în baza de date (hash scrypt). La înregistrare, emailul se confirmă cu un cod, iar rolul vine din domeniul lui (student, profesor sau extern); rolul `admin` se atribuie altfel (date inițiale, administrare).\n- **Dezactivat:** SSO prin OpenID Connect (SDD 6.3), OTP pentru externi și 2FA pentru administratori (NFR-08). Rutele sunt comentate în acest fișier.\n- **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1).\n\n## Roluri\n| Valoare | Semnificație | Prioritate (SRS 3.3) |\n|---|---|---|\n| `teacher` | Cadru didactic | 1 |\n| `student` | Student | 2 |\n| `external` | Persoană externă | 3 |\n| `admin` | Administrator al bazei sportive | – |\n\nFiecare operație indică rolul minim în `x-min-role` și cerințele SRS acoperite în `x-srs`.\n`x-sdd-route: false` marchează rutele care nu sunt în lista „rute principale” din SDD 6.1, dar sunt necesare pentru cerințele SRS.\n",
+    "description": "API REST JSON pentru **CampusSport**, sistemul de programare a bazei sportive universitare.\nImplementează interfața descrisă în SDD cap. 6 și cerințele din SRS cap. 8.\n\n## Convenții\n- **Versionare:** toate rutele sunt sub `/api/v1` (SDD 6).\n- **Transport:** HTTPS cu TLS 1.2+ (NFR-08, SRS 8.3.4).\n- **Timp:** intervalele se transmit ca `start` / `end` în ISO 8601 cu fus orar; în baza de date sunt un singur `tstzrange` (`period`). Parametrii de tip `date` se interpretează în fusul orar al bazei sportive.\n- **Denumiri:** câmpurile JSON folosesc `snake_case`, ca în tabelele din SDD 5.1.\n- **Erori:** orice eroare are un `code` stabil și mesaje pentru utilizator în română și engleză (SDD 6.1).\n- **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1). Un utilizator autentificat are 300 de cereri/minut, iar o adresă IP fără token valid 3.000. La autentificare, cont nou și parolă sunt permise 5 încercări/minut pentru același email de la aceeași adresă și 100 pentru toată adresa, ca studenții de pe același WiFi să nu se blocheze între ei.\n\n## Coduri de eroare\n| HTTP | Coduri |\n|---|---|\n| 400 | `BAD_REQUEST` |\n| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `OTP_INVALID` |\n| 403 | `FORBIDDEN`, `ACCOUNT_SUSPENDED` |\n| 404 | `NOT_FOUND` |\n| 409 | `SLOT_TAKEN`, `SLOT_BLOCKED`, `EMAIL_ALREADY_USED`, `BOOKING_NOT_CANCELLABLE`, `BOOKING_NOT_ACTIVE`, `ALREADY_CHECKED_IN`, `ALREADY_ON_WAITLIST`, `OFFER_TAKEN`, `BLOCK_CONFLICT`, `CONFLICTS_NEED_CONFIRMATION`, `USER_HAS_HISTORY` |\n| 410 | `OFFER_EXPIRED` |\n| 422 | `VALIDATION_FAILED`, `QUOTA_EXHAUSTED`, `ACTIVE_LIMIT_REACHED`, `WINDOW_EXCEEDED`, `DURATION_EXCEEDED`, `BOOKING_OVERLAP`, `EXTERNAL_ACCESS_DENIED`, `OUTSIDE_OPENING_HOURS`, `INVALID_SLOT`, `RESOURCE_INACTIVE`, `QR_INVALID`, `CHECKIN_WINDOW_CLOSED`, `SCHEDULE_FILE_INVALID`, `IMAGE_INVALID` |\n| 429 | `RATE_LIMITED` |\n\n## Autentificare\n- **Toate rolurile:** email și parolă păstrate în baza de date (hash scrypt). La înregistrare, emailul se confirmă cu un cod, iar rolul vine din domeniul lui (student, profesor sau extern); rolul `admin` se atribuie altfel (date inițiale, administrare).\n- **Dezactivat:** SSO prin OpenID Connect (SDD 6.3), OTP pentru externi și 2FA pentru administratori (NFR-08). Rutele sunt comentate în acest fișier.\n- **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1). La reîmprospătare, tokenul vechi mai este acceptat 60 de secunde, pentru aplicația deschisă în mai multe file. Rutele publice merg fără token, dar unul expirat primește `401`, ca aplicația să reîmprospăteze sesiunea.\n\n## Roluri\n| Valoare | Semnificație | Prioritate (SRS 3.3) |\n|---|---|---|\n| `teacher` | Cadru didactic | 1 |\n| `student` | Student | 2 |\n| `external` | Persoană externă | 3 |\n| `admin` | Administrator al bazei sportive | – |\n\nFiecare operație indică rolul minim în `x-min-role` și cerințele SRS acoperite în `x-srs`.\n`x-sdd-route: false` marchează rutele care nu sunt în lista „rute principale” din SDD 6.1, dar sunt necesare pentru cerințele SRS.\n",
     "x-documents": [
       "MA-Software Requirements Specifications - Sistem de programare a bazei sportive universitare",
       "MA-Software Design Descriptions - Sistem de programare a bazei sportive universitare"
@@ -380,7 +380,7 @@
         ],
         "responses": {
           "200": {
-            "description": "JWT nou; cookie-ul este rotit.",
+            "description": "JWT nou; cookie-ul este rotit, iar cel vechi mai este acceptat 60 de secunde.",
             "headers": {
               "Set-Cookie": {
                 "description": "Noul cookie `refresh_token`.",
@@ -1118,6 +1118,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1149,6 +1152,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1205,6 +1211,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           }
         }
       }
@@ -1238,6 +1247,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1534,6 +1546,9 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           }
@@ -1586,6 +1601,9 @@
                 "example": "event: slot-changed\ndata: {\"resource_id\":\"7d2f4c1e-3a5b-4e8f-9c10-2b6a1d3e5f70\",\"start\":\"2026-11-12T18:00:00+02:00\",\"end\":\"2026-11-12T19:00:00+02:00\",\"status\":\"occupied\"}\n"
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1999,6 +2017,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -2455,7 +2476,8 @@
           "Cote"
         ],
         "operationId": "getMyQuota",
-        "summary": "Intrări folosite și rămase în luna curentă",
+        "summary": "Intrări folosite și rămase într-o lună",
+        "description": "O rezervare folosește cota lunii în care are loc, nu a lunii în care este făcută.",
         "x-min-role": "utilizator",
         "x-srs": [
           "FR-25",
@@ -2464,9 +2486,21 @@
           "FR-28",
           "FR-29"
         ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "O zi din luna cerută; implicit luna curentă.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-12"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Contorul curent.",
+            "description": "Contorul lunii.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2873,7 +2907,7 @@
         ],
         "operationId": "updateNotificationPreferences",
         "summary": "Alege canalele preferate",
-        "description": "Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36).",
+        "description": "Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36); nu se trimite până la alegerea unui furnizor.",
         "x-min-role": "utilizator",
         "x-srs": [
           "FR-36",
@@ -5631,10 +5665,12 @@
           },
           "failed": {
             "type": "integer",
-            "example": 0
+            "description": "Utilizatori la care nu a ajuns mesajul pe niciun canal.",
+            "example": 2
           },
           "by_channel": {
             "type": "object",
+            "description": "Mesaje ajunse pe fiecare canal. SMS rămâne 0 cât timp nu există un furnizor.",
             "properties": {
               "push": {
                 "type": "integer",
@@ -5642,11 +5678,11 @@
               },
               "email": {
                 "type": "integer",
-                "example": 23
+                "example": 21
               },
               "sms": {
                 "type": "integer",
-                "example": 4
+                "example": 0
               }
             }
           }

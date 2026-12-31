@@ -8,7 +8,7 @@ import type { NotificationPreferencesValue } from '../../database/entities';
 import type { NotificationChannel } from '../../database/enums';
 import { BOOKING_SELECT, BookingRow } from '../bookings/booking.presenter';
 import type { NotifyJob } from '../jobs/queues';
-import { MailService, SmsService } from '../messaging/messaging.service';
+import { isTemporaryMailError, MailService, SmsService } from '../messaging/messaging.service';
 import { notificationsSent } from '../metrics/metrics';
 import { AlternativeResource, pickAlternatives } from './alternatives';
 import { renderMessage, RenderedMessage } from './messages';
@@ -25,12 +25,23 @@ interface ChannelResult {
   channel: NotificationChannel;
   delivered: boolean;
   error?: string;
+  /** Set when trying again can work: the `notifications` row to update then. */
+  retryId?: string;
+}
+
+type Attempt = Omit<ChannelResult, 'retryId'> & { temporary?: boolean };
+
+/** A late message about a spot that can no longer be taken only annoys. */
+function offerIsOver(job: NotifyJob, now: Date): boolean {
+  const until = job.data.expires_at ?? job.data.start;
+  return typeof until === 'string' && new Date(until) <= now;
 }
 
 /**
  * Worker side of notifications (FR-34 – FR-37). Preferences choose the channels; critical messages
  * (cancellations, blocks) go out regardless and fall back to SMS when push did not get through (FR-36).
- * Every attempt is stored in `notifications`, which feeds the delivery counter (FR-41).
+ * Every channel has one row in `notifications`, which feeds the delivery counter (FR-41); trying again after a
+ * temporary failure updates that row and leaves the channels that worked alone.
  */
 @Injectable()
 export class NotificationDeliveryService {
@@ -55,6 +66,7 @@ export class NotificationDeliveryService {
     // Confirmations and reminders are pointless once the booking is no longer active.
     if ((job.type === 'booking-confirmed' || job.type === 'booking-reminder') && booking?.status !== 'active')
       return [];
+    if (job.type === 'waitlist-offer' && offerIsOver(job, now)) return [];
 
     const prefs = user.notification_preferences;
     const lang = prefs.language === 'en' ? 'en' : 'ro';
@@ -68,32 +80,55 @@ export class NotificationDeliveryService {
       alternatives.map((a) => ({ resourceName: a.resourceName, start: a.start })),
     );
 
-    const results: ChannelResult[] = [];
-    if (prefs.push || job.critical) results.push(await this.viaPush(user, message));
-    if (prefs.email || job.critical) results.push(await this.viaEmail(user, message));
-    const pushOk = results.some((r) => r.channel === 'push' && r.delivered);
-    if (user.phone && (prefs.sms || (job.critical && !pushOk)))
-      results.push(await this.viaSms(user, message));
+    const { retry } = job;
+    const attempts: Attempt[] = [];
+    if (retry ? retry.push : prefs.push || job.critical) attempts.push(await this.viaPush(user, message));
+    if (retry ? retry.email : prefs.email || job.critical) attempts.push(await this.viaEmail(user, message));
+    const pushOk = attempts.some((r) => r.channel === 'push' && r.delivered);
+    if (!retry && this.sms.enabled && user.phone && (prefs.sms || (job.critical && !pushOk)))
+      attempts.push(await this.viaSms(user, message));
 
-    for (const r of results) {
+    const results: ChannelResult[] = [];
+    for (const { temporary, ...r } of attempts) {
       notificationsSent.inc({ channel: r.channel, outcome: r.delivered ? 'delivered' : 'failed' });
-      await this.dataSource.query(
-        `INSERT INTO notifications (user_id, occupancy_id, block_id, type, channel, payload, sent_at, delivered_at, error)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [
-          user.id,
-          job.occupancyId ?? null,
-          job.blockId ?? null,
-          job.type,
-          r.channel,
-          JSON.stringify({ ...message, data: job.data }),
-          now,
-          r.delivered ? new Date() : null,
-          r.error ?? null,
-        ],
-      );
+      const id = await this.store(user, job, message, r, now);
+      results.push(temporary ? { ...r, retryId: id } : r);
     }
     return results;
+  }
+
+  private async store(
+    user: Recipient,
+    job: NotifyJob,
+    message: RenderedMessage,
+    r: Attempt,
+    now: Date,
+  ): Promise<string> {
+    const deliveredAt = r.delivered ? new Date() : null;
+    const existing = job.retry?.[r.channel];
+    if (existing) {
+      await this.dataSource.query(
+        `UPDATE notifications SET sent_at = $2, delivered_at = $3, error = $4 WHERE id = $1`,
+        [existing, now, deliveredAt, r.error ?? null],
+      );
+      return existing;
+    }
+    const [row]: { id: string }[] = await this.dataSource.query(
+      `INSERT INTO notifications (user_id, occupancy_id, block_id, type, channel, payload, sent_at, delivered_at, error)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        user.id,
+        job.occupancyId ?? null,
+        job.blockId ?? null,
+        job.type,
+        r.channel,
+        JSON.stringify({ ...message, data: job.data }),
+        now,
+        deliveredAt,
+        r.error ?? null,
+      ],
+    );
+    return row.id;
   }
 
   private async booking(id: string): Promise<BookingRow | null> {
@@ -101,7 +136,7 @@ export class NotificationDeliveryService {
     return rows[0] ?? null;
   }
 
-  private async viaPush(user: Recipient, message: RenderedMessage): Promise<ChannelResult> {
+  private async viaPush(user: Recipient, message: RenderedMessage): Promise<Attempt> {
     const subs: { id: string; endpoint: string; keys: { p256dh: string; auth: string } }[] =
       await this.dataSource.query(`SELECT id, endpoint, keys FROM push_subscriptions WHERE user_id = $1`, [
         user.id,
@@ -109,17 +144,20 @@ export class NotificationDeliveryService {
     if (!subs.length) return { channel: 'push', delivered: false, error: 'no push subscription' };
     const errors: string[] = [];
     let delivered = false;
+    let temporary = false;
     for (const sub of subs) {
       const result = await this.push.send(sub, message);
       if (result.outcome === 'delivered') delivered = true;
       if (result.outcome === 'gone')
         await this.dataSource.query(`DELETE FROM push_subscriptions WHERE id = $1`, [sub.id]);
       if (result.error) errors.push(result.error);
+      if (result.temporary) temporary = true;
     }
-    return { channel: 'push', delivered, ...(delivered ? {} : { error: errors.join('; ') }) };
+    if (delivered) return { channel: 'push', delivered };
+    return { channel: 'push', delivered, error: errors.join('; '), temporary };
   }
 
-  private async viaEmail(user: Recipient, message: RenderedMessage): Promise<ChannelResult> {
+  private async viaEmail(user: Recipient, message: RenderedMessage): Promise<Attempt> {
     try {
       await this.mail.send({
         to: user.email,
@@ -129,11 +167,16 @@ export class NotificationDeliveryService {
       return { channel: 'email', delivered: true };
     } catch (err) {
       this.logger.warn(`Email for user ${user.id} failed: ${(err as Error).message}`);
-      return { channel: 'email', delivered: false, error: (err as Error).message };
+      return {
+        channel: 'email',
+        delivered: false,
+        error: (err as Error).message,
+        temporary: isTemporaryMailError(err),
+      };
     }
   }
 
-  private async viaSms(user: Recipient, message: RenderedMessage): Promise<ChannelResult> {
+  private async viaSms(user: Recipient, message: RenderedMessage): Promise<Attempt> {
     try {
       await this.sms.send({ to: user.phone!, text: `CampusSport: ${message.body}`.slice(0, 320) });
       return { channel: 'sms', delivered: true };

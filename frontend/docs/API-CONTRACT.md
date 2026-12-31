@@ -19,7 +19,7 @@ Singurele rute în afara contractului sunt `GET /auth/dev/users` și `POST /auth
 | Dezactivate | SSO (`/auth/sso/*`), 2FA (`/auth/2fa/verify`) și OTP pentru externi (`/auth/external/*`), comentate în spec și în cod |
 | Ieșire | `POST /auth/logout` |
 
-Tokenul de acces stă doar în memorie. La un `401`, `http.ts` încearcă o singură dată `POST /auth/refresh`; dacă nici acesta nu reușește, gărzile de rută trimit la `/login` sau `/admin/login`.
+Tokenul de acces stă doar în memorie. La un `401`, `http.ts` încearcă o singură dată `POST /auth/refresh`; dacă nici acesta nu reușește, gărzile de rută trimit la `/login` sau `/admin/login`. Rutele publice (ex. `/availability`) răspund tot cu `401` la un token expirat, ca rezervările proprii să rămână marcate. Un `429` sau o eroare a serverului la refresh nu încheie sesiunea. Tokenul de refresh vechi mai este acceptat 60 de secunde, deci mai multe file pot cere refresh în același timp.
 
 ## Funcții ale machetelor care nu au rută în contract
 

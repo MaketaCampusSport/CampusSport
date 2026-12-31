@@ -421,13 +421,12 @@ describe('BlocksService', () => {
       [],
       [
         [/SELECT 1 FROM occupancy WHERE id/, () => [1]],
-        [/count\(DISTINCT user_id\)/, () => [{ notified: '23', delivered: '21', failed: '0' }]],
+        [/count\(DISTINCT user_id\)/, () => [{ notified: '23', delivered: '21' }]],
         [
           /GROUP BY channel/,
           () => [
             { channel: 'push', n: '19' },
-            { channel: 'email', n: '23' },
-            { channel: 'sms', n: '4' },
+            { channel: 'email', n: '21' },
           ],
         ],
       ],
@@ -435,8 +434,8 @@ describe('BlocksService', () => {
     expect(await blocks.delivery('b')).toEqual({
       notified: 23,
       delivered: 21,
-      failed: 0,
-      by_channel: { push: 19, email: 23, sms: 4 },
+      failed: 2,
+      by_channel: { push: 19, email: 21, sms: 0 },
     });
   });
 });

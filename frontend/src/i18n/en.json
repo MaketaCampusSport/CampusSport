@@ -125,7 +125,7 @@
       "title": "{{name}} is under emergency block since {{since}} · {{reason}}",
       "loading": "Preparing the delivery report…",
       "progress": "Notified {{delivered}} of {{total}} users…",
-      "done": "All {{total}} affected users were notified (push {{push}}, email {{email}}, SMS {{sms}})."
+      "done": "All {{total}} affected users were notified (push {{push}}, email {{email}})."
     },
     "waitlist": "Waitlist",
     "waiting_one": "{{count}} person waiting",
@@ -313,8 +313,7 @@
         "delivered": "Delivered",
         "failed": "Failed",
         "push": "Push",
-        "email": "Email",
-        "sms": "SMS"
+        "email": "Email"
       }
     }
   },
@@ -452,7 +451,7 @@
     "reachNote": "The number of recipients is shown after sending.",
     "send": "Send",
     "howTitle": "Who gets the announcement",
-    "howBody": "Holders of active bookings on the chosen resource and/or in the chosen time range, on the channels from their preferences (push, email, SMS).",
+    "howBody": "Holders of active bookings on the chosen resource and/or in the chosen time range, on the channels from their preferences (push, email).",
     "toast": {
       "sent": "Announcement sent",
       "recipients_one": "{{count}} recipient",

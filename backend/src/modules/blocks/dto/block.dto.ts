@@ -97,7 +97,7 @@ export class DeliveryStatusResponse {
   @ApiProperty({ example: 23 }) notified: number;
   @ApiProperty({ example: 21 }) delivered: number;
   @ApiProperty({ example: 0 }) failed: number;
-  @ApiProperty({ example: { push: 19, email: 23, sms: 4 } }) by_channel: {
+  @ApiProperty({ example: { push: 19, email: 21, sms: 0 } }) by_channel: {
     push: number;
     email: number;
     sms: number;

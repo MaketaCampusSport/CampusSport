@@ -206,7 +206,7 @@ Toți utilizatorii intră pe aceeași pagină, cu emailul și parola.
 
    ![Alegerea orei la bazin](manual/03-student-cauta.jpg)
 
-2. **Confirmă.** Verifică data și ora. Dacă vrei să joci mai mult, alege *Durata*: apar doar duratele posibile, adică orele libere la rând. O rezervare de mai multe ore folosește o singură intrare din cotă, are un singur cod QR și se anulează toată odată. La bazin, alege și culoarul liber. Dacă vii cu colegi, setează numărul de participanți. Ecranul arată câte intrări din cota lunară rămân și regulile de anulare și check-in. Apasă *Confirmă rezervarea*.
+2. **Confirmă.** Verifică data și ora. Dacă vrei să joci mai mult, alege *Durata*: apar doar duratele posibile, adică orele libere la rând. O rezervare de mai multe ore folosește o singură intrare din cotă, are un singur cod QR și se anulează toată odată. La bazin, alege și culoarul liber. Dacă vii cu colegi, setează numărul de participanți. Ecranul arată câte intrări rămân din cota lunii în care are loc rezervarea și regulile de anulare și check-in. Apasă *Confirmă rezervarea*.
 
    ![Confirmarea rezervării](manual/04-student-confirma.jpg)
 

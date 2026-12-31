@@ -6,7 +6,7 @@ import type { Role } from '../../database/enums';
 import { AppException } from '../errors/app.exception';
 import { AUTH_USER_LOADER } from './auth.types';
 import type { AccessTokenPayload, AuthUser, AuthUserLoader } from './auth.types';
-import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
+import { IGNORE_BEARER_KEY, IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
 
 export function bearerToken(req: Pick<Request, 'headers'>): string | undefined {
   const header = req.headers.authorization;
@@ -16,7 +16,8 @@ export function bearerToken(req: Pick<Request, 'headers'>): string | undefined {
 }
 
 /**
- * Global guard. Every route needs a valid access JWT unless marked @Public();
+ * Global guard. Every route needs a valid access JWT unless marked @Public(), which accepts no token at all
+ * but not an invalid one (except with @IgnoreBearer());
  * @Roles() restricts further (401 UNAUTHENTICATED / 403 FORBIDDEN).
  */
 @Injectable()
@@ -36,7 +37,11 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.authenticate(req);
     if (user) req.user = user;
-    if (isPublic) return true;
+    if (isPublic) {
+      const ignoreBearer = this.reflector.getAllAndOverride<boolean>(IGNORE_BEARER_KEY, targets) ?? false;
+      if (!user && !ignoreBearer && bearerToken(req)) throw new AppException('UNAUTHENTICATED');
+      return true;
+    }
     if (!user) throw new AppException('UNAUTHENTICATED');
     if (roles?.length && !roles.includes(user.role)) throw new AppException('FORBIDDEN');
     return true;
@@ -45,12 +50,8 @@ export class JwtAuthGuard implements CanActivate {
   private async authenticate(req: Request): Promise<AuthUser | null> {
     const token = bearerToken(req);
     if (!token) return null;
-    try {
-      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token);
-      if (payload.typ !== 'access' || !payload.sub) return null;
-      return await this.users.load(payload.sub);
-    } catch {
-      return null;
-    }
+    const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token).catch(() => null);
+    if (payload?.typ !== 'access' || !payload.sub) return null;
+    return this.users.load(payload.sub);
   }
 }

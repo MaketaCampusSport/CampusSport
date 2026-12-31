@@ -186,7 +186,20 @@ describe('http – 401 și reîmprospătarea sesiunii', () => {
     await expect(refreshSession()).rejects.toMatchObject({ code: 'NETWORK' });
     server.use(mswHttp.post(url('/auth/refresh'), () => new HttpResponse(null, { status: 502 })));
     await expect(refreshSession()).rejects.toMatchObject({ status: 502 });
+    server.use(mswHttp.post(url('/auth/refresh'), () => HttpResponse.json({ code: 'RATE_LIMITED' }, { status: 429 })));
+    await expect(refreshSession()).rejects.toMatchObject({ status: 429 });
     expect(getAccessToken()).toBeNull();
+  });
+
+  it('prea multe cereri nu încheie sesiunea', async () => {
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    server.use(
+      mswHttp.get(url('/things'), () => HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 })),
+      mswHttp.post(url('/auth/refresh'), () => HttpResponse.json({ code: 'RATE_LIMITED' }, { status: 429 })),
+    );
+    await expect(http.get('/things')).rejects.toMatchObject({ status: 429 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
   it('fără rețea, un token expirat nu încheie sesiunea', async () => {

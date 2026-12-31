@@ -33,8 +33,9 @@ export class JobsService {
 
   notify(job: NotifyJob, opts: JobsOptions = {}): void {
     this.add(this.notifications, job.type, job, {
-      attempts: 5,
-      backoff: { type: 'exponential', delay: 5_000 },
+      // After 10 s, 20 s, 40 s ... 11 min: about 20 minutes in total, enough for a mail server restart.
+      attempts: 8,
+      backoff: { type: 'exponential', delay: 10_000 },
       ...opts,
     });
   }

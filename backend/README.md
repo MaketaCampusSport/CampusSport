@@ -86,5 +86,5 @@ Open decisions from livrabil05 and how this code handles them:
 | "Personal" at check-in | An `admin` account scans the QR code. |
 | Cancellation less than 2 h before the start | Allowed. The slot is freed and the entry stays consumed. |
 | Per-sport quota (SRS 9.7) | `monthly_quota_per_sport` must stay empty; the schema keys the quota by user and month only. |
-| SMS provider | Not chosen yet; the log driver only prints messages. |
+| SMS provider | Not chosen yet; no SMS is sent, and none is counted as delivered. |
 | Occupancy rate in `GET /admin/reports` | Booked slot time ÷ opening slot time of the month, per active resource and per clock hour. A slot is booked when a booking that wasn't cancelled (`active`, `completed`, `no_show`) overlaps it; blocked slots count as not booked. `users_reaching_limit_count` compares `used − refunded` with the current `monthly_quota`. |

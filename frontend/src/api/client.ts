@@ -123,7 +123,7 @@ export const client = {
     /** POST /me/avatar (multipart, câmpul `file`). */
     uploadAvatar: (image: Blob) => http.upload<User>('/me/avatar', imageForm(image)),
     deleteAvatar: () => http.delete<User>('/me/avatar'),
-    quota: () => http.get<Quota>('/me/quota'),
+    quota: (date?: string) => http.get<Quota>('/me/quota', { date }),
     bookings: (q: ListMyBookingsData['query'] = {}) => http.get<BookingPage>('/me/bookings', q),
     waitlist: () => http.get<WaitlistEntry[]>('/me/waitlist'),
     pushKey: () => http.get<PushKey>('/me/push-subscriptions/key'),

@@ -365,6 +365,19 @@ describe('Bookings controllers', () => {
         .expect(200, quota);
     });
 
+    it('takes a day of the month asked for; anything else -> 422', async () => {
+      bookings.myQuota.mockResolvedValue({ limit: null });
+      const get = async (date: string) =>
+        t
+          .http()
+          .get(`/api/v1/me/quota?date=${date}`)
+          .set('Authorization', await t.bearer('student'));
+      expect((await get('2027-01-04')).status).toBe(200);
+      expect(bookings.myQuota).toHaveBeenLastCalledWith(expect.anything(), '2027-01-04');
+      for (const bad of ['2027-13-01', '2027-02-30', '2027-01', 'maine'])
+        expect((await get(bad)).status).toBe(422);
+    });
+
     it('200 for every role, 401 anonymously', async () => {
       bookings.myQuota.mockResolvedValue({ limit: null });
       await t

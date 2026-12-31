@@ -55,7 +55,7 @@ describe('Confirmarea rezervării (FR-11)', () => {
   it('un student vede cota rămasă, confirmă și primește codul QR', async () => {
     await signInAs('student');
     const { sport, resourceId, resourceName, slot } = await freeSlot();
-    const quota = await client.me.quota();
+    const quota = await client.me.quota(dayKey(slot.start));
     openConfirm(resourceId, slot.start, slot.end, sport.id);
 
     expect(await screen.findByText(`${quota.remaining! - 1} din ${quota.limit} rămân`)).toBeInTheDocument();
@@ -65,7 +65,18 @@ describe('Confirmarea rezervării (FR-11)', () => {
     expect(await screen.findByText('GATA!')).toBeInTheDocument();
     expect(screen.getByLabelText(/cod/i, { selector: 'svg' })).toBeInTheDocument();
     expect(screen.getAllByText(fmtTime(slot.start), { exact: false }).length).toBeGreaterThan(0);
-    expect((await client.me.quota()).remaining).toBe(quota.remaining! - 1);
+    expect((await client.me.quota(dayKey(slot.start))).remaining).toBe(quota.remaining! - 1);
+  });
+
+  it('pentru o rezervare din altă lună se arată cota acelei luni', async () => {
+    const { user } = await signInAs('student');
+    const template = db.bookings.find((b) => b.user_id === user.id)!;
+    db.bookings = db.bookings.filter((b) => b.user_id !== user.id);
+    // Două rezervări în februarie; în celelalte luni, niciuna.
+    for (const d of ['02', '03']) db.bookings.push({ ...template, id: `feb-${d}`, status: 'completed', start: `2030-02-${d}T10:00:00Z`, end: `2030-02-${d}T11:00:00Z` });
+    openConfirm(db.resources[0]!.id, '2030-02-05T10:00:00Z', '2030-02-05T11:00:00Z');
+    expect(await screen.findByText('Folosești 1 intrare din cota pe februarie')).toBeInTheDocument();
+    expect(screen.getByText('4 din 7 rămân')).toBeInTheDocument();
   });
 
   it('arată poza sălii; dacă nu se încarcă, poza sportului', async () => {
@@ -84,13 +95,13 @@ describe('Confirmarea rezervării (FR-11)', () => {
     const { resourceId, resourceName, slot } = await freeSlot();
     openConfirm(resourceId, slot.start, slot.end);
     expect(await screen.findByRole('heading', { name: resourceName })).toBeInTheDocument();
-    expect(screen.queryByText('Folosești 1 intrare din cotă')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Folosești 1 intrare/)).not.toBeInTheDocument();
   });
 
   it('alegi durata: rezervarea ține mai multe ore la rând și folosește o singură intrare', async () => {
     await signInAs('student');
     const { resourceId, slot } = await freeSlot((s) => (s.max_slots ?? 1) >= 3);
-    const quota = await client.me.quota();
+    const quota = await client.me.quota(dayKey(slot.start));
     openConfirm(resourceId, slot.start, slot.end);
 
     const durations = await screen.findByRole('group', { name: 'Alege durata' });
@@ -102,7 +113,7 @@ describe('Confirmarea rezervării (FR-11)', () => {
 
     expect(await screen.findByText('GATA!')).toBeInTheDocument();
     expect(screen.getByText(`${fmtTime(slot.start)} – ${fmtTime(end)}`)).toBeInTheDocument();
-    expect((await client.me.quota()).remaining).toBe(quota.remaining! - 1);
+    expect((await client.me.quota(dayKey(slot.start))).remaining).toBe(quota.remaining! - 1);
   });
 
   it('un profesor poate alege până la 6 ore', async () => {

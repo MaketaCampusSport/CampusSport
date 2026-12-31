@@ -60,7 +60,7 @@ export function DeliveryReportCard({ blockId, resourceName, startedAt }: Props) 
         </div>
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 gap-4 text-center sm:grid-cols-6">
+      <dl className="mt-5 grid grid-cols-3 gap-4 text-center sm:grid-cols-5">
         {(
           [
             ['notified', data.notified],
@@ -68,7 +68,6 @@ export function DeliveryReportCard({ blockId, resourceName, startedAt }: Props) 
             ['failed', data.failed],
             ['push', data.by_channel.push ?? 0],
             ['email', data.by_channel.email ?? 0],
-            ['sms', data.by_channel.sms ?? 0],
           ] as const
         ).map(([k, v]) => (
           <div key={k} className="flex flex-col-reverse rounded-2xl bg-subtle px-2 py-3">

@@ -12,7 +12,7 @@ info:
     - **Timp:** intervalele se transmit ca `start` / `end` în ISO 8601 cu fus orar; în baza de date sunt un singur `tstzrange` (`period`). Parametrii de tip `date` se interpretează în fusul orar al bazei sportive.
     - **Denumiri:** câmpurile JSON folosesc `snake_case`, ca în tabelele din SDD 5.1.
     - **Erori:** orice eroare are un `code` stabil și mesaje pentru utilizator în română și engleză (SDD 6.1).
-    - **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1).
+    - **Limitare de cereri:** de exemplu 10 rezervări/minut per utilizator; la depășire se răspunde cu `429` (SDD 8.1). Un utilizator autentificat are 300 de cereri/minut, iar o adresă IP fără token valid 3.000. La autentificare, cont nou și parolă sunt permise 5 încercări/minut pentru același email de la aceeași adresă și 100 pentru toată adresa, ca studenții de pe același WiFi să nu se blocheze între ei.
 
     ## Coduri de eroare
     | HTTP | Coduri |
@@ -29,7 +29,7 @@ info:
     ## Autentificare
     - **Toate rolurile:** email și parolă păstrate în baza de date (hash scrypt). La înregistrare, emailul se confirmă cu un cod, iar rolul vine din domeniul lui (student, profesor sau extern); rolul `admin` se atribuie altfel (date inițiale, administrare).
     - **Dezactivat:** SSO prin OpenID Connect (SDD 6.3), OTP pentru externi și 2FA pentru administratori (NFR-08). Rutele sunt comentate în acest fișier.
-    - **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1).
+    - **Sesiune:** JWT de acces valabil 15 minute, trimis ca `Authorization: Bearer`. Tokenul de reîmprospătare stă în cookie `HttpOnly`, `Secure`, `SameSite=Strict` și este valabil 30 de zile pe telefon, respectiv 8 ore pentru administratori (SDD 8.1). La reîmprospătare, tokenul vechi mai este acceptat 60 de secunde, pentru aplicația deschisă în mai multe file. Rutele publice merg fără token, dar unul expirat primește `401`, ca aplicația să reîmprospăteze sesiunea.
 
     ## Roluri
     | Valoare | Semnificație | Prioritate (SRS 3.3) |
@@ -479,7 +479,7 @@ paths:
         - refreshCookie: []
       responses:
         '200':
-          description: JWT nou; cookie-ul este rotit.
+          description: JWT nou; cookie-ul este rotit, iar cel vechi mai este acceptat 60 de secunde.
           headers:
             Set-Cookie:
               description: Noul cookie `refresh_token`.
@@ -912,6 +912,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Sport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /equipment:
     get:
       tags: [Catalog]
@@ -931,6 +933,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Equipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /resources:
     get:
       tags: [Catalog]
@@ -964,6 +968,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Resource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /resources/{id}:
     get:
       tags: [Catalog]
@@ -983,6 +989,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Resource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /admin/sports:
@@ -1152,6 +1160,8 @@ paths:
                 $ref: '#/components/schemas/Availability'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /stream/availability:
@@ -1187,6 +1197,8 @@ paths:
               example: |
                 event: slot-changed
                 data: {"resource_id":"7d2f4c1e-3a5b-4e8f-9c10-2b6a1d3e5f70","start":"2026-11-12T18:00:00+02:00","end":"2026-11-12T19:00:00+02:00","status":"occupied"}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /bookings:
@@ -1433,6 +1445,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SlotReference'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
   /me/bookings:
@@ -1690,12 +1704,21 @@ paths:
     get:
       tags: [Cote]
       operationId: getMyQuota
-      summary: Intrări folosite și rămase în luna curentă
+      summary: Intrări folosite și rămase într-o lună
+      description: O rezervare folosește cota lunii în care are loc, nu a lunii în care este făcută.
       x-min-role: utilizator
       x-srs: [FR-25, FR-26, FR-27, FR-28, FR-29]
+      parameters:
+        - name: date
+          in: query
+          description: O zi din luna cerută; implicit luna curentă.
+          schema:
+            type: string
+            format: date
+            example: '2026-11-12'
       responses:
         '200':
-          description: Contorul curent.
+          description: Contorul lunii.
           content:
             application/json:
               schema:
@@ -1936,7 +1959,7 @@ paths:
       tags: [Notificări]
       operationId: updateNotificationPreferences
       summary: Alege canalele preferate
-      description: Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36).
+      description: Notificările critice (anulare, blocare) se trimit indiferent de aceste preferințe. SMS rămâne canal de rezervă pentru urgențe și pentru utilizatorii fără push (FR-36); nu se trimite până la alegerea unui furnizor.
       x-min-role: utilizator
       x-srs: [FR-36, FR-37]
       x-sdd-route: false
@@ -3676,19 +3699,21 @@ components:
           example: 21
         failed:
           type: integer
-          example: 0
+          description: Utilizatori la care nu a ajuns mesajul pe niciun canal.
+          example: 2
         by_channel:
           type: object
+          description: Mesaje ajunse pe fiecare canal. SMS rămâne 0 cât timp nu există un furnizor.
           properties:
             push:
               type: integer
               example: 19
             email:
               type: integer
-              example: 23
+              example: 21
             sms:
               type: integer
-              example: 4
+              example: 0
     ScheduleImportRequest:
       type: object
       required: [valid_from, valid_to]
