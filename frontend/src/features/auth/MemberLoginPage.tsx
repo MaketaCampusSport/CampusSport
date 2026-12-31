@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { USE_MOCKS } from '@/api/config';
 import type { Session } from '@/api/generated';
 import { Logo } from '@/app/layout/Logo';
@@ -14,7 +14,7 @@ import { PasswordLoginForm, PasswordRegisterForm } from './PasswordForms';
 import { safeReturnTo } from './sso';
 // DEZACTIVAT împreună cu SSO și OTP: useMutation, GraduationCap, useEffect, FormEvent, client, ApiError,
 // Button, Field, Input, startSso.
-// DEZACTIVAT: Link (react-router) și DevLoginPanel ('./DevLoginPanel') pentru legătura spre admin și conturile de exemplu.
+// DEZACTIVAT: DevLoginPanel ('./DevLoginPanel') pentru conturile de exemplu.
 
 type Mode = 'signIn' | 'register';
 // DEZACTIVAT: type Mode = 'member' | 'external'; type ExternalStep = 'email' | 'register' | 'code';
@@ -254,6 +254,14 @@ export default function MemberLoginPage() {
             <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <p>{t('auth.member.demoHint')}</p>
           </div>
+        )}
+
+        {mode === 'signIn' && (
+          <p className="mt-6 text-center text-xs text-muted">
+            <Link to="/privacy" className="rounded-lg px-2 py-1 hover:underline">
+              {t('privacy.link')}
+            </Link>
+          </p>
         )}
 
         {/* DEZACTIVAT: legătura spre autentificarea administratorilor (/admin/login rămâne accesibil direct).

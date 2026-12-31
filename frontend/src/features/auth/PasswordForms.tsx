@@ -287,6 +287,14 @@ export function PasswordRegisterForm({ onSignedIn }: { onSignedIn: (s: Session) 
       <Button type="submit" variant="accent" size="lg" className="w-full" loading={register.isPending} disabled={!ready}>
         {t('auth.password.submitRegister')}
       </Button>
+      {/* Filă nouă, ca datele completate să rămână în formular. */}
+      <p className="text-center text-xs text-muted">
+        {t('privacy.registerNotice')}{' '}
+        <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-brand-text underline">
+          {t('privacy.registerLink')}
+        </a>
+        .
+      </p>
     </form>
   );
 }

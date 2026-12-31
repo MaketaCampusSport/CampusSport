@@ -42,6 +42,12 @@ export const router = createBrowserRouter([
       //   lazy: async () => ({ Component: (await import('@/features/auth/TwoFactorPage')).default }),
       // },
       {
+        path: '/privacy',
+        HydrateFallback: FullPageSpinner,
+        errorElement: <RouteErrorPage />,
+        lazy: async () => ({ Component: (await import('@/features/auth/PrivacyPage')).default }),
+      },
+      {
         path: '/user',
         element: <RequireMember />,
         errorElement: <RouteErrorPage />,
