@@ -479,23 +479,25 @@ export class BlocksService {
       [id],
     );
     if (!exists.length) throw new AppException('NOT_FOUND');
-    const [totals]: { notified: string; delivered: string; failed: string }[] = await this.dataSource.query(
+    const [totals]: { notified: string; delivered: string }[] = await this.dataSource.query(
       `SELECT count(DISTINCT user_id) AS notified,
-              count(DISTINCT user_id) FILTER (WHERE delivered_at IS NOT NULL) AS delivered,
-              count(DISTINCT user_id) FILTER (WHERE error IS NOT NULL AND delivered_at IS NULL) AS failed
+              count(DISTINCT user_id) FILTER (WHERE delivered_at IS NOT NULL) AS delivered
        FROM notifications WHERE block_id = $1`,
       [id],
     );
     const channels: { channel: 'push' | 'email' | 'sms'; n: string }[] = await this.dataSource.query(
-      `SELECT channel, count(*) AS n FROM notifications WHERE block_id = $1 AND sent_at IS NOT NULL GROUP BY channel`,
+      `SELECT channel, count(*) AS n FROM notifications WHERE block_id = $1 AND delivered_at IS NOT NULL GROUP BY channel`,
       [id],
     );
+    const notified = Number(totals?.notified ?? 0);
+    const delivered = Number(totals?.delivered ?? 0);
     const by = { push: 0, email: 0, sms: 0 };
     for (const c of channels) by[c.channel] = Number(c.n);
     return {
-      notified: Number(totals?.notified ?? 0),
-      delivered: Number(totals?.delivered ?? 0),
-      failed: Number(totals?.failed ?? 0),
+      notified,
+      delivered,
+      // Reached on no channel; a user without push who got the email is not a failure.
+      failed: notified - delivered,
       by_channel: by,
     };
   }

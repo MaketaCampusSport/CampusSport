@@ -1,44 +1,102 @@
-import { UserThrottlerGuard } from './throttler';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Throttle } from '@nestjs/throttler';
+import { createTestApp, TEST_USERS, TestApp } from '../../testing/test-app';
+import { IgnoreBearer, Public } from '../auth/decorators';
+import { SIGN_IN_THROTTLE } from './throttler';
 
-/** Calls the protected getTracker without building the Nest module around the guard. */
-function tracker(req: { headers: Record<string, string>; ip?: string }): Promise<string> {
-  const guard = Object.create(UserThrottlerGuard.prototype) as { getTracker(r: unknown): Promise<string> };
-  return guard.getTracker(req);
+@Public()
+@Controller('probe')
+class ProbeController {
+  @Get('open')
+  open() {
+    return { ok: true };
+  }
+
+  @Throttle({ default: { limit: 2, ttl: 60_000 } })
+  @IgnoreBearer()
+  @Get('two')
+  two() {
+    return { ok: true };
+  }
+
+  @Throttle(SIGN_IN_THROTTLE)
+  @IgnoreBearer()
+  @HttpCode(200)
+  @Post('sign-in')
+  signIn(@Body() body: unknown) {
+    return body;
+  }
 }
 
-const jwtWith = (payload: unknown) =>
-  `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.signature`;
+describe('UserThrottlerGuard (SDD 8.1)', () => {
+  let t: TestApp;
 
-describe('UserThrottlerGuard.getTracker (SDD 8.1)', () => {
-  it('tracks a signed-in caller by user id', async () => {
-    await expect(
-      tracker({ headers: { authorization: `Bearer ${jwtWith({ sub: 'u1' })}` }, ip: '10.0.0.1' }),
-    ).resolves.toBe('user:u1');
+  beforeEach(async () => {
+    t = await createTestApp({ controllers: [ProbeController] });
+  });
+  afterEach(() => t.close());
+
+  const two = (authorization?: string) => {
+    const req = t.http().get('/api/v1/probe/two');
+    return authorization ? req.set('Authorization', authorization) : req;
+  };
+  const signIn = (email: unknown, authorization?: string) => {
+    const req = t.http().post('/api/v1/probe/sign-in');
+    return (authorization ? req.set('Authorization', authorization) : req).send({ email });
+  };
+  const forged = (sub: string) => new JwtService({ secret: 'not-the-secret' }).sign({ sub, typ: 'access' });
+
+  it('each signed-in user has a limit of their own, apart from the address', async () => {
+    for (const caller of ['student', 'teacher'] as const) {
+      const token = await t.bearer(caller);
+      await two(token).expect(200);
+      await two(token).expect(200);
+      await two(token).expect(429);
+    }
+    await two().expect(200);
   });
 
-  it('tracks an anonymous caller by IP', async () => {
-    await expect(tracker({ headers: {}, ip: '10.0.0.1' })).resolves.toBe('ip:10.0.0.1');
+  it('an expired token still counts for its user', async () => {
+    const claims = { sub: TEST_USERS.student.id, role: 'student', typ: 'access' };
+    const expired = `Bearer ${await t.get(JwtService).signAsync(claims, { expiresIn: -10 })}`;
+    await two(expired).expect(200);
+    await two(await t.bearer('student')).expect(200);
+    await two(expired).expect(429);
   });
 
-  it('falls back to the IP for a malformed token', async () => {
-    await expect(tracker({ headers: { authorization: 'Bearer not-a-jwt' }, ip: '10.0.0.1' })).resolves.toBe(
-      'ip:10.0.0.1',
-    );
-    await expect(
-      tracker({ headers: { authorization: `Bearer ${jwtWith({ sub: 42 })}` }, ip: '10.0.0.1' }),
-    ).resolves.toBe('ip:10.0.0.1');
+  it('made-up tokens share the limit of the address', async () => {
+    await two(`Bearer ${forged('u1')}`).expect(200);
+    await two(`Bearer ${forged('u2')}`).expect(200);
+    await two(`Bearer ${forged('u3')}`).expect(429);
+    await two('Bearer not-a-jwt').expect(429);
   });
 
-  it('uses "unknown" when the request has no IP', async () => {
-    await expect(tracker({ headers: {} })).resolves.toBe('ip:unknown');
+  it('a user has 300 requests per minute, an address 3000', async () => {
+    const user = await t
+      .http()
+      .get('/api/v1/probe/open')
+      .set('Authorization', await t.bearer('student'));
+    expect(user.headers['x-ratelimit-limit']).toBe('300');
+    const anonymous = await t.http().get('/api/v1/probe/open');
+    expect(anonymous.headers['x-ratelimit-limit']).toBe('3000');
   });
 
-  // Current behaviour, pinned on purpose: the payload is decoded WITHOUT verifying the signature, so a
-  // caller can send a fresh made-up `sub` on every request and never hit a per-user or per-IP limit.
-  it('does not verify the signature before trusting `sub`', async () => {
-    const forged = `Bearer ${jwtWith({ sub: 'anything-the-caller-wants' })}`;
-    await expect(tracker({ headers: { authorization: forged }, ip: '10.0.0.1' })).resolves.toBe(
-      'user:anything-the-caller-wants',
-    );
+  it('sign-in: five tries per account, whatever its spelling; others on the same WiFi are not affected', async () => {
+    for (let i = 0; i < 5; i++) await signIn('ion@example.edu').expect(200);
+    const refused = await signIn(' ION@example.edu ').expect(429);
+    expect(refused.body.code).toBe('RATE_LIMITED');
+    expect(refused.headers['retry-after']).toBeDefined();
+    for (let i = 0; i < 20; i++) await signIn(`student${i}@example.edu`).expect(200);
+  });
+
+  it('sign-in: a token, real or not, gives no extra tries', async () => {
+    for (let i = 0; i < 5; i++) await signIn('ion@example.edu', `Bearer ${forged(`u${i}`)}`).expect(200);
+    await signIn('ion@example.edu', await t.bearer('teacher')).expect(429);
+  });
+
+  it('sign-in: 100 per minute from one address, also without a usable email', async () => {
+    for (let i = 0; i < 100; i++) await signIn(i % 2 ? 42 : undefined).expect(200);
+    await signIn('ion@example.edu').expect(429);
   });
 });

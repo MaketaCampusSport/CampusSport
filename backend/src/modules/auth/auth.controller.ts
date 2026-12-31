@@ -12,9 +12,10 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { Public } from '../../common/auth/decorators';
+import { IgnoreBearer, Public } from '../../common/auth/decorators';
 import { TokenService } from '../../common/auth/token.service';
 import { AppException } from '../../common/errors/app.exception';
+import { SIGN_IN_THROTTLE } from '../../common/http/throttler';
 import type { User } from '../../database/entities';
 import {
   PasswordForgotDto,
@@ -35,10 +36,8 @@ import { RegistrationService } from './registration.service';
 import { REFRESH_COOKIE, SessionsService } from './sessions.service';
 import { UsersService } from './users.service';
 
-/** Register, verify, login, forgot and reset, each: 5 attempts per minute per caller. */
-const STRICT = { default: { limit: 5, ttl: 60_000 } };
-
 @ApiTags('Auth')
+@IgnoreBearer()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -52,7 +51,7 @@ export class AuthController {
   ) {}
 
   @Public()
-  @Throttle(STRICT)
+  @Throttle(SIGN_IN_THROTTLE)
   @Post('register')
   @HttpCode(202)
   @ApiOperation({ operationId: 'registerWithPassword', summary: 'Înregistrare cu email și parolă' })
@@ -64,7 +63,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @Throttle(SIGN_IN_THROTTLE)
   @Post('register/verify')
   @HttpCode(201)
   @ApiOperation({ operationId: 'verifyRegistration', summary: 'Confirmă emailul și creează contul' })
@@ -80,7 +79,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @Throttle(SIGN_IN_THROTTLE)
   @Post('login')
   @HttpCode(200)
   @ApiOperation({ operationId: 'loginWithPassword', summary: 'Autentificare cu email și parolă' })
@@ -95,7 +94,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @Throttle(SIGN_IN_THROTTLE)
   @Post('password/forgot')
   @HttpCode(202)
   @ApiOperation({ operationId: 'forgotPassword', summary: 'Cere pe email un cod pentru parola nouă' })
@@ -109,7 +108,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(STRICT)
+  @Throttle(SIGN_IN_THROTTLE)
   @Post('password/reset')
   @HttpCode(200)
   @ApiOperation({ operationId: 'resetPassword', summary: 'Setează parola nouă cu codul din email' })
@@ -143,7 +142,7 @@ export class AuthController {
   // }
   //
   // @Public()
-  // @Throttle(STRICT)
+  // @Throttle(SIGN_IN_THROTTLE)
   // @Post('2fa/verify')
   // @HttpCode(200)
   // @ApiOperation({
@@ -162,7 +161,7 @@ export class AuthController {
   // }
   //
   // @Public()
-  // @Throttle(STRICT)
+  // @Throttle(SIGN_IN_THROTTLE)
   // @Post('external/register')
   // @HttpCode(202)
   // @ApiOperation({ operationId: 'registerExternal', summary: 'Înregistrare extern' })
@@ -173,7 +172,7 @@ export class AuthController {
   // }
   //
   // @Public()
-  // @Throttle(STRICT)
+  // @Throttle(SIGN_IN_THROTTLE)
   // @Post('external/login')
   // @HttpCode(202)
   // @ApiOperation({
@@ -186,7 +185,7 @@ export class AuthController {
   // }
   //
   // @Public()
-  // @Throttle(STRICT)
+  // @Throttle(SIGN_IN_THROTTLE)
   // @Post('external/verify')
   // @HttpCode(200)
   // @ApiOperation({ operationId: 'verifyExternal', summary: 'Verifică OTP și emite JWT' })

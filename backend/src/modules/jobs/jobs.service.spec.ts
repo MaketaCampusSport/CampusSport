@@ -35,7 +35,7 @@ describe('JobsService', () => {
     jest.useRealTimers();
   });
 
-  it('notify retries five times with exponential backoff and keeps bounded history', () => {
+  it('notify retries for about 20 minutes with exponential backoff and keeps bounded history', () => {
     const { jobs, notifications } = setup();
     jobs.notify({ type: 'booking-confirmed', userId: 'u1', occupancyId: 'b1', data: {} });
     expect(notifications.add).toHaveBeenCalledWith(
@@ -44,8 +44,8 @@ describe('JobsService', () => {
       {
         removeOnComplete: 1000,
         removeOnFail: 5000,
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 5_000 },
+        attempts: 8,
+        backoff: { type: 'exponential', delay: 10_000 },
       },
     );
   });

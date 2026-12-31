@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
 import { TEST_CONFIG } from '../../testing/test-app';
-import { MailService } from './messaging.service';
+import { isTemporaryMailError, MailService } from './messaging.service';
 
 jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
 
@@ -67,5 +67,21 @@ describe('MailService', () => {
     await new Promise(setImmediate);
     expect(error).toHaveBeenCalledWith('Cannot sign in to smtp.gmail.com:587: Invalid login: 535');
     error.mockRestore();
+  });
+
+  it.each([
+    ['no connection', { code: 'ECONNREFUSED' }, true],
+    ['try later', { code: 'EENVELOPE', responseCode: 451 }, true],
+    ['refused password', { code: 'EAUTH', responseCode: 535 }, true],
+    ['unknown recipient', { code: 'EENVELOPE', responseCode: 550 }, false],
+  ])('%s: worth another try? %j -> %s', (_name, props, expected) => {
+    expect(isTemporaryMailError(Object.assign(new Error('x'), props))).toBe(expected);
+  });
+
+  it('an example address is never tried again', async () => {
+    const err = await service(GMAIL)
+      .send({ ...MESSAGE, to: 'ion@student.example.edu' })
+      .catch((e: unknown) => e);
+    expect(isTemporaryMailError(err)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { User } from '@/api/generated';
 import { clearSaved, isUnreachable, readSaved, rememberUser } from '@/lib/offline';
 import { unsubscribe } from '@/lib/push';
-import { refreshSession, setAccessToken, type SessionPayload } from '@/api/http';
+import { ApiError, refreshSession, setAccessToken, type SessionPayload } from '@/api/http';
 
 export type SessionStatus = 'unknown' | 'loading' | 'authenticated' | 'anonymous';
 
@@ -47,8 +47,10 @@ export const useSession = create<SessionState>((set, get) => ({
           return session?.user ?? null;
         })
         .catch((error: unknown) => {
-          // Fără internet intră ultimul utilizator, cu datele păstrate; prima cerere reușită reface sesiunea.
-          const saved = isUnreachable(error) ? (readSaved<User>('user')?.data ?? null) : null;
+          // Fără internet sau cu serverul suprasolicitat (429) intră ultimul utilizator, cu datele păstrate;
+          // prima cerere reușită reface sesiunea.
+          const busy = error instanceof ApiError && error.status === 429;
+          const saved = busy || isUnreachable(error) ? (readSaved<User>('user')?.data ?? null) : null;
           set({ status: saved ? 'authenticated' : 'anonymous', user: saved });
           return saved;
         })

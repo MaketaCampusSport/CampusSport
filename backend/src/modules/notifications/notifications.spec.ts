@@ -150,7 +150,10 @@ describe('NotificationDeliveryService', () => {
             { id: 's1', endpoint: 'https://push.example.com/1', keys: { p256dh: 'x', auth: 'y' } },
           ]
         );
-      if (/INSERT INTO notifications/.test(sql)) inserts.push(params);
+      if (/INSERT INTO notifications/.test(sql)) {
+        inserts.push(params);
+        return [{ id: `n${inserts.length}` }];
+      }
       return [];
     });
     const push = {
@@ -160,7 +163,7 @@ describe('NotificationDeliveryService', () => {
       })),
     };
     const mail = { send: jest.fn() };
-    const sms = { send: jest.fn() };
+    const sms = { enabled: true, send: jest.fn() };
     const service = new NotificationDeliveryService(
       { query } as never,
       push as never,

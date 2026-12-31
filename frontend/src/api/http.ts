@@ -140,8 +140,8 @@ export function refreshSession(): Promise<SessionPayload | null> {
         credentials: 'include',
         signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
       });
-      // O eroare a serverului nu înseamnă că sesiunea s-a încheiat.
-      if (res.status >= 500) throw await toApiError(res);
+      // O eroare a serverului sau „prea multe cereri” nu înseamnă că sesiunea s-a încheiat.
+      if (res.status >= 500 || res.status === 429) throw await toApiError(res);
       if (!res.ok) return null;
       const data = (await res.json()) as SessionPayload;
       if (!data.access_token) return null;

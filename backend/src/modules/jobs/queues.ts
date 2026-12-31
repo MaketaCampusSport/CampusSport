@@ -1,4 +1,4 @@
-import type { CancelSource } from '../../database/enums';
+import type { CancelSource, NotificationChannel } from '../../database/enums';
 
 /** BullMQ queues of the worker (SDD 4.1). */
 export const QUEUES = {
@@ -17,6 +17,8 @@ export interface NotifyJob {
   data: Record<string, unknown>;
   /** Critical messages ignore channel preferences and may fall back to SMS (FR-36). */
   critical?: boolean;
+  /** Set by the worker after a temporary failure: channels to try again, with their `notifications` row. */
+  retry?: Partial<Record<NotificationChannel, string>>;
 }
 
 /** waitlist queue: a slot became free (cancellation, unblock) or an offer expired. */

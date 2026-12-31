@@ -445,7 +445,7 @@ export const handlers = [
     const d = db.deliveries.get(String(params.id)) ?? { startedAtMs: Date.now(), notified: 0 };
     const delivered = Math.min(d.notified, Math.floor(((Date.now() - d.startedAtMs) / 1000) * 8));
     const push = Math.round(delivered * 0.9);
-    const report: DeliveryStatus = { notified: d.notified, delivered, failed: 0, by_channel: { push, email: delivered, sms: delivered - push } };
+    const report: DeliveryStatus = { notified: d.notified, delivered, failed: 0, by_channel: { push, email: delivered, sms: 0 } };
     return HttpResponse.json(report);
   }),
 

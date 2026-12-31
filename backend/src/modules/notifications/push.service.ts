@@ -31,7 +31,7 @@ export class PushService {
   async send(
     subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
     payload: object,
-  ): Promise<{ outcome: PushOutcome; error?: string }> {
+  ): Promise<{ outcome: PushOutcome; error?: string; temporary?: boolean }> {
     if (!this.enabled) return { outcome: 'failed', error: 'push disabled' };
     try {
       await webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 3600, urgency: 'high' });
@@ -39,7 +39,9 @@ export class PushService {
     } catch (err) {
       const status = (err as { statusCode?: number }).statusCode;
       if (status === 404 || status === 410) return { outcome: 'gone', error: `endpoint expired (${status})` };
-      return { outcome: 'failed', error: (err as Error).message };
+      // No answer, too many requests or a server error: the same message can go through later.
+      const temporary = !status || status === 429 || status >= 500;
+      return { outcome: 'failed', error: (err as Error).message, ...(temporary ? { temporary } : {}) };
     }
   }
 }

@@ -4,7 +4,7 @@ import { userEntity } from '../../testing/fixtures';
 import { TEST_CONFIG } from '../../testing/test-app';
 import { dummyPasswordHash, hashPassword, verifyPassword } from './password';
 import { PasswordAuthService } from './password-auth.service';
-import { SessionsService } from './sessions.service';
+import { REFRESH_GRACE_SECONDS, SessionsService } from './sessions.service';
 import { TotpService } from './totp.service';
 // DISABLED with SSO / 2FA / external OTP (used by the commented-out tests below):
 // import { AppException } from '../../common/errors/app.exception';
@@ -172,10 +172,36 @@ describe('SessionsService', () => {
     expect(await sessions.rotate(r!.token, async () => 'admin')).toBeNull();
   });
 
-  it('a rotated token cannot be reused, a tampered secret is rejected', async () => {
+  it('several tabs can renew the same token at once; after a minute the old one is refused', async () => {
     const s = await sessions.create(student);
-    expect(await sessions.rotate(s.token, async () => 'student')).not.toBeNull();
+    const renew = () => sessions.rotate(s.token, async () => 'student');
+    const tabs = await Promise.all([renew(), renew(), renew()]);
+    expect(new Set(tabs.map((r) => r!.token)).size).toBe(3);
+    now += (REFRESH_GRACE_SECONDS - 5) * 1000;
+    // Using it again does not extend the grace period.
+    expect(await renew()).not.toBeNull();
+    now += 10_000;
+    expect(await renew()).toBeNull();
+    expect(await sessions.rotate(tabs[0]!.token, async () => 'student')).not.toBeNull();
+  });
+
+  it('closing every session also closes one still in its grace period', async () => {
+    const s = await sessions.create(student);
+    const next = await sessions.rotate(s.token, async () => 'student');
+    await sessions.revokeAll(student.id);
     expect(await sessions.rotate(s.token, async () => 'student')).toBeNull();
+    expect(await sessions.rotate(next!.token, async () => 'student')).toBeNull();
+  });
+
+  it('a session renewed many times leaves only the last two in the index of the user', async () => {
+    const kv = new MemoryKvStore();
+    const own = new SessionsService(kv, TEST_CONFIG);
+    let token = (await own.create(student)).token;
+    for (let i = 0; i < 5; i++) token = (await own.rotate(token, async () => 'student'))!.token;
+    expect(await kv.smembers(`user-sessions:${student.id}`)).toHaveLength(2);
+  });
+
+  it('a tampered secret or a malformed token is rejected', async () => {
     const t2 = await sessions.create(student);
     expect(await sessions.rotate(`${t2.token.split('.')[0]}.forged`, async () => 'student')).toBeNull();
     expect(await sessions.rotate('garbage', async () => 'student')).toBeNull();

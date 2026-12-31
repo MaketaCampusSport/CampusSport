@@ -67,6 +67,14 @@ describe('Fără internet (UI-09)', () => {
     expect(await screen.findByLabelText(/QR/)).toBeInTheDocument();
   });
 
+  it('cu serverul suprasolicitat (429) la redeschidere rămâi autentificat', async () => {
+    await openedOnline();
+    setAccessToken(null);
+    useSession.setState({ status: 'unknown', user: null });
+    server.use(mswHttp.post(`${API_BASE}/auth/refresh`, () => HttpResponse.json({ code: 'RATE_LIMITED' }, { status: 429 })));
+    await expect(useSession.getState().ensure()).resolves.toMatchObject({ role: 'student' });
+  });
+
   it('la deconectare nu rămâne nimic, deci nici intrarea fără internet', async () => {
     await openedOnline();
     useSession.getState().clear();

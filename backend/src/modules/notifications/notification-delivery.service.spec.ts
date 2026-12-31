@@ -25,6 +25,7 @@ function setup(
     booking?: object | null;
     subs?: object[];
     alternatives?: object[];
+    smsEnabled?: boolean;
   } = {},
 ) {
   const user =
@@ -52,10 +53,11 @@ function setup(
     [/WHERE o\.id = \$1/, () => (booking ? [booking] : [])],
     [/FROM resources r JOIN resource_sports/, () => opts.alternatives ?? []],
     [/FROM push_subscriptions/, () => opts.subs ?? []],
+    [/INSERT INTO notifications/, (params) => [{ id: `row-${String(params[4])}` }]],
   ]);
   const push = { send: jest.fn(async () => ({ outcome: 'delivered' })) };
   const mail = { send: jest.fn(async () => undefined) };
-  const sms = { send: jest.fn(async () => undefined) };
+  const sms = { enabled: opts.smsEnabled ?? true, send: jest.fn(async () => undefined) };
   const service = new NotificationDeliveryService(
     db.dataSource as never,
     push as never,
@@ -111,7 +113,7 @@ describe('NotificationDeliveryService, remaining branches (FR-34 – FR-37)', ()
 
   it('an email failure is recorded with its error and does not stop other channels', async () => {
     const { service, mail, sms, inserts } = setup({ prefs: { email: true, sms: true } });
-    mail.send.mockRejectedValueOnce(new Error('SMTP 550'));
+    mail.send.mockRejectedValueOnce(Object.assign(new Error('SMTP 550'), { responseCode: 550 }));
     const results = await service.deliver(job(), NOW);
     expect(results).toEqual([
       { channel: 'email', delivered: false, error: 'SMTP 550' },
@@ -122,6 +124,47 @@ describe('NotificationDeliveryService, remaining branches (FR-34 – FR-37)', ()
       ['email', 'SMTP 550'],
       ['sms', null],
     ]);
+  });
+
+  it('a temporary email failure asks for another try, which sends only the email and updates its row', async () => {
+    const subs = [{ id: 's1', endpoint: 'https://push/1', keys: {} }];
+    const { service, db, push, mail, inserts } = setup({ prefs: { push: true, email: true }, subs });
+    mail.send.mockRejectedValueOnce(Object.assign(new Error('try later'), { responseCode: 451 }));
+    await expect(service.deliver(job(), NOW)).resolves.toEqual([
+      { channel: 'push', delivered: true },
+      { channel: 'email', delivered: false, error: 'try later', retryId: 'row-email' },
+    ]);
+
+    const again = await service.deliver(job({ retry: { email: 'row-email' } }), NOW);
+    expect(again).toEqual([{ channel: 'email', delivered: true }]);
+    expect(push.send).toHaveBeenCalledTimes(1);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    expect(inserts()).toHaveLength(2);
+    const [update] = db.sql(/UPDATE notifications/);
+    expect(update.params).toEqual(['row-email', NOW, expect.any(Date), null]);
+  });
+
+  it('a push service that does not answer is tried again', async () => {
+    const subs = [{ id: 's1', endpoint: 'https://push/1', keys: {} }];
+    const { service, push } = setup({ prefs: { push: true }, subs });
+    push.send.mockResolvedValueOnce({ outcome: 'failed', error: 'timeout', temporary: true } as never);
+    const [result] = await service.deliver(job(), NOW);
+    expect(result.retryId).toBe('row-push');
+  });
+
+  it('without an SMS provider nothing goes by SMS and nothing is recorded', async () => {
+    const { service, sms, inserts } = setup({ prefs: { sms: true }, smsEnabled: false });
+    const results = await service.deliver(job({ type: 'booking-cancelled', critical: true }), NOW);
+    expect(results.map((r) => r.channel)).toEqual(['push', 'email']);
+    expect(sms.send).not.toHaveBeenCalled();
+    expect(inserts().map((p) => p[4])).toEqual(['push', 'email']);
+  });
+
+  it('an offer that is over is not announced any more', async () => {
+    const { service, push } = setup({ booking: null, prefs: { push: true } });
+    const data = { start: START.toISOString(), expires_at: NOW.toISOString(), resource_name: COURT.name };
+    await expect(service.deliver(job({ type: 'waitlist-offer', data }), NOW)).resolves.toEqual([]);
+    expect(push.send).not.toHaveBeenCalled();
   });
 
   it('the email links to the PWA and has a CampusSport subject', async () => {
